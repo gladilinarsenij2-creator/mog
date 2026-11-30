@@ -1,1 +1,4 @@
-{ "manifests": ["https://api.github.com/repos/gladilinarsenij2-creator/mog/releases/latest"] }
+{ "manifests": [
+  "https://raw.githubusercontent.com/gladilinarsenij2-creator/mog/updates/latest.json",
+  "https://api.github.com/repos/gladilinarsenij2-creator/mog/releases/latest"
+] }
