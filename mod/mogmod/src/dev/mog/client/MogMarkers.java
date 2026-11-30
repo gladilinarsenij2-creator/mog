@@ -23,7 +23,7 @@ public final class MogMarkers {
     private MogMarkers() {}
 
     public static final class Marker {
-        final String label; final double x, y, z; final int color; final long expire; final boolean event;
+        final String label; final double x, y, z; final int color; long expire; final boolean event;
         Marker(String label, double x, double y, double z, int color, long expire, boolean event) {
             this.label = label; this.x = x; this.y = y; this.z = z; this.color = color; this.expire = expire; this.event = event;
         }
@@ -100,6 +100,42 @@ public final class MogMarkers {
         final double fx = x, fz = z;
         list.removeIf(o -> o.event && Math.abs(o.x - fx) < 3 && Math.abs(o.z - fz) < 3);
         list.add(new Marker(label, x + 0.5, y, z + 0.5, 0xFFFBBF24, System.currentTimeMillis() + EVENT_MS, true));
+    }
+
+    // ---------------- ивенты из боссбаров (аирдропы и т.п.) ----------------
+    private static final java.util.Map<String, Marker> bossMarks = new java.util.HashMap<>();
+    private static long nextBoss;
+    /** Метка стоит, пока висит боссбар ивента; боссбар пропал — ивент закончился, метка убирается. */
+    public static void scanBossBars() {
+        long now = System.currentTimeMillis();
+        if (now < nextBoss) return;
+        nextBoss = now + 500;
+        if (!MogSettings.eventMarks) { if (!bossMarks.isEmpty()) { list.removeAll(bossMarks.values()); bossMarks.clear(); } return; }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String raw : dev.mog.client.core.Mc.bossBars()) {
+            String plain = raw.replaceAll("§.", "").trim();
+            Matcher m = XYZ.matcher(plain);
+            double x, y, z;
+            if (m.find()) { x = d(m.group(1)); y = d(m.group(2)); z = d(m.group(3)); }
+            else if ((m = XZ.matcher(plain)).find()) { x = d(m.group(1)); z = d(m.group(2)); y = dev.mog.client.core.Mc.inGame() ? dev.mog.client.core.Mc.myPos()[1] : 64; }
+            else continue;
+            String label = plain.split("\\|")[0].replaceAll("[\\[\\]()»«>:\\-–—,.!]+\\s*$", "").trim();
+            if (label.length() < 3 || XZ.matcher(label).find()) label = "Ивент";
+            if (label.length() > 32) label = label.substring(0, 31) + "…";
+            String key = (int) x + "," + (int) z;
+            seen.add(key);
+            Marker mk = bossMarks.get(key);
+            if (mk == null || !list.contains(mk)) {
+                final double fx = x, fz = z;
+                list.removeIf(o -> o.event && Math.abs(o.x - fx - 0.5) < 3 && Math.abs(o.z - fz - 0.5) < 3);
+                mk = new Marker(label, x + 0.5, y, z + 0.5, 0xFFFBBF24, now + EVENT_MS, true);
+                list.add(mk); bossMarks.put(key, mk);
+            } else mk.expire = now + EVENT_MS;
+        }
+        for (var it = bossMarks.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (!seen.contains(e.getKey())) { list.remove(e.getValue()); it.remove(); }
+        }
     }
 
     private static boolean hasCoords(String s) { return XYZ.matcher(s).find() || XZ.matcher(s).find(); }

@@ -179,5 +179,17 @@ public final class Mc {
     public static void stopSound(Object s) { mc().method_1483().method_4870((net.minecraft.class_1113) s); }
     public static double[] look() { var v = mc().field_1724.method_5720(); return new double[] { v.field_1352, v.field_1351, v.field_1350 }; }
     public static void closeScreen() { mc().method_1507(null); }
+    /** Тексты боссбаров. */
+    public static java.util.List<String> bossBars() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            Object ov = mc().field_1705.method_1740();
+            for (var f : ov.getClass().getDeclaredFields()) if (java.util.Map.class.isAssignableFrom(f.getType())) {
+                f.setAccessible(true);
+                for (Object ev : ((java.util.Map<?, ?>) f.get(ov)).values()) out.add(((net.minecraft.class_1259) ev).method_5414().getString());
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
     public static Object lookedAt() { var e = mc().field_1692; return e instanceof net.minecraft.class_1309 ? e : null; }
 }

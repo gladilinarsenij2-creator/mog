@@ -180,5 +180,17 @@ public final class Mc {
     public static void stopSound(Object s) { mc().getSoundManager().stop((net.minecraft.client.resources.sounds.SoundInstance) s); }
     public static double[] look() { var v = mc().player.getLookAngle(); return new double[] { v.x, v.y, v.z }; }
     public static void closeScreen() { mc().gui.setScreen(null); }
+    /** Тексты боссбаров (там серверы часто пишут ивенты: «Аирдроп | x: … z: …»). */
+    public static java.util.List<String> bossBars() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            Object ov = mc().gui.hud.getBossOverlay();
+            for (var f : ov.getClass().getDeclaredFields()) if (java.util.Map.class.isAssignableFrom(f.getType())) {
+                f.setAccessible(true);
+                for (Object ev : ((java.util.Map<?, ?>) f.get(ov)).values()) out.add(((net.minecraft.world.BossEvent) ev).getName().getString());
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
     public static Object lookedAt() { var e = mc().crosshairPickEntity; return e instanceof net.minecraft.world.entity.LivingEntity ? e : null; }
 }
