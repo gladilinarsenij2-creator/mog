@@ -139,6 +139,63 @@ public final class MogMarkers {
         }
     }
 
+
+    // ---------------- постройки: крепость в аду, бастион, корабли, монумент ----------------
+    private static final String[] ST_NAME = { "Адская крепость", "Бастион", "Корабль", "Подводная крепость" };
+    private static final int[] ST_MIN = { 25, 40, 8, 40 };
+    private static final int[] ST_COL = { 0xFFEF4444, 0xFF9CA3AF, 0xFF38BDF8, 0xFF2DD4BF };
+    private static final int[] ST_MERGE = { 96, 64, 40, 64 };
+    private static final List<Marker> structs = new ArrayList<>();
+    private static final Set<Long> scanned = new HashSet<>();
+    private static String structWorld = "";
+    private static int ring, ringPos;
+    /** Каждый тик проверяем пару чанков вокруг (только то, что уже загружено у тебя). */
+    public static void scanStructures() {
+        var core = dev.mog.client.core.Modules.get("structure_markers");
+        boolean on = core != null && core.on();
+        if (!dev.mog.client.core.Mc.inGame()) return;
+        String w = dev.mog.client.core.Mc.serverId();
+        if (!w.equals(structWorld)) { list.removeAll(structs); structs.clear(); scanned.clear(); structWorld = w; ring = 0; ringPos = 0; }
+        if (!on) { if (!structs.isEmpty() && list.contains(structs.get(0))) list.removeAll(structs); return; }
+        boolean[] want = { core.s("fortress").bool, core.s("bastion").bool, core.s("ships").bool, core.s("monument").bool };
+        for (Marker m : structs) {
+            int t = typeOf(m); boolean show = t >= 0 && want[t];
+            if (show && !list.contains(m)) list.add(m); else if (!show) list.remove(m);
+        }
+        boolean nether = dev.mog.client.core.Mc.inNether();
+        double[] me = dev.mog.client.core.Mc.myPos();
+        int pcx = (int) Math.floor(me[0]) >> 4, pcz = (int) Math.floor(me[2]) >> 4;
+        for (int step = 0; step < 3; step++) {
+            // обходим кольцами вокруг игрока до 16 чанков
+            int side = ring * 2, per = Math.max(1, side * 4);
+            if (ringPos >= per) { ring = ring >= 16 ? 0 : ring + 1; ringPos = 0; continue; }
+            int k = ringPos++, dx, dz;
+            if (ring == 0) { dx = 0; dz = 0; }
+            else if (k < side) { dx = -ring + k; dz = -ring; }
+            else if (k < side * 2) { dx = ring; dz = -ring + (k - side); }
+            else if (k < side * 3) { dx = ring - (k - side * 2); dz = ring; }
+            else { dx = -ring; dz = ring - (k - side * 3); }
+            int cx = pcx + dx, cz = pcz + dz;
+            long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+            if (scanned.contains(key)) continue;
+            int[] r = dev.mog.client.core.Mc.scanChunk(cx, cz);
+            if (r == null) continue;
+            scanned.add(key);
+            for (int t = 0; t < 4; t++) {
+                if (r[t] < ST_MIN[t]) continue;
+                if ((t == 0 || t == 1) != nether) continue; // крепость и бастион — только в аду, корабли и монумент — только в обычном мире
+                double x = cx * 16 + 8, z = cz * 16 + 8;
+                boolean near = false;
+                for (Marker m : structs) if (typeOf(m) == t && Math.hypot(m.x - x, m.z - z) < ST_MERGE[t]) { near = true; break; }
+                if (near) continue;
+                Marker m = new Marker(ST_NAME[t], x, r[4], z, ST_COL[t], Long.MAX_VALUE, false);
+                structs.add(m);
+                if (want[t]) list.add(m);
+            }
+        }
+    }
+    private static int typeOf(Marker m) { for (int i = 0; i < ST_NAME.length; i++) if (ST_NAME[i] == m.label) return i; return -1; }
+
     private static boolean hasCoords(String s) { return XYZ.matcher(s).find() || XZ.matcher(s).find(); }
     private static boolean sameEvent(String label, String msg) {
         String l = label.toLowerCase(Locale.ROOT), t = msg.toLowerCase(Locale.ROOT);

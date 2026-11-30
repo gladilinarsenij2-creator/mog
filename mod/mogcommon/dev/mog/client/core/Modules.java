@@ -86,6 +86,9 @@ public final class Modules {
         m("weather", "Погода", V, false, "Убрать дождь и грозу (только у тебя)");
         m("tab_customizer", "Значок в Tab", V, true, "Буква M в Tab у игроков с MogLauncher").bind(() -> MogSettings.tabBadge, v -> MogSettings.tabBadge = v);
         m("event_markers", "Метки ивентов", V, true, "Метки ивентов из чата").bind(() -> MogSettings.eventMarks, v -> MogSettings.eventMarks = v);
+        m("structure_markers", "Метки построек", V, true, "Метки адских крепостей, бастионов, затонувших кораблей и подводных крепостей рядом (в прогруженных чанках)")
+            .add(Setting.bool("fortress", "Адская крепость", true)).add(Setting.bool("bastion", "Бастион", true))
+            .add(Setting.bool("ships", "Корабли в море", true)).add(Setting.bool("monument", "Подводная крепость", true));
         m("ping_markers", "Метки для друзей", V, true, "Метка на колёсико для друзей").bind(() -> MogSettings.pingMarks, v -> MogSettings.pingMarks = v);
         // ---------- HUD ----------
         m("hud_size", "Размер HUD", H, true, "Все плашки мельче или крупнее — чтобы не мешали PvP")

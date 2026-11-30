@@ -179,6 +179,52 @@ public final class Mc {
     public static void stopSound(Object s) { mc().method_1483().method_4870((net.minecraft.class_1113) s); }
     public static double[] look() { var v = mc().field_1724.method_5720(); return new double[] { v.field_1352, v.field_1351, v.field_1350 }; }
     public static void closeScreen() { mc().method_1507(null); }
+
+    // ---------- поиск построек в загруженных чанках ----------
+    private static final java.util.Map<Object, Integer> CAT = new java.util.IdentityHashMap<>();
+    private static final java.util.regex.Pattern WOOD = java.util.regex.Pattern.compile("^(oak|spruce|birch|jungle|acacia|dark_oak|mangrove)_(stairs|fence|trapdoor|slab)$");
+    /** 0 крепость в аду, 1 бастион, 2 дерево корабля, 3 подводный монумент, -1 ничего. */
+    private static int cat(Object block, String path) {
+        Integer c = CAT.get(block);
+        if (c != null) return c;
+        int v = -1;
+        if (path.equals("nether_bricks") || path.equals("nether_brick_fence") || path.equals("nether_brick_stairs")) v = 0;
+        else if (path.equals("polished_blackstone_bricks") || path.equals("cracked_polished_blackstone_bricks") || path.equals("gilded_blackstone") || path.equals("chiseled_polished_blackstone")) v = 1;
+        else if (WOOD.matcher(path).matches()) v = 2;
+        else if (path.equals("prismarine_bricks") || path.equals("dark_prismarine") || path.equals("sea_lantern")) v = 3;
+        CAT.put(block, v);
+        return v;
+    }
+
+    public static int[] scanChunk(int cx, int cz) {
+        try {
+            var ch = mc().field_1687.method_2935().method_12121(cx, cz, net.minecraft.class_2806.field_12803, false);
+            if (ch == null) return null;
+            int[] r = new int[5]; long sy = 0; int n = 0;
+            var secs = ch.method_12006(); int base = mc().field_1687.method_31607() >> 4;
+            java.util.function.Predicate<net.minecraft.class_2680> any = s -> catOf(s) >= 0;
+            for (int i = 0; i < secs.length; i++) {
+                var sec = secs[i];
+                if (sec == null || !sec.method_19523(any)) continue;
+                for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                    var st = sec.method_12254(x, y, z);
+                    int c = catOf(st);
+                    if (c < 0) continue;
+                    if (c == 2 && st.method_26227().method_15769()) continue;
+                    r[c]++; sy += (base + i) * 16 + y; n++;
+                }
+            }
+            r[4] = n > 0 ? (int) (sy / n) : 64;
+            return r;
+        } catch (Throwable t) { return null; }
+    }
+    private static int catOf(net.minecraft.class_2680 s) {
+        var b = s.method_26204();
+        Integer c = CAT.get(b);
+        return c != null ? c : cat(b, net.minecraft.class_7923.field_41175.method_10221(b).method_12832());
+    }
+    public static boolean inNether() { try { return mc().field_1687.method_27983().method_29177().method_12832().equals("the_nether"); } catch (Throwable t) { return false; } }
+
     /** Тексты боссбаров. */
     public static java.util.List<String> bossBars() {
         java.util.List<String> out = new java.util.ArrayList<>();

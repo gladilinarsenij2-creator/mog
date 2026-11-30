@@ -85,6 +85,7 @@ public class MogClient implements ClientModInitializer {
             MogCosmetics.tick(mc);
             dev.mog.client.core.SkinShare.tick(MogMarkers.mogUsers, MogSettings.friends);
             MogMarkers.scanBossBars();
+            MogMarkers.scanStructures();
             dev.mog.client.core.Features.tick();
             if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen ps && ps.showsPauseMenu()) mc.gui.setScreen(new MogPauseScreen());
             if (mc.player != null) dev.mog.client.core.Modules.tickKeys(mc.gui.screen() == null);
