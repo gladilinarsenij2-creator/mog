@@ -1,0 +1,183 @@
+package dev.mog.client.core;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.class_1293;
+import net.minecraft.class_1297;
+import net.minecraft.class_1304;
+import net.minecraft.class_1309;
+import net.minecraft.class_1541;
+import net.minecraft.class_1657;
+import net.minecraft.class_1753;
+import net.minecraft.class_1764;
+import net.minecraft.class_1799;
+import net.minecraft.class_1802;
+import net.minecraft.class_2394;
+import net.minecraft.class_2398;
+import net.minecraft.class_243;
+import net.minecraft.class_310;
+import net.minecraft.class_418;
+import net.minecraft.class_742;
+import org.lwjgl.glfw.GLFW;
+
+/** Доступ к игре для общего кода (версия 1.21.11, имена intermediary). */
+public final class Mc {
+    private Mc() {}
+    public record Fx(String name, int amp, int ticks, int color, boolean bad) {}
+    public record Near(String name, double dist, Object player) {}
+
+    private static class_310 mc() { return class_310.method_1551(); }
+    public static boolean inGame() { return mc().field_1724 != null && mc().field_1687 != null; }
+    public static boolean hudHidden() { return mc().field_1690.field_1842; }
+    public static boolean screenFree() { return mc().field_1755 == null; }
+    public static void notify(String s) { Features.notify(s); }
+    public static int textWidth(String s) { return mc().field_1772.method_27525(Gx.c(s)); }
+
+    public static boolean keyDown(int k) {
+        long h = mc().method_22683().method_4490();
+        if (k >= 1000) return GLFW.glfwGetMouseButton(h, k - 1000) == GLFW.GLFW_PRESS;
+        return k > 0 && GLFW.glfwGetKey(h, k) == GLFW.GLFW_PRESS;
+    }
+    public static boolean mouseDown(int b) { return GLFW.glfwGetMouseButton(mc().method_22683().method_4490(), b) == GLFW.GLFW_PRESS; }
+
+    public static double[] entityPos(Object e) { class_1297 x = (class_1297) e; return new double[] { x.method_23317(), x.method_23318(), x.method_23321() }; }
+    public static double entityHeight(Object e) { return ((class_1297) e).method_17682(); }
+    public static boolean alive(Object e) { return ((class_1297) e).method_5805(); }
+    public static boolean isPlayer(Object e) { return e instanceof class_742; }
+    public static String entityName(Object e) { return ((class_1297) e).method_5477().getString(); }
+    public static float entityHp(Object e) { return e instanceof class_1309 l ? l.method_6032() + l.method_6067() : 0; }
+    public static float entityMaxHp(Object e) { return e instanceof class_1309 l ? l.method_6063() : 1; }
+    private static final class_1304[] ARMOR = { class_1304.field_6169, class_1304.field_6174, class_1304.field_6172, class_1304.field_6166 };
+    public static Object entityArmor(Object e, int i) { return e instanceof class_1309 l ? l.method_6118(ARMOR[i]) : null; }
+    public static Object entityHand(Object e) { return e instanceof class_1309 l ? l.method_6047() : null; }
+    public static boolean empty(Object st) { return ((class_1799) st).method_7960(); }
+
+    public static double[] myPos() { class_1657 p = mc().field_1724; return new double[] { p.method_23317(), p.method_23318(), p.method_23321() }; }
+    public static boolean onGround() { return mc().field_1724.method_24828(); }
+    public static double yVel() { return mc().field_1724.method_18798().field_1351; }
+    public static boolean moving() { class_243 v = mc().field_1724.method_18798(); return v.field_1352 * v.field_1352 + v.field_1350 * v.field_1350 > 0.003; }
+    public static double fallDistance() { return mc().field_1724.field_6017; }
+    public static float hp() { return mc().field_1724.method_6032(); }
+    public static float absorb() { return mc().field_1724.method_6067(); }
+    public static float saturation() { return mc().field_1724.method_7344().method_7589(); }
+
+    public static List<Fx> effects() {
+        List<Fx> out = new ArrayList<>();
+        for (class_1293 e : mc().field_1724.method_6026()) {
+            var ef = e.method_5579().comp_349();
+            out.add(new Fx(ef.method_5560().getString(), e.method_5578(), e.method_48559() ? -1 : e.method_5584(), ef.method_5556(), !ef.method_5573()));
+        }
+        return out;
+    }
+
+    public static float useProgress() {
+        class_1657 p = mc().field_1724;
+        if (!p.method_6115()) return -1;
+        class_1799 st = p.method_6030();
+        int used = p.method_6048();
+        if (st.method_7909() instanceof class_1753) return used / 20f;
+        if (st.method_7909() instanceof class_1764) return used / 25f;
+        int dur = st.method_7935(p);
+        return dur <= 0 || dur > 1000 ? -1 : used / (float) dur;
+    }
+
+    public static int totems() {
+        var inv = mc().field_1724.method_31548(); int n = 0;
+        for (int i = 0; i < inv.method_5439(); i++) { class_1799 s = inv.method_5438(i); if (s.method_31574(class_1802.field_8288)) n += s.method_7947(); }
+        return n;
+    }
+    private static class_1799 totem;
+    public static Object totemStack() { if (totem == null) totem = new class_1799(class_1802.field_8288); return totem; }
+    public static List<Object> hotbar() {
+        List<Object> out = new ArrayList<>(); var inv = mc().field_1724.method_31548();
+        for (int i = 0; i < 9; i++) out.add(inv.method_5438(i));
+        out.add(mc().field_1724.method_6079());
+        return out;
+    }
+    public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
+
+    public static List<Near> nearPlayers(double r) {
+        List<Near> out = new ArrayList<>(); class_1657 me = mc().field_1724;
+        for (class_742 p : mc().field_1687.method_18456()) {
+            if (p == me) continue;
+            double d = p.method_5739(me);
+            if (d <= r) out.add(new Near(p.method_5820(), d, p));
+        }
+        out.sort((a, b) -> Double.compare(a.dist(), b.dist()));
+        return out;
+    }
+    public static List<double[]> tnts() {
+        List<double[]> out = new ArrayList<>(); class_1657 me = mc().field_1724;
+        for (class_1297 e : mc().field_1687.method_18112()) if (e instanceof class_1541 t && t.method_5739(me) < 48) out.add(new double[] { t.method_23317(), t.method_23318(), t.method_23321(), t.method_6969() });
+        return out;
+    }
+
+    public static void particle(String kind, double x, double y, double z, double vx, double vy, double vz) {
+        class_2394 p = switch (kind) {
+            case "heart" -> class_2398.field_11201; case "magic" -> class_2398.field_11208; case "flame" -> class_2398.field_11240;
+            case "end_rod" -> class_2398.field_11207; case "cloud" -> class_2398.field_11204; case "firefly" -> class_2398.field_56509;
+            case "soul" -> class_2398.field_22246; case "explosion" -> class_2398.field_11236; case "smoke" -> class_2398.field_11237; case "lava" -> class_2398.field_11239; case "totem" -> class_2398.field_11220; default -> class_2398.field_11205;
+        };
+        mc().field_1687.method_8406(p, x, y, z, vx, vy, vz);
+    }
+    public static void noRain() { mc().field_1687.method_8519(0); mc().field_1687.method_8496(0); }
+    public static void sprint() { class_1657 p = mc().field_1724; if (mc().field_1690.field_1894.method_1434() && !p.method_5624() && p.method_7344().method_7586() > 6) p.method_5728(true); }
+    public static void autoRespawn() { if (mc().field_1755 instanceof class_418 && mc().field_1724 != null) { mc().field_1724.method_7331(); mc().method_1507(null); } }
+    public static int fov() { return mc().field_1690.method_41808().method_41753(); }
+    public static void setFov(int v) { mc().field_1690.method_41808().method_41748(v); }
+
+    public static String serverId() {
+        String s = mc().method_1558() != null ? mc().method_1558().field_3761
+            : mc().method_1576() != null ? "sp:" + mc().method_1576().method_27728().method_150() : "local";
+        return s + "|" + mc().field_1687.method_27983().method_29177();
+    }
+
+    /** Мировая точка → экран (координаты интерфейса), null — за спиной. */
+    public static double[] project(double x, double y, double z) {
+        var cam = mc().field_1773.method_19418();
+        class_243 c = cam.method_71156();
+        double yaw = Math.toRadians(cam.method_19330()), pitch = Math.toRadians(cam.method_19329());
+        double fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
+        double rx = -Math.cos(yaw), rz = -Math.sin(yaw);
+        double ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        double dx = x - c.field_1352, dy = y - c.field_1351, dz = z - c.field_1350;
+        double zc = dx * fx + dy * fy + dz * fz;
+        if (zc < 0.1) return null;
+        double xc = dx * rx + dz * rz, yc = dx * ux + dy * uy + dz * uz;
+        int w = mc().method_22683().method_4486(), h = mc().method_22683().method_4502();
+        double k = (h / 2.0) / Math.tan(Math.toRadians(mc().field_1690.method_41808().method_41753()) / 2.0);
+        return new double[] { w / 2.0 + xc / zc * k, h / 2.0 - yc / zc * k };
+    }
+
+    // ---------------- аккаунты (смена ника прямо в игре) ----------------
+    public static String userName() { return mc().method_1548().method_1676(); }
+    public static boolean setUser(String nick) {
+        try {
+            net.minecraft.class_320 u = new net.minecraft.class_320(nick, java.util.UUID.nameUUIDFromBytes(("OfflinePlayer:" + nick).getBytes(java.nio.charset.StandardCharsets.UTF_8)), "0", java.util.Optional.empty(), java.util.Optional.empty());
+            for (java.lang.reflect.Field f : net.minecraft.class_310.class.getDeclaredFields())
+                if (f.getType() == net.minecraft.class_320.class) { f.setAccessible(true); f.set(mc(), u); return true; }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    public static Object player() { return mc().field_1724; }
+    public static float durability(Object st) { net.minecraft.class_1799 s = (net.minecraft.class_1799) st; if (s == null || s.method_7960() || !s.method_7963()) return -1; return 1f - (float) s.method_7919() / s.method_7936(); }
+    public static String itemName(Object st) { return ((net.minecraft.class_1799) st).method_7964().getString(); }
+    public static double[] lerpPos(Object e) { var v = ((net.minecraft.class_1297) e).method_30950(mc().method_61966().method_60637(true)); return new double[] { v.field_1352, v.field_1351, v.field_1350 }; }
+    public static double entityWidth(Object e) { return ((net.minecraft.class_1297) e).method_17681(); }
+    public static double distTo(Object e) { return ((net.minecraft.class_1297) e).method_5739(mc().field_1724); }
+    public static double chatScale() { return mc().field_1690.method_42554().method_41753(); }
+    public static void setChatScale(double v) { mc().field_1690.method_42554().method_41748(v); }
+    public static float myYaw() { return mc().field_1724.method_36454(); }
+    public static int playerId() { return mc().field_1724 == null ? -1 : mc().field_1724.method_5628(); }
+    public static Object cameraFront() { var o = mc().field_1690; Object prev = o.method_31044(); o.method_31043(net.minecraft.class_5498.field_26666); return prev; }
+    public static void restoreCamera(Object prev) { mc().field_1690.method_31043((net.minecraft.class_5498) prev); }
+    public static Object playUi(String id) {
+        var snd = net.minecraft.class_1109.method_4757(net.minecraft.class_3414.method_47908(net.minecraft.class_2960.method_60654(id)), 1f, 1f);
+        mc().method_1483().method_4873(snd); return snd;
+    }
+    public static void stopSound(Object s) { mc().method_1483().method_4870((net.minecraft.class_1113) s); }
+    public static double[] look() { var v = mc().field_1724.method_5720(); return new double[] { v.field_1352, v.field_1351, v.field_1350 }; }
+    public static void closeScreen() { mc().method_1507(null); }
+    public static Object lookedAt() { var e = mc().field_1692; return e instanceof net.minecraft.class_1309 ? e : null; }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "moglauncher",
+  "version": "1.0.0",
+  "name": "MogLauncher Client",
+  "description": "Меню, HUD и визуалы MogLauncher",
+  "authors": [
+    "MogLauncher"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.mog.client.MogClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.21.11",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "moglauncher.mixins.json"
+  ]
+}

@@ -1,0 +1,122 @@
+package dev.mog.client.core;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Properties;
+import net.fabricmc.loader.api.FabricLoader;
+
+/**
+ * Раскладка HUD: каждый элемент стоит в своём углу/стопке и не налезает на соседей.
+ * Позицию можно перетащить в «Редакторе HUD» (магнит к краям, центру и другим элементам).
+ */
+public final class HudLayout {
+    private HudLayout() {}
+
+    /** Якоря: TL, TC, TR, ML, MR, BL, BC, BR, C. Стопки растут от края к центру. */
+    public enum A { TL, TC, TR, ML, MR, BL, BC, BR, C }
+
+    public static final class El {
+        public final String id, title; public final A defA; public final int defDx, defDy;
+        public A a; public int dx, dy; public boolean custom;
+        public int x, y, w, h; public long seen; // последний кадр
+        El(String id, String title, A a, int dx, int dy) { this.id = id; this.title = title; defA = a; defDx = dx; defDy = dy; this.a = a; this.dx = dx; this.dy = dy; }
+    }
+
+    public static final Map<String, El> ALL = new LinkedHashMap<>();
+    private static El el(String id, String title, A a, int dx, int dy) { El e = new El(id, title, a, dx, dy); ALL.put(id, e); return e; }
+
+    public static final int M = 6, GAP = 4;   // отступ от края и между элементами
+    public static int minimapReserve = 112;
+    public static boolean editing; // открыт редактор HUD     // слева сверху мини-карта — туда не ставим
+
+    static {
+        el("watermark", "Водяной знак", A.TC, 0, M);
+        el("potions", "Эффекты", A.TR, 0, 0);
+        el("teammates", "Тиммейты", A.TR, 0, 0);
+        el("target_hud", "Карточка цели", A.C, -120, 18);
+        el("keystrokes", "Клавиши и CPS", A.BL, 0, 0);
+        el("players_near", "Игроки рядом", A.ML, 0, 0);
+        el("hotkeys", "Горячие клавиши", A.ML, 0, 0);
+        el("inventory", "Инвентарь", A.BR, 0, 0);
+        el("armor", "Броня", A.BC, 98, 0);
+        el("totem_bar", "Тотемы", A.BC, 98, 22);
+        el("saturation_hud", "Насыщение", A.BC, 98, 34);
+        el("cooldowns_hud", "Откаты", A.BC, -92, 22);
+        load();
+    }
+
+    // стопки: курсор по каждому углу, сбрасывается каждый кадр
+    private static final int[] cur = new int[A.values().length];
+    private static int sw, sh;
+    /** Общий размер HUD (0.5–1). */
+    public static float K = 0.75f;
+    public static void begin(int w, int h) { sw = w; sh = h; java.util.Arrays.fill(cur, 0); }
+
+    /** Где рисовать элемент размером w×h (в координатах GUI). Возвращает {x, y}. */
+    public static int[] pos(String id, int w, int h) {
+        El e = ALL.get(id);
+        if (e == null) return new int[] { M, M };
+        int x, y;
+        if (e.custom) { int[] o = origin(e.a, w, h); x = o[0] + e.dx; y = o[1] + e.dy; }
+        else {
+            int k = e.a.ordinal();
+            switch (e.a) {
+                case TL -> { x = M; y = Math.max(M, minimapReserve) + cur[k]; cur[k] += h + GAP; }
+                case TR -> { x = sw - M - w; y = M + cur[k]; cur[k] += h + GAP; }
+                case ML -> { x = M; y = sh / 2 - 10 + cur[k]; cur[k] += h + GAP; }
+                case MR -> { x = sw - M - w; y = sh / 2 - 10 + cur[k]; cur[k] += h + GAP; }
+                case BL -> { x = M; y = sh - M - h - cur[k]; cur[k] += h + GAP; }
+                case BR -> { x = sw - M - w; y = sh - M - h - cur[k]; cur[k] += h + GAP; }
+                case TC -> { x = sw / 2 - w / 2 + e.dx; y = e.dy; }
+                case BC -> { int dx = Math.round(e.dx / K), dy = Math.round(e.dy / K); // отступ от хотбара — в настоящих единицах, не зависит от «Размера HUD»
+                    x = sw / 2 + dx + (dx < 0 ? -w : 0); y = sh - dy - h - 2; }
+                default -> { x = sw / 2 + e.dx; y = sh / 2 + e.dy; }
+            }
+        }
+        x = Math.max(0, Math.min(sw - w, x)); y = Math.max(0, Math.min(sh - h, y));
+        e.x = x; e.y = y; e.w = w; e.h = h; e.seen = System.currentTimeMillis();
+        return new int[] { x, y };
+    }
+
+    private static int[] origin(A a, int w, int h) {
+        return switch (a) {
+            case TL -> new int[] { 0, 0 }; case TC -> new int[] { sw / 2 - w / 2, 0 }; case TR -> new int[] { sw - w, 0 };
+            case ML -> new int[] { 0, sh / 2 - h / 2 }; case MR -> new int[] { sw - w, sh / 2 - h / 2 };
+            case BL -> new int[] { 0, sh - h }; case BC -> new int[] { sw / 2 - w / 2, sh - h }; case BR -> new int[] { sw - w, sh - h };
+            default -> new int[] { sw / 2 - w / 2, sh / 2 - h / 2 };
+        };
+    }
+
+    /** Поставить элемент в точку (x, y): выбираем ближайший якорь, чтобы при смене размера окна он остался на месте. */
+    public static void place(El e, int x, int y) {
+        int cx = x + e.w / 2, cy = y + e.h / 2;
+        int col = cx < sw / 3 ? 0 : cx > sw * 2 / 3 ? 2 : 1, row = cy < sh / 3 ? 0 : cy > sh * 2 / 3 ? 2 : 1;
+        A[][] grid = { { A.TL, A.TC, A.TR }, { A.ML, A.C, A.MR }, { A.BL, A.BC, A.BR } };
+        e.a = grid[row][col];
+        int[] o = origin(e.a, e.w, e.h);
+        e.dx = x - o[0]; e.dy = y - o[1]; e.custom = true;
+        e.x = x; e.y = y;
+    }
+    public static void reset(El e) { e.a = e.defA; e.dx = e.defDx; e.dy = e.defDy; e.custom = false; }
+    public static void resetAll() { for (El e : ALL.values()) reset(e); save(); }
+
+    // ---------------- сохранение ----------------
+    private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("moglauncher-hud.properties"); }
+    public static void load() {
+        try (var r = Files.newBufferedReader(file())) {
+            Properties p = new Properties(); p.load(r);
+            for (El e : ALL.values()) {
+                String v = p.getProperty(e.id); if (v == null) continue;
+                String[] s = v.split(",");
+                e.a = A.valueOf(s[0]); e.dx = Integer.parseInt(s[1]); e.dy = Integer.parseInt(s[2]); e.custom = true;
+            }
+        } catch (Exception ignored) {}
+    }
+    public static void save() {
+        Properties p = new Properties();
+        for (El e : ALL.values()) if (e.custom) p.setProperty(e.id, e.a + "," + e.dx + "," + e.dy);
+        try (var w = Files.newBufferedWriter(file())) { p.store(w, "MogLauncher HUD"); } catch (Exception ignored) {}
+    }
+}

@@ -1,0 +1,43 @@
+package dev.mog.client.core;
+
+import dev.mog.client.Ui;
+import net.minecraft.class_1799;
+import net.minecraft.class_310;
+import net.minecraft.class_327;
+import net.minecraft.class_332;
+import net.minecraft.class_742;
+import net.minecraft.class_7532;
+
+/** Рисование для общего кода (версия 1.21.11, имена intermediary). */
+public final class Gx {
+    public final class_332 g; private final class_327 f;
+    public Gx(class_332 g) { this.g = g; this.f = class_310.method_1551().field_1772; }
+    public float k = 1f;
+    public int w() { return (int) (g.method_51421() / k); }
+    public int h() { return (int) (g.method_51443() / k); }
+    public void fill(int x1, int y1, int x2, int y2, int c) { g.method_25294(x1, y1, x2, y2, c); }
+    public void grad(int x1, int y1, int x2, int y2, int top, int bottom) { g.method_25296(x1, y1, x2, y2, top, bottom); }
+    public void round(int x, int y, int w, int h, int c) { Ui.round(g, x, y, w, h, c); }
+    public static final net.minecraft.class_2583 UI = net.minecraft.class_2583.field_24360.method_27704(new net.minecraft.class_11719.class_11721(net.minecraft.class_2960.method_60655("moglauncher", "ui")));
+    public static net.minecraft.class_2561 c(String s) { return net.minecraft.class_2561.method_43470(s).method_27696(UI); }
+    public void text(String s, int x, int y, int c) { g.method_51439(f, c(s), x, y, c, false); }
+    public void textS(String s, int x, int y, int c) { g.method_51439(f, c(s), x, y, c, true); }
+    public void center(String s, int cx, int y, int c) { g.method_51439(f, c(s), cx - width(s) / 2, y, c, false); }
+    public int width(String s) { return f.method_27525(c(s)); }
+    public void textBig(String s, int x, int y, int c, float k) { var m = g.method_51448(); m.pushMatrix(); m.translate(x, y); m.scale(k, k); text(s, 0, 0, c); m.popMatrix(); }
+    public void push(float k) { var m = g.method_51448(); m.pushMatrix(); m.scale(k, k); }
+    public void pop() { g.method_51448().popMatrix(); }
+    public void icon(String id, int x, int y, int c) { g.method_25293(net.minecraft.class_10799.field_56883, net.minecraft.class_2960.method_60655("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, 9, 9, 64, 64, 64, 64, c); }
+    public void scissor(int x1, int y1, int x2, int y2) { g.method_44379(x1, y1, x2, y2); }
+    public void unscissor() { g.method_44380(); }
+    public void item(Object st, int x, int y) { g.method_51427((class_1799) st, x, y); }
+    public void face(Object player, int x, int y, int size) { if (player instanceof class_742 p) class_7532.method_52722(g, p.method_52814(), x, y, size); }
+    public void image(String path, int x, int y, int w, int h, float u, float v, int rw, int rh, int tw, int th) {
+        g.method_25302(net.minecraft.class_10799.field_56883, net.minecraft.class_2960.method_60655("moglauncher", path), x, y, u, v, w, h, rw, rh, tw, th);
+    }
+    public void crosshairPreview(int cx, int cy) {
+        var m = g.method_51448(); m.pushMatrix(); m.translate(cx, cy); m.scale(0.5f, 0.5f);
+        for (int[] r : Cross.rects(0, 0, 1080)) g.method_25294(r[0], r[1], r[2], r[3], r[4]);
+        m.popMatrix();
+    }
+}

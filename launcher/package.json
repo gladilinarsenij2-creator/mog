@@ -1,0 +1,63 @@
+{
+  "name": "moglauncher",
+  "productName": "MogLauncher",
+  "version": "2.6.5",
+  "description": "Собственный лаунчер Minecraft: 1.21.11, Fabric 1.16.5, 1.16.5 + визуалы для PvP",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "minecraft-launcher-core": "^3.18.2",
+    "minecraft-server-util": "^5.4.4",
+    "msmc": "^5.0.5",
+    "skinview3d": "^3.4.2"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mog.launcher",
+    "productName": "MogLauncher",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MogLauncher",
+      "artifactName": "MogLauncher-Setup.exe",
+      "installerLanguages": [
+        "ru_RU"
+      ],
+      "language": "1049",
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "MogLauncher-Portable.exe"
+    }
+  }
+}

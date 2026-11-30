@@ -1,0 +1,105 @@
+/* ===== Тема в стиле Pulse: плоский графит, фиолетовый акцент, узкая панель иконок ===== */
+:root {
+  --bg: #17161c; --panel: #1f1e25; --panel-2: #26252d; --line: rgba(255,255,255,.06); --line-strong: #8b5cf6;
+  --violet: #8b5cf6; --violet-2: #a78bfa; --text: #ecebf1; --muted: #8d8a9b; --radius: 12px;
+}
+body { font-family: 'Inter', 'Segoe UI', sans-serif; background: var(--bg); font-size: 14px; }
+#bg { display: none; }
+.app { grid-template-columns: 60px 1fr; background: var(--bg); }
+
+/* --- узкая панель иконок --- */
+.sidebar { padding: 14px 0; align-items: center; background: #141318; border-right: 1px solid var(--line); }
+.sidebar .logo, .sidebar .promo { display: none; }
+.sidebar nav { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.nav { position: relative; width: 36px; height: 36px; padding: 0 !important; border-radius: 10px; font-size: 0 !important; justify-content: center; color: var(--muted); }
+.nav i { width: 18px; height: 18px; margin: 0 !important; }
+.nav .nav-new { display: none; }
+.nav:hover { background: #24232b; color: var(--text); }
+.nav.active { background: var(--violet) !important; color: #fff; box-shadow: none !important; }
+.nav.active::before { display: none !important; }
+.nav::after { content: attr(data-tip); position: absolute; left: 46px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 6px 10px; border-radius: 8px; background: #2a2931; color: var(--text); font-size: 12.5px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 50; border: 1px solid var(--line); }
+.nav:hover::after { opacity: 1; }
+
+/* --- верхняя панель --- */
+.topbar { height: 48px; padding: 0 14px; background: #17161c; border-bottom: 1px solid var(--line); gap: 12px; }
+.brand { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.brand img { width: 20px; height: 20px; }
+.brand b { font-weight: 600; font-size: 14px; }
+.brand small { color: var(--muted); font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #24232b; }
+.topbar .online { display: none; }
+.nickpill, .acc-btn { background: #212027 !important; border: 1px solid var(--line) !important; border-radius: 10px !important; box-shadow: none !important; height: 32px; }
+.icon-btn, .winbtns button { border-radius: 8px !important; }
+.winbtns button:hover { background: #2a2931; }
+
+/* --- карточки --- */
+.panel { background: var(--panel) !important; border: 1px solid var(--line) !important; border-radius: var(--radius) !important; box-shadow: none !important; backdrop-filter: none !important; }
+.page-title { font-size: 20px; font-weight: 600; letter-spacing: 0; }
+.btn, .btn-play { background: var(--violet) !important; border-radius: 10px !important; box-shadow: none !important; font-weight: 600; }
+.btn:hover, .btn-play:hover { background: #7c4dee !important; transform: none !important; }
+.btn.ghost { background: #2a2931 !important; color: var(--text); }
+input, select { border-radius: 10px !important; }
+.switch { filter: saturate(.9); }
+main { padding: 0 !important; }
+.page { padding: 18px 20px; }
+
+/* --- главная как в Pulse: персонаж по центру на свечении, ниже быстрая игра, справа друзья --- */
+.home { grid-template-columns: 1fr 300px !important; grid-template-rows: 1fr auto !important; gap: 14px !important; height: 100%; }
+.stage { grid-column: 1; grid-row: 1; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.stage::before { top: 45% !important; width: 620px !important; height: 620px !important; background: radial-gradient(circle, rgba(139,92,246,.55), rgba(139,92,246,.12) 40%, transparent 65%) !important; }
+.stage::after { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 45%, rgba(167,139,250,.06) 0 6deg, transparent 6deg 14deg); pointer-events: none; }
+.platform { display: none; }
+.slots { display: none !important; }
+.controls { z-index: 2; }
+.friends { grid-column: 2; grid-row: 1 / span 2; }
+.quick { grid-column: 1; grid-row: 2; padding: 12px 14px !important; }
+.newsbox, .ready { display: none !important; }
+.quick-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px; }
+.qcard { display: flex; align-items: center; gap: 10px; min-width: 200px; padding: 10px 12px; border-radius: 10px; background: #26252d; border: 1px solid var(--line); text-align: left; }
+.qcard:hover { border-color: rgba(139,92,246,.6); }
+.qico { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: #1a1920; color: #facc15; font-weight: 800; font-size: 13px; }
+.qtxt { flex: 1; display: flex; flex-direction: column; } .qtxt b { font-size: 13px; } .qtxt small { color: var(--muted); font-size: 11.5px; }
+.qplay { width: 26px; height: 26px; padding: 6px; border-radius: 7px; background: #1a1920; color: var(--muted); }
+.panel-head h3 { font-size: 13.5px; font-weight: 600; }
+.sq-btn, .vselect, .btn-play.arrow, .icon-btn, .nickpill .icon-btn { background: #26252d !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+.btn-play.arrow { background: #7c4dee !important; }
+.nickpill { padding: 0 6px 0 10px !important; } .nickpill img { width: 18px !important; height: 18px !important; }
+.qico { flex: 0 0 34px; }
+.myid { background: #26252d !important; border: 1px dashed rgba(139,92,246,.5) !important; }
+.flist > * { border-radius: 10px; }
+/* круглее, как в Pulse */
+.btn, .btn-play, .btn.ghost, .sq-btn, .vselect, .qcard, .acc-btn, .nickpill, .icon-btn, .winbtns button, input, select, .ai-input input, .ch-code input { border-radius: 12px !important; }
+.nav { border-radius: 12px !important; }
+.fr img, .acc-btn img, .nick-item img, .menu .mi img, .srv .players img, .qico, .qplay { border-radius: 50% !important; }
+.ch-colors button { border-radius: 50% !important; }
+.tag, .ch-pros button, .ai-chips button, .nav-new, .brand small, .presets button, .ch-bgs button, .ch-seg button { border-radius: 999px !important; }
+.ch-seg { border-radius: 999px !important; }
+.panel, .stage, .ai-msg { border-radius: 16px !important; }
+.cos-item, .mod-card, .ver-card, .vcard, .srv { border-radius: 14px !important; }
+
+/* версии как «сборки» в Pulse */
+#versionGrid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important; gap: 12px !important; }
+.vcard.pv { text-align: left !important; padding: 14px !important; background: var(--panel) !important; border: 1px solid var(--line) !important; box-shadow: none !important; display: flex; flex-direction: column; gap: 10px; }
+.vcard.pv.sel { border-color: rgba(139,92,246,.7) !important; }
+.pv-head { display: flex; gap: 10px; align-items: center; } .pv-head img { width: 42px !important; height: 42px !important; padding: 6px; border-radius: 12px; background: #26252d; margin: 0 !important; }
+.pv-head h3 { font-size: 15px; margin-bottom: 4px; }
+.pv-tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #2a2931; color: var(--muted); margin-right: 4px; } .pv-tag.acc { color: var(--violet-2); background: rgba(139,92,246,.15); }
+.pv-info { list-style: none; color: var(--muted); font-size: 12.5px; line-height: 1.8; }
+.vcard.pv .btn { width: 100%; }
+
+.catalog{margin-top:22px;background:var(--panel,#17141f);border-radius:16px;padding:16px}
+.cat-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cat-head h3{margin:0 auto 0 0;font-size:16px}
+.seg{display:flex;background:rgba(255,255,255,.05);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:#bdb5d0;padding:6px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px}
+.seg button.on{background:#8b5cf6;color:#fff}
+#catSearch{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:7px 14px;color:#fff;width:220px}
+.cat-list{max-height:380px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.cat-row{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.03)}
+.cat-row:hover{background:rgba(139,92,246,.12)}
+.cat-row img{width:28px;height:28px;border-radius:8px}
+.cat-name{flex:1;display:flex;flex-direction:column}.cat-name span{font-size:12px;color:#9a91ad}
+.cat-row .btn{min-width:120px;border-radius:999px}
+.cat-empty{padding:20px;text-align:center;color:#9a91ad}
+.cat-row .btn:disabled,[data-launch]:disabled{opacity:.75;cursor:progress}
+.bundle-hint{color:#9a91ad;font-size:13px;margin:0 0 12px}.bundle-btns{display:flex;gap:10px}.bundle-btns .btn{border-radius:999px;padding:10px 18px}
+#logoCrown,#brandCrown,#promoCrown,#pillCrown,#aboutCrown{image-rendering:pixelated;object-fit:contain}

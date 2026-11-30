@@ -1,0 +1,226 @@
+package dev.mog.client.core;
+
+import dev.mog.client.MogSettings;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.stream.Stream;
+import net.fabricmc.loader.api.FabricLoader;
+
+/** Все модули MogLauncher (как в Pulse), их сохранение, конфиги и клавиши-переключатели. */
+public final class Modules {
+    private Modules() {}
+
+    public static final List<Module> ALL = new ArrayList<>();
+    private static Module m(String id, String name, Module.Cat c, boolean def, String desc) { Module x = new Module(id, name, c, def, desc); ALL.add(x); return x; }
+    public static Module get(String id) { for (Module x : ALL) if (x.id.equals(id)) return x; return null; }
+    public static boolean on(String id) { Module x = get(id); return x != null && x.on(); }
+
+    static {
+        Module.Cat V = Module.Cat.VISUALS, H = Module.Cat.HUD, U = Module.Cat.UTILITIES;
+        // ---------- Visuals ----------
+        m("render_tweaks", "Чистый экран", V, true, "Без тряски при уроне и без огня на весь экран")
+            .add(Setting.bool("hurtcam", "Убрать тряску при уроне", true))
+            .add(Setting.bool("fire", "Убрать огонь с экрана", true));
+        m("custom_hand", "Своя рука", V, false, "Положение и размер руки с предметом, как в Pulse")
+            .add(Setting.num("x", "Влево-вправо", 0, -1, 1, 0.05))
+            .add(Setting.num("y", "Вверх-вниз", 0, -1, 1, 0.05))
+            .add(Setting.num("z", "Ближе-дальше", 0, -1, 1, 0.05))
+            .add(Setting.num("scale", "Размер", 1, 0.3, 1.5, 0.05));
+        m("self_nametag", "Свой ник", V, false, "Видно свой ник над головой при виде от третьего лица (F5)");
+        m("body_glow", "Подсветка друзей", V, false, "Контур вокруг друзей и тиммейтов — не перепутаешь своих в замесе");
+        m("block_overlay", "Обводка блока", V, true, "Красивая обводка блока под прицелом").bind(() -> MogSettings.blockOutline, v -> MogSettings.blockOutline = v)
+            .add(Setting.mode("color", "Цвет", 0, "Переливается", "Белый", "Радуга", "Голубой", "Красный"))
+            .add(Setting.num("fill", "Заливка", 22, 0, 60, 2));
+        m("crosshair", "Прицел", V, true, "Прицел как в CS2. Код прицела CS2 можно вставить в лаунчере").bind(() -> Cross.enabled, v -> { Cross.enabled = v; Cross.save(); })
+            .add(Setting.mode("style", "Стиль", 0, Cross.STYLES).onChange(s -> { Cross.style = s.mode; Cross.save(); }))
+            .add(Setting.num("length", "Длина", 2.5, 0, 10, 0.5).onChange(s -> { Cross.length = s.num; Cross.save(); }))
+            .add(Setting.num("thickness", "Толщина", 0.5, 0, 6, 0.5).onChange(s -> { Cross.thickness = s.num; Cross.save(); }))
+            .add(Setting.num("gap", "Зазор", -1.5, -5, 10, 0.5).onChange(s -> { Cross.gap = s.num; Cross.save(); }))
+            .add(Setting.bool("outline", "Обводка", true).onChange(s -> { Cross.outline = s.bool; Cross.save(); }))
+            .add(Setting.num("outline_thk", "Толщина обводки", 1, 0.5, 3, 0.5).onChange(s -> { Cross.outlineThk = s.num; Cross.save(); }))
+            .add(Setting.bool("dot", "Точка в центре", false).onChange(s -> { Cross.dot = s.bool; Cross.save(); }))
+            .add(Setting.bool("t", "T-стиль", false).onChange(s -> { Cross.tStyle = s.bool; Cross.save(); }))
+            .add(Setting.num("red", "Красный", 0, 0, 255, 5).onChange(s -> { Cross.red = (int) s.num; Cross.save(); }))
+            .add(Setting.num("green", "Зелёный", 255, 0, 255, 5).onChange(s -> { Cross.green = (int) s.num; Cross.save(); }))
+            .add(Setting.num("blue", "Синий", 0, 0, 255, 5).onChange(s -> { Cross.blue = (int) s.num; Cross.save(); }))
+            .add(Setting.num("alpha", "Прозрачность", 255, 20, 255, 5).onChange(s -> { Cross.alpha = (int) s.num; Cross.save(); }));
+        m("full_bright", "Яркость", V, true, "Светло в темноте").bind(() -> MogSettings.fullbright, v -> MogSettings.fullbright = v);
+        m("target_ring", "Круг на цели", V, true, "Круг вокруг соперника по центру тела, размером с хитбокс, как в Pulse. При ударе вспыхивает")
+            .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Радуга", "Белый"))
+            .add(Setting.num("width", "Жирность", 2, 1, 4, 1))
+            .add(Setting.bool("marker", "Метка над головой", true))
+            .add(Setting.bool("players", "Только игроки", true))
+            .add(Setting.num("size", "Размер круга", 1, 0.6, 1.6, 0.1))
+            .add(Setting.num("speed", "Скорость вращения", 1, 0, 3, 0.25))
+            .add(Setting.num("hold", "Держать после удара (сек)", 3, 1, 8, 1));
+        m("target_esp", "Квадрат на цели", V, false, "Квадрат-хитбокс на цели после удара").bind(() -> MogSettings.targetBox, v -> MogSettings.targetBox = v);
+        m("jump_circles", "Круги прыжка", V, true, "Плавный круг на земле при прыжке — каждый прыжок своим цветом, при ударе вспыхивает")
+            .add(Setting.num("size", "Размер", 1.0, 0.5, 2.0, 0.1))
+            .add(Setting.mode("color", "Цвет", 0, "Меняется", "Голубой", "Белый", "Радуга"))
+            .add(Setting.num("size", "Размер", 1, 0.5, 2, 0.1))
+            .add(Setting.num("time", "Длительность (сек)", 0.9, 0.4, 2, 0.1));
+        m("particles", "Частицы", V, true, "Больше частиц при ударе")
+            .add(Setting.mode("type", "Частицы", 0, "Криты", "Сердечки", "Магия", "Огонь"))
+            .add(Setting.num("count", "Количество", 12, 2, 40, 1));
+        m("kill_effect", "Эффект убийства", V, true, "Эффект, когда убиваешь цель")
+            .add(Setting.mode("type", "Эффект", 0, "Самолёт с бомбой", "Взрыв душ", "Тотем", "Сердечки"))
+            .add(Setting.num("height", "Высота самолёта", 11, 6, 20, 1))
+            .add(Setting.num("plane_size", "Размер самолёта", 1, 0.5, 2, 0.1))
+            .add(Setting.bool("boom_particles", "Частицы взрыва", true));
+        m("kill_test", "Показать эффект убийства", V, false, "Самолёт сбросит бомбу в 7 блоках перед тобой — посмотреть, как выглядит");
+        get("kill_test").action = () -> { if (!Mc.inGame()) return; double[] p = Mc.myPos(); double a = Math.toRadians(Mc.myYaw()); WorldFx.onKill(p[0] - Math.sin(a) * 7, p[1], p[2] + Math.cos(a) * 7, 900); Mc.notify("Закрой меню — сейчас прилетит самолёт"); };
+        m("kill_preview", "Показать эффект убийства", V, false, "Нажми — эффект убийства покажется перед тобой (для проверки)");
+        get("kill_preview").action = () -> { Mc.closeScreen(); double[] p = Mc.myPos(), l = Mc.look(); double n = Math.max(0.01, Math.hypot(l[0], l[2])); WorldFx.onKill(p[0] + l[0] / n * 7, p[1], p[2] + l[2] / n * 7); };
+        m("trails", "След", V, false, "След за тобой при беге")
+            .add(Setting.mode("type", "След", 0, "Звёздочки", "Огонь", "Облака", "Сердечки"));
+        m("world_particles", "Светлячки", V, false, "Светлячки вокруг")
+            .add(Setting.num("amount", "Плотность", 3, 1, 10, 1));
+        m("weather", "Погода", V, false, "Убрать дождь и грозу (только у тебя)");
+        m("tab_customizer", "Значок в Tab", V, true, "Буква M в Tab у игроков с MogLauncher").bind(() -> MogSettings.tabBadge, v -> MogSettings.tabBadge = v);
+        m("event_markers", "Метки ивентов", V, true, "Метки ивентов из чата").bind(() -> MogSettings.eventMarks, v -> MogSettings.eventMarks = v);
+        m("ping_markers", "Метки для друзей", V, true, "Метка на колёсико для друзей").bind(() -> MogSettings.pingMarks, v -> MogSettings.pingMarks = v);
+        // ---------- HUD ----------
+        m("hud_size", "Размер HUD", H, true, "Все плашки мельче или крупнее — чтобы не мешали PvP")
+            .add(Setting.num("scale", "Размер", 0.75, 0.5, 1, 0.05));
+        m("small_chat", "Маленький чат", H, true, "Чат в 2 раза меньше — не закрывает экран")
+            .add(Setting.num("scale", "Размер чата", 0.5, 0.3, 1, 0.05));
+        m("hud_editor", "Редактор HUD", H, false, "Расставь плашки HUD мышкой — ровно и без наложений");
+        m("watermark", "Водяной знак", H, true, "Плашка MogLauncher, пинг и FPS").bind(() -> MogSettings.watermark, v -> MogSettings.watermark = v)
+            .add(Setting.bool("ping", "Пинг", true)).add(Setting.bool("fps", "FPS", true)).add(Setting.bool("time", "Время", false));
+        m("armor_hud", "Броня", H, true, "Броня с прочностью").bind(() -> MogSettings.armor, v -> MogSettings.armor = v);
+        m("inventory_hud", "Инвентарь", H, true, "Инвентарь у прицела").bind(() -> MogSettings.inventory, v -> MogSettings.inventory = v);
+        m("teammates", "Тиммейты", H, true, "Здоровье и броня тиммейтов").bind(() -> MogSettings.teammates, v -> MogSettings.teammates = v);
+        m("potions", "Эффекты", H, true, "Эффекты и сколько им осталось");
+        m("target_hud", "Карточка цели", H, true, "Карточка цели: ник и здоровье, как в Pulse")
+            .add(Setting.bool("head", "Голова игрока", true))
+            .add(Setting.bool("bar", "Полоска ХП", true))
+            .add(Setting.num("hold", "Показывать после удара (сек)", 5, 1, 15, 1));
+        m("keystrokes", "Клавиши и CPS", H, false, "Нажатые клавиши и CPS");
+        m("players_near", "Игроки рядом", H, false, "Игроки рядом и расстояние до них")
+            .add(Setting.num("radius", "Радиус (блоки)", 120, 10, 120, 10))
+            .add(Setting.num("max", "Сколько показывать", 6, 3, 12, 1));
+        m("low_hp", "Мало здоровья", H, true, "Красная рамка, когда мало здоровья")
+            .add(Setting.num("hp", "Порог (сердца)", 4, 1, 10, 1));
+        m("totem_bar", "Тотемы", H, true, "Сколько у тебя тотемов");
+        m("saturation_hud", "Насыщение", H, false, "Насыщение (скрытая сытость)");
+        m("cooldowns_hud", "Откаты", H, true, "Откаты: жемчуг, щит, хорус…");
+        m("effect_notify", "Конец эффекта", H, true, "Предупреждение, когда эффект заканчивается");
+        m("fall_damage", "Урон от падения", H, true, "Сколько урона получишь при падении");
+        m("hits", "Комбо", H, false, "Счётчик комбо ударов");
+        m("tnt_timer", "Таймер ТНТ", H, true, "Время до взрыва над динамитом");
+        m("use_progress", "Прогресс использования", H, true, "Прогресс еды, лука, зелья под прицелом");
+        m("hotkeys", "Горячие клавиши", H, false, "Список назначенных клавиш");
+        // ---------- Utilities ----------
+        m("recorder", "Запись игры", U, false, "F8 — начать / остановить запись видео (Xbox Game Bar в Windows). Видео — в папке «Видео → Клипы»").bind(() -> Rec.on, Rec::toggle);
+        get("recorder").key = 297;
+        m("emotes", "Анимации", U, true, "M — меню анимаций (танец «Я тебя могну» и другие). Движение — отмена")
+            .add(Setting.bool("music", "Музыка", true))
+            .add(Setting.num("volume", "Громкость", 0.8, 0.1, 1, 0.1))
+            .add(Setting.bool("camera", "Камера спереди", true));
+        m("flat_items", "Предметы на полу", V, true, "Выкинутые предметы лежат на земле, а не крутятся в воздухе");
+        m("sprint", "Авто-бег", U, false, "Всегда бежать при движении вперёд");
+        m("zoom", "Приближение", U, true, "Приближение, пока держишь клавишу")
+            .add(Setting.num("fov", "Приближение (FOV)", 25, 10, 60, 5));
+        m("armor_notifier", "Броня ломается", U, true, "Предупредит, когда броня почти сломалась")
+            .add(Setting.num("percent", "Порог (%)", 15, 5, 50, 5));
+        m("auto_respawn", "Авто-возрождение", U, false, "Сразу возрождаться после смерти");
+        m("binds", "Бинды команд", U, true, "Клавиша → команда (настраивается в лаунчере)");
+        m("friends_inv", "Инвентарь друзей", U, false, "Броня и предметы в руках друзей на сервере");
+        m("cosmetics", "Косметика", V, false, "Плащи, 3D-шапки и крылья из Blender");
+    }
+
+    // ---------------- сохранение ----------------
+    private static Path dir() { return FabricLoader.getInstance().getConfigDir(); }
+    private static Path file() { return dir().resolve("moglauncher-modules.properties"); }
+    public static String activeConfig = "Default";
+
+    private static Properties snapshot() {
+        Properties p = new Properties();
+        for (Module x : ALL) {
+            p.setProperty(x.id + ".on", "" + x.on());
+            p.setProperty(x.id + ".key", "" + x.key);
+            for (Setting s : x.settings) p.setProperty(x.id + "." + s.id, s.value());
+        }
+        p.setProperty("zoom.holdKey", "" + zoomKey);
+        return p;
+    }
+    private static void apply(Properties p) {
+        for (Module x : ALL) {
+            String on = p.getProperty(x.id + ".on");
+            if (on != null) x.set(Boolean.parseBoolean(on));
+            try { x.key = Integer.parseInt(p.getProperty(x.id + ".key", "" + x.key)); } catch (Exception ignored) {}
+            for (Setting s : x.settings) { String v = p.getProperty(x.id + "." + s.id); if (v != null) s.parse(v); }
+        }
+        try { zoomKey = Integer.parseInt(p.getProperty("zoom.holdKey", "" + zoomKey)); } catch (Exception ignored) {}
+        MogSettings.save();
+    }
+    public static double hudScale() { Module m = get("hud_size"); return m != null && m.on() ? m.s("scale").num : 1.0; }
+    public static void load() {
+        // настройки прицела держим в одном месте
+        try (Reader r = Files.newBufferedReader(file())) {
+            Properties p = new Properties(); p.load(r);
+            activeConfig = p.getProperty("config", "Default");
+            apply(p);
+        } catch (Exception ignored) {}
+        // прицел берём только из его файла (его пишет лаунчер) — старые значения из модулей не перебивают
+        syncCrosshair();
+    }
+    public static void syncCrosshair() {
+        Module ch = get("crosshair");
+        ch.s("style").mode = Cross.style; ch.s("length").num = Cross.length; ch.s("thickness").num = Cross.thickness; ch.s("gap").num = Cross.gap;
+        ch.s("outline").bool = Cross.outline; ch.s("outline_thk").num = Cross.outlineThk; ch.s("dot").bool = Cross.dot; ch.s("t").bool = Cross.tStyle;
+        ch.s("red").num = Cross.red; ch.s("green").num = Cross.green; ch.s("blue").num = Cross.blue; ch.s("alpha").num = Cross.alpha;
+    }
+    public static void save() {
+        Properties p = snapshot(); p.setProperty("config", activeConfig);
+        try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "MogLauncher modules"); } catch (Exception ignored) {}
+        MogSettings.save();
+    }
+
+    // ---------------- конфиги ----------------
+    private static Path cfgDir() { Path d = dir().resolve("moglauncher-configs"); try { Files.createDirectories(d); } catch (Exception ignored) {} return d; }
+    public static List<String[]> configs() { // [имя, дата]
+        List<String[]> out = new ArrayList<>();
+        try (Stream<Path> s = Files.list(cfgDir())) {
+            s.filter(f -> f.toString().endsWith(".properties")).sorted(Comparator.comparing(Path::toString)).forEach(f -> {
+                String n = f.getFileName().toString().replace(".properties", "");
+                String d = "";
+                try { d = new java.text.SimpleDateFormat("dd.MM").format(new java.util.Date(Files.getLastModifiedTime(f).toMillis())); } catch (Exception ignored) {}
+                out.add(new String[] { n, d });
+            });
+        } catch (Exception ignored) {}
+        if (out.isEmpty()) { saveConfig("Default"); return configs(); }
+        return out;
+    }
+    public static void saveConfig(String name) {
+        try (Writer w = Files.newBufferedWriter(cfgDir().resolve(name + ".properties"))) { snapshot().store(w, "MogLauncher config " + name); } catch (Exception ignored) {}
+    }
+    public static void loadConfig(String name) {
+        try (Reader r = Files.newBufferedReader(cfgDir().resolve(name + ".properties"))) {
+            Properties p = new Properties(); p.load(r); apply(p); activeConfig = name; save();
+            for (Setting s : get("crosshair").settings) s.changed();
+        } catch (Exception ignored) {}
+    }
+    public static void deleteConfig(String name) { try { Files.deleteIfExists(cfgDir().resolve(name + ".properties")); } catch (Exception ignored) {} }
+
+    // ---------------- клавиши ----------------
+    public static int zoomKey = 67; // C
+    private static final Map<Integer, Boolean> was = new HashMap<>();
+    /** Клавиши-переключатели модулей (только когда не открыт экран). */
+    public static void tickKeys(boolean free) {
+        for (Module x : ALL) {
+            if (x.key < 0) continue;
+            boolean d = Mc.keyDown(x.key);
+            Boolean w = was.put(x.key * 100 + ALL.indexOf(x), d);
+            if (d && (w == null || !w) && free) { x.toggle(); save(); Mc.notify(x.name + (x.on() ? " — вкл" : " — выкл")); }
+        }
+    }
+}

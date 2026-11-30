@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data: blob: https://mc-heads.net https://cdn.modrinth.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'" />
+  <title>MogLauncher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rubik:wght@400;500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="pulse.css" />
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <div class="app">
+    <!-- ===== боковое меню ===== -->
+    <aside class="sidebar">
+      <div class="logo">
+        <img id="logoCrown" alt="" />
+        <div class="logo-text">Mog<span>Launcher</span></div>
+      </div>
+      <nav>
+        <button class="nav active" data-page="home"><i data-ico="home"></i>Главная</button>
+        <button class="nav" data-page="play"><i data-ico="sword"></i>Играть</button>
+        <button class="nav" data-page="assistant"><i data-ico="bot"></i>Помощник <span class="nav-new">ИИ</span></button>
+        <button class="nav" data-page="versions"><i data-ico="cube"></i>Версии</button>
+        <button class="nav" data-page="mods"><i data-ico="puzzle"></i>Моды</button>
+        <button class="nav" data-page="visuals"><i data-ico="spark"></i>Визуалы</button>
+        <button class="nav" data-page="cosmetics"><i data-ico="crownico"></i>Косметика</button>
+        <button class="nav" data-page="crosshair"><i data-ico="target"></i>Прицел</button>
+        <button class="nav" data-page="binds"><i data-ico="keyboard"></i>Бинды</button>
+        <button class="nav" data-page="settings"><i data-ico="gear"></i>Настройки</button>
+        <button class="nav" data-page="account"><i data-ico="user"></i>Аккаунт</button>
+        <button class="nav" data-page="news"><i data-ico="news"></i>Новости</button>
+        <button class="nav" data-page="about"><i data-ico="info"></i>О лаунчере</button>
+      </nav>
+      <div class="promo">
+        <img id="promoCrown" alt="" />
+        <b>Визуалы</b>
+        <small>В игре жми правый Shift: меню, прицел, тиммейты</small>
+        <button class="btn" data-goto="visuals">Настроить</button>
+      </div>
+    </aside>
+
+    <!-- ===== контент ===== -->
+    <main>
+      <!-- верхняя панель -->
+      <header class="topbar">
+        <div class="brand"><img id="brandCrown" alt="" /><b>MogLauncher</b><small id="brandVer"></small></div>
+        <div class="online"><i class="dot"></i>Онлайн на серверах: <b id="onlineTotal">—</b></div>
+        <div class="nickpill">
+          <img id="pillCrown" alt="" />
+          <input id="nickInput" maxlength="16" spellcheck="false" title="Нажми, чтобы сменить ник" />
+          <i class="dot"></i>
+          <button class="icon-btn" data-goto="account" title="Аккаунт" data-ico="gear"></button>
+        </div>
+        <div class="top-right">
+          <div class="drop">
+            <button class="icon-btn bell" id="bellBtn" title="Уведомления" data-ico="bell"></button>
+            <div class="menu" id="bellMenu"></div>
+          </div>
+          <div class="drop">
+            <button class="acc-btn" id="accBtn"><img id="accHead" alt="" /><b id="accName">Player</b><i data-ico="down"></i></button>
+            <div class="menu" id="accMenu"></div>
+          </div>
+          <div class="winbtns">
+            <button data-win="min" title="Свернуть">—</button>
+            <button data-win="max" title="Развернуть">☐</button>
+            <button data-win="close" class="close" title="Закрыть">✕</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- обновление лаунчера -->
+      <div class="upd" id="updBar" hidden>
+        <span>🔔 Вышла новая версия MogLauncher <b id="updVer"></b><small id="updNotes"></small></span>
+        <div class="upd-bar" hidden><i id="updFill"></i></div>
+        <button class="btn" id="updBtn">Обновить лаунчер</button>
+      </div>
+
+      <!-- ГЛАВНАЯ -->
+      <section class="page active" id="page-home">
+        <div class="home">
+          <div class="stage">
+            <div class="platform"><i></i><i></i><i></i></div>
+            <div class="skinbox"><canvas id="skin3d" title="Покрути мышкой"></canvas></div>
+            <div class="slots left">
+              <div class="slot" title="Шлем" data-ico="helmet"></div>
+              <div class="slot" title="Нагрудник" data-ico="chest"></div>
+              <div class="slot" title="Поножи" data-ico="legs"></div>
+              <div class="slot" title="Ботинки" data-ico="boots"></div>
+            </div>
+            <div class="slots right">
+              <button class="slot img" data-goto="account" title="Аккаунт и ники"><img id="slotHead" alt="" /></button>
+              <button class="slot" data-goto="visuals" title="Визуалы" data-ico="cape"></button>
+              <button class="slot" data-goto="versions" title="Версии"><img id="slotBlock" alt="" /></button>
+              <button class="slot" data-goto="crosshair" title="Прицел" data-ico="shield"></button>
+            </div>
+            <div class="controls">
+              <div class="drop up">
+                <button class="vselect" id="vselBtn"><img id="vselIcon" alt="" /><b id="vselName">—</b><i data-ico="down"></i></button>
+                <div class="menu" id="vselMenu"></div>
+              </div>
+              <div class="drop up launch-split">
+                <button class="btn-play" data-launch><i data-ico="play"></i><span>Запустить Minecraft</span></button>
+                <button class="btn-play arrow" id="srvBtn" title="Зайти на сервер"><i data-ico="down"></i></button>
+                <div class="menu" id="srvMenu"></div>
+              </div>
+              <button class="sq-btn" id="openGameBtn" title="Папка игры" data-ico="folder"></button>
+              <button class="sq-btn" data-goto="settings" title="Настройки" data-ico="sliders"></button>
+            </div>
+          </div>
+
+          <div class="panel friends">
+            <div class="panel-head"><h3><i data-ico="users"></i>Друзья</h3><span class="on-count"><i class="dot"></i><b id="friendsOnline">0</b> онлайн</span></div>
+            <label class="search"><i data-ico="search"></i><input id="friendSearch" placeholder="Поиск друзей…" /></label>
+            <div class="flist" id="friendList"></div>
+            <button class="myid" id="myIdBtn" title="Нажми, чтобы скопировать"><small>Мой ID</small><b id="myId">—</b><i data-ico="copy"></i></button>
+            <form class="addf" id="addFriend">
+              <input id="friendName" placeholder="ID или ник друга" maxlength="40" />
+              <button class="btn ghost"><i data-ico="plus"></i>Добавить друга</button>
+            </form>
+          </div>
+
+          <div class="panel quick">
+            <div class="panel-head"><h3><i data-ico="sword"></i>Быстрая игра</h3><button class="link" data-goto="play">Все серверы →</button></div>
+            <div class="quick-row" id="quickRow"></div>
+          </div>
+
+          <div class="panel newsbox">
+            <div class="panel-head"><h3><i data-ico="megaphone"></i>Новости</h3><button class="link" data-goto="news">Все новости →</button></div>
+            <div class="news-item" id="newsTop"></div>
+          </div>
+
+          <div class="panel ready">
+            <h3 id="readyText" class="ok"><i class="ok-ico" data-ico="check"></i><span>Готов к запуску!</span></h3>
+            <p>• Выбранная версия: <b id="selVersion">—</b></p>
+            <p>• <span id="statusText">Загружено: 100%</span></p>
+            <div class="bar"><i id="bar"></i></div>
+            <button class="btn-play wide" data-launch><i data-ico="play"></i><span>Запустить Minecraft</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ИГРАТЬ (серверы) -->
+      <section class="page" id="page-play">
+        <h2 class="page-title">Играть на серверах</h2>
+        <div class="panel">
+          <form class="row" id="addServer">
+            <input id="serverName" placeholder="Название" maxlength="24" />
+            <input id="serverIp" placeholder="IP, например mc.funtime.su" />
+            <button class="btn">+ Добавить</button>
+          </form>
+        </div>
+        <div class="server-list" id="serverList"></div>
+      </section>
+
+      <!-- ВЕРСИИ -->
+      <section class="page" id="page-versions">
+        <h2 class="page-title">Версии</h2>
+        <div class="version-grid" id="versionGrid"></div>
+        <div class="catalog bundle">
+          <div class="cat-head"><h3>Готовая сборка — без интернета и VPN</h3></div>
+          <p class="bundle-hint">Сохрани выбранную версию со всеми файлами игры, Java и модами в один zip на рабочий стол и скинь другу. Друг жмёт «Установить готовую сборку» — и сразу играет, ничего не скачивая.</p>
+          <div class="bundle-btns"><button class="btn" id="bundleExport">💾 Сохранить готовую сборку</button><button class="btn ghost" id="bundleImport">📦 Установить готовую сборку</button></div>
+        </div>
+        <div class="catalog">
+          <div class="cat-head"><h3>Каталог версий</h3>
+            <div class="seg" id="catType"><button data-t="release" class="on">Релизы</button><button data-t="snapshot">Снапшоты</button></div>
+            <div class="seg" id="catLoader"><button data-l="fabric" class="on">Fabric</button><button data-l="vanilla">Vanilla</button></div>
+            <input id="catSearch" placeholder="Поиск версии, например 1.20.1" />
+          </div>
+          <div class="cat-list" id="catList"><div class="cat-empty">Загружаю список версий…</div></div>
+        </div>
+      </section>
+
+      <!-- МОДЫ -->
+      <section class="page" id="page-mods">
+        <h2 class="page-title">Моды <small id="modsFor" class="hint"></small></h2>
+        <div class="panel">
+          <div class="row">
+            <input id="modQuery" placeholder="Поиск модов на Modrinth: например, minimap, zoom, sodium extra" />
+            <button class="btn" id="modSearch">Найти</button>
+          </div>
+          <div class="tabs">
+            <button class="tab active" data-mtab="catalog">Каталог</button>
+            <button class="tab" data-mtab="installed">Установленные</button>
+            <button class="btn ghost small" id="openMods">Папка mods</button>
+          </div>
+        </div>
+        <div id="modList" class="mod-list"></div>
+        <button class="btn ghost" id="modMore" hidden>Показать ещё</button>
+      </section>
+
+      <!-- ДРУЗЬЯ -->
+      <section class="page" id="page-friends">
+        <h2 class="page-title">Друзья</h2>
+        <div class="panel">
+          <div class="idcard"><span>Мой ID</span><b id="myIdPage">—</b><button class="btn ghost" id="myIdCopy3">Скопировать</button></div>
+          <p class="hint" style="margin-top:10px">Как добавиться: скопируй свой ID и отправь другу, а его ID вставь в «Добавить друга» на главной. Вы оба должны добавить друг друга. ID зависит от ника: сменишь ник — поменяется и ID.</p>
+          <p class="hint">Лаунчер проверяет твои серверы и показывает, где друг сейчас играет. В игре друзья считаются тиммейтами.</p>
+        </div>
+        <div class="friend-grid" id="friendGrid"></div>
+      </section>
+
+      <!-- ВИЗУАЛЫ -->
+      <section class="page" id="page-visuals">
+        <h2 class="page-title">Визуалы для PvP</h2>
+        <div class="panel">
+          <label class="switch-row">
+            <span><b>Включить визуалы</b><small>Ставятся сами при первом запуске 26.2, 1.21.11 и Fabric 1.16.5</small></span>
+            <input type="checkbox" id="visualsToggle" /><i class="switch"></i>
+          </label>
+          <label class="switch-row">
+            <span><b>Реалистичные шейдеры</b><small>Графика «как в жизни». Выключено — чистая картинка и больше FPS</small></span>
+            <input type="checkbox" id="shadersToggle" /><i class="switch"></i>
+          </label>
+        </div>
+        <div class="feature-grid">
+          <div class="feature"><b>⇧ Меню как в Pulse</b><small>Правый Shift: Visuals / HUD / Utilities, ПКМ — настройки функции, «···» — своя клавиша. Внизу: метки, ивенты, конфиги.</small></div>
+          <div class="feature"><b>▤ HUD</b><small>Target HUD, эффекты, Keystrokes, тотемы, насыщение, откаты, урон от падения, комбо, таймер TNT, прогресс еды и лука, игроки рядом.</small></div>
+          <div class="feature"><b>✧ Эффекты</b><small>Круги при прыжке, частицы при ударе, эффект убийства, следы, светлячки, без дождя.</small></div>
+          <div class="feature"><b>⚙ Утилиты</b><small>Зум на C, авто-спринт, авто-возрождение, бинды команд.</small></div>
+          <div class="feature"><b>✛ Свой прицел</b><small>Стиль, цвет, размер, толщина, зазор и обводка. Настраивается здесь или в игре.</small></div>
+          <div class="feature"><b>◆ Метки ивентов</b><small>Ивент с координатами в чате — метка с подписью, конец ивента — метка пропадает.</small></div>
+          <div class="feature"><b>🖱 Метка на колёсико</b><small>Нажми колёсико — метка там, куда смотришь. Её видят друзья с MogLauncher.</small></div>
+          <div class="feature"><b>M в Tab</b><small>У игроков с MogLauncher в списке Tab стоит фиолетовая буква M.</small></div>
+          <div class="feature"><b>▣ Инвентарь друзей</b><small>Правый Shift → «Инвентарь друзей»: список друзей на сервере, нажал на ник — их броня и предметы в руках.</small></div>
+          <div class="feature"><b>☺ Тиммейты</b><small>Слева на экране: здоровье, броня и оружие тиммейтов и друзей. V — снаряжение игрока под прицелом.</small></div>
+          <div class="feature"><b>🌌 Красивое небо</b><small>Шейдеры Complementary Reimagined через Iris: облака, закаты, звёзды, тени и вода.</small></div>
+          <div class="feature"><b>🟪 Подсветка блока</b><small>Своя фиолетовая обводка блока и квадрат-хитбокс цели.</small></div>
+          <div class="feature"><b>⚡ Много FPS</b><small>Sodium, Lithium, EntityCulling и FPS Boost.</small></div>
+          <div class="feature"><b>🔥 Динамический свет</b><small>LambDynamicLights: факел в руке светит.</small></div>
+          <div class="feature"><b>🗺 Мини-карта</b><small>Xaero's Minimap с координатами.</small></div>
+        </div>
+      </section>
+
+      <!-- КОСМЕТИКА -->
+      <section class="page" id="page-cosmetics">
+        <h2 class="page-title">Косметика <small class="hint">— бесплатно</small></h2>
+        <div class="cos-wrap">
+          <div class="panel cos-preview">
+            <canvas id="cos3d" title="Покрути мышкой"></canvas>
+            <p class="hint">Косметику видят друзья с MogLauncher, когда вы играете на одном сервере. В игре: правый Shift → «Косметика», F5 — посмотреть на себя.</p>
+          </div>
+          <div class="cos-side">
+            <div class="panel">
+              <div class="panel-head"><h3>Плащ</h3><small class="hint">Элитры будут того же цвета</small></div>
+              <div class="cos-grid" id="capeGrid"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>На голове</h3><small class="hint">3D-модели, сделаны в Blender</small></div>
+              <div class="cos-grid" id="hatGrid"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>На спине</h3><small class="hint">Крылья машут, когда идёшь</small></div>
+              <div class="cos-grid" id="backGrid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ПОМОЩНИК -->
+      <section class="page" id="page-assistant">
+        <h2 class="page-title">Помощник <small class="hint">— настроит лаунчер и соберёт сборку по твоей просьбе</small></h2>
+        <div class="ai-wrap">
+          <div class="panel ai-chat">
+            <div class="ai-log" id="aiLog"></div>
+            <div class="ai-chips" id="aiChips"></div>
+            <form class="ai-input" id="aiForm">
+              <input id="aiText" placeholder="Например: собери сборку для пвп на 1.21.11" maxlength="300" autocomplete="off" />
+              <button class="btn" type="submit">Отправить</button>
+            </form>
+          </div>
+          <div class="ai-side">
+            <div class="panel">
+              <div class="panel-head"><h3>Мои сборки</h3></div>
+              <div id="aiPacks" class="ai-packs"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>Что умеет</h3></div>
+              <ul class="ai-help">
+                <li>Собрать сборку: PvP, FPS, красивую, для выживания</li>
+                <li>Поставить мод: «поставь мод appleskin»</li>
+                <li>Память, полный экран, визуалы, метки смерти</li>
+                <li>Прицел, косметика, бинды, ник, версия</li>
+              </ul>
+              <p class="hint">Работает прямо в лаунчере, без интернета для ответов. Читы не ставит.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ПРИЦЕЛ -->
+      <section class="page" id="page-crosshair">
+        <h2 class="page-title">Прицел <small class="hint">— как в CS2</small></h2>
+        <div class="ch-wrap">
+          <div class="panel ch-preview">
+            <canvas id="chCanvas" width="400" height="300"></canvas>
+            <div class="ch-bgs">
+              <button data-chbg="sky" class="on">Небо</button><button data-chbg="grass">Трава</button><button data-chbg="dark">Пещера</button><button data-chbg="snow">Снег</button>
+            </div>
+            <div class="ch-code">
+              <input id="chCode" placeholder="Код прицела CS2: CSGO-xxxxx-xxxxx-…" spellcheck="false" />
+              <button class="btn" id="chImport">Импорт</button>
+            </div>
+            <div class="ch-pros" id="chPros"></div>
+            <p class="hint">Превью в масштабе 1:1 для экрана 1080p, ×3. Сохраняется само и попадает в игру. В игре: правый Shift → Прицел → ПКМ.</p>
+          </div>
+          <div class="panel ch-controls">
+            <label class="switch-row">
+              <span><b>Свой прицел</b><small>Выключи — вернётся обычный</small></span>
+              <input type="checkbox" id="chEnabled" /><i class="switch"></i>
+            </label>
+            <div class="ch-row"><b>Стиль</b><div class="ch-seg" id="chStyles"></div></div>
+            <div id="chSliders"></div>
+            <div class="ch-row"><b>Цвет</b><div class="ch-colors" id="chColors"></div><label class="ch-custom"><input type="color" id="chColor" /><span>Свой</span></label></div>
+            <div class="ch-toggles">
+              <label class="chk"><input type="checkbox" id="chOutline" /> Обводка</label>
+              <label class="chk"><input type="checkbox" id="chDot" /> Точка в центре</label>
+              <label class="chk"><input type="checkbox" id="chT" /> T-стиль</label>
+            </div>
+            <div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" id="chReset">Сбросить</button><button class="btn ghost" id="chCopy">Копировать настройки</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- БИНДЫ -->
+      <section class="page" id="page-binds">
+        <h2 class="page-title">Бинды</h2>
+        <div class="panel">
+          <p class="hint">Нажал клавишу или кнопку мыши — сразу выполнилась команда или ушло сообщение в чат. Например, G → <b>/home</b>, боковая кнопка мыши → <b>/tpaccept</b>. Не срабатывают, пока открыт чат или меню. Сохраняются сами и попадают в игру при запуске.</p>
+          <div class="bind-list" id="bindList"></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" id="bindAdd">+ Добавить бинд</button>
+          </div>
+          <div class="presets"><span class="hint">Быстро добавить:</span><div id="bindPresets"></div></div>
+        </div>
+      </section>
+
+      <!-- НАСТРОЙКИ -->
+      <section class="page" id="page-settings">
+        <h2 class="page-title">Настройки</h2>
+        <div class="panel">
+          <div class="setting">
+            <span><b>Оперативная память</b><small>Сколько ОЗУ отдать игре</small></span>
+            <input type="range" id="ram" min="2" max="16" step="1" />
+            <b id="ramVal" class="ram-val">4 ГБ</b>
+          </div>
+          <div class="setting">
+            <span><b>После запуска игры</b><small>Что делать с окном лаунчера</small></span>
+            <div class="seg" id="afterLaunch">
+              <button data-val="stay">Оставить</button><button data-val="minimize">Свернуть</button><button data-val="hide">Скрыть</button>
+            </div>
+          </div>
+          <div class="setting">
+            <span><b>FPS Boost</b><small>Моды для FPS: FerriteCore, Dynamic FPS. «Авто» — убирает их, только если с ними вылет</small></span>
+            <div class="seg" id="fpsBoost">
+              <button data-val="auto">Авто</button><button data-val="on">Вкл</button><button data-val="off">Выкл</button>
+            </div>
+          </div>
+          <label class="switch-row">
+            <span><b>Мини-карта</b><small>Выключи — мини-карта пропадёт с экрана со следующего запуска игры</small></span>
+            <input type="checkbox" id="minimapOn" /><i class="switch"></i>
+          </label>
+          <label class="switch-row">
+            <span><b>Метки смерти</b><small>Выключи, чтобы убрать с мини-карты и экрана точки, где ты умирал, и больше их не ставить</small></span>
+            <input type="checkbox" id="deathMarks" /><i class="switch"></i>
+          </label>
+          <div class="setting">
+            <span><b>Окно игры</b><small>Размер окна при запуске</small></span>
+            <div class="seg" id="winMode">
+              <button data-val="window">Оконный</button><button data-val="full">Полный экран</button>
+            </div>
+            <span class="res"><input id="resW" type="number" min="640" max="7680" /> × <input id="resH" type="number" min="480" max="4320" /></span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Консоль</h3><button class="btn ghost small" id="openFolder">Папка лаунчера</button></div>
+          <pre id="log" class="log"></pre>
+        </div>
+      </section>
+
+      <!-- АККАУНТ -->
+      <section class="page" id="page-account">
+        <h2 class="page-title">Аккаунт</h2>
+        <div class="account-wrap">
+          <div class="panel account-card">
+            <img id="accBody" alt="" />
+            <div>
+              <h3 id="accTitle">Не выполнен вход</h3>
+              <p id="accType" class="hint">Войди, чтобы играть</p>
+              <button class="btn ms" id="msLogin">Войти через Microsoft</button>
+              <form class="row" id="offlineLogin">
+                <input id="offlineName" placeholder="Ник для офлайн-режима" maxlength="16" />
+                <button class="btn ghost">Офлайн</button>
+              </form>
+              <button class="btn danger" id="logout">Выйти</button>
+              <div class="idcard"><span>Мой ID для друзей</span><b id="myIdAcc">—</b><button class="btn ghost" id="myIdCopy2">Скопировать</button></div>
+              <h3 style="margin-top:18px;font-size:18px">Аккаунты</h3>
+              <div id="nickList" class="nick-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- НОВОСТИ -->
+      <section class="page" id="page-news">
+        <h2 class="page-title">Новости</h2>
+        <div id="newsList" class="news-list"></div>
+      </section>
+
+      <!-- О ЛАУНЧЕРЕ -->
+      <section class="page" id="page-about">
+        <h2 class="page-title">О лаунчере</h2>
+        <div class="panel about">
+          <img id="aboutCrown" alt="" />
+          <div>
+            <h3>MogLauncher <span id="appVer"></span></h3>
+            <p class="hint">Свой лаунчер Minecraft: Fabric, визуалы для PvP, своё меню в игре, прицелы, тиммейты, каталог модов и офлайн-ники.</p>
+            <p class="hint" id="updState">Новые версии — от того, кто дал тебе лаунчер</p>
+            <div class="row" style="margin-top:12px">
+              <button class="btn ghost" id="checkUpd" hidden>Проверить обновления</button>
+              <button class="btn ghost" id="openRoot">Папка лаунчера</button>
+              <button class="btn ghost" data-goto="friends">Все друзья</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast"></div>
+  <script src="vendor/skinview3d.bundle.js"></script>
+  <script src="pixel.js"></script>
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+  <script src="ai-kb.js"></script>
+  <script src="assistant.js"></script>
+</body>
+</html>
