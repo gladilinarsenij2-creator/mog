@@ -244,6 +244,38 @@ function gameBarRecord() {
   require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { windowsHide: true }, () => {});
 }
 
+// ---------- свой скин ----------
+const SKIN_BAN = /путин|putin|зеленск|zelensk|трамп|trump|байден|biden|гитлер|hitler|сталин|stalin|нацист|nazi|свастик|swastika|секс|sex|порн|porn|голая|голый|naked|nude|хентай|hentai|xxx|nsfw|18\+/i;
+// скин → короткая строка для игры: [число цветов][палитра RGBA][4096 индексов] → zlib → base64url
+function encodeSkin(rgba) {
+  const zlib = require('zlib');
+  let px = []; for (let i = 0; i < 4096; i++) { const o = i * 4; px.push(rgba[o + 3] < 128 ? 0 : ((rgba[o] << 24) | (rgba[o + 1] << 16) | (rgba[o + 2] << 8) | 255) >>> 0); }
+  let bits = 8, pal;
+  for (;;) { // если цветов больше 256 — огрубляем
+    const q = (c) => { if (!c) return 0; const m = (0xff << (8 - bits)) & 0xff; return ((((c >>> 24) & m) << 24) | (((c >>> 16) & m) << 16) | (((c >>> 8) & m) << 8) | 255) >>> 0; };
+    const qs = px.map(q); pal = [...new Set(qs)];
+    if (pal.length <= 256) { px = qs; break; }
+    bits--;
+  }
+  const idx = new Map(pal.map((c, i) => [c, i]));
+  const buf = Buffer.alloc(1 + pal.length * 4 + 4096);
+  buf[0] = pal.length & 255;
+  pal.forEach((c, i) => { buf[1 + i * 4] = c >>> 24; buf[2 + i * 4] = (c >>> 16) & 255; buf[3 + i * 4] = (c >>> 8) & 255; buf[4 + i * 4] = c ? 255 : 0; });
+  px.forEach((c, i) => (buf[1 + pal.length * 4 + i] = idx.get(c)));
+  return zlib.deflateSync(buf, { level: 9 }).toString('base64url');
+}
+ipcMain.handle('skin:get', () => db.skin || null);
+ipcMain.handle('skin:save', (_e, d) => {
+  if (!d) { db.skin = null; save(db); return { ok: true }; }
+  if (SKIN_BAN.test(String(d.name || ''))) return { blocked: 'Название запрещено: политики и 18+ нельзя.' };
+  if (!Array.isArray(d.rgba) || d.rgba.length !== 16384) throw new Error('скин должен быть 64×64');
+  const code = encodeSkin(d.rgba);
+  if (code.length > 6000) throw new Error('скин слишком пёстрый — сделай поменьше цветов');
+  db.skin = { name: String(d.name || '').slice(0, 24), png: String(d.png || '').slice(0, 200000), code };
+  save(db);
+  return { ok: true, size: code.length };
+});
+
 // ---------- готовая сборка: всё в одном zip, ставится без интернета и VPN ----------
 const { execFile } = require('child_process');
 const tarExe = () => process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
@@ -405,6 +437,8 @@ async function doLaunch(opts = {}, attempt = 0) {
     try {
       fs.mkdirSync(path.join(gameDir, 'config'), { recursive: true });
       fs.writeFileSync(path.join(gameDir, 'config', 'moglauncher-friends.txt'), db.friends.map((f) => f.name).join('\n'));
+      const skinFile = path.join(gameDir, 'config', 'moglauncher-skin.txt');
+      if (db.skin && db.skin.code) fs.writeFileSync(skinFile, db.skin.code); else fs.rmSync(skinFile, { force: true });
     } catch {}
 
     const version = { number: v.mc, type: 'release' };
@@ -453,7 +487,17 @@ async function doLaunch(opts = {}, attempt = 0) {
         if (t && t !== recLast) { recLast = t; gameBarRecord(); send('log', t.startsWith('start') ? 'Запись: старт (Win+Alt+R)' : 'Запись: стоп (Win+Alt+R)'); }
       } catch {}
     }, 400);
+    // диагностика мода: строки про наши миксины и ошибки из лога игры — в консоль лаунчера
+    const scanLog = () => {
+      try {
+        const lines = fs.readFileSync(path.join(gameDir, 'logs', 'latest.log'), 'utf8').split(/\r?\n/);
+        const hit = lines.filter((l) => /\[MOG\]|moglauncher\.mixins|dev\.mog\.client\.mixin|Mixin apply failed|InvalidInjectionException|InvalidMixinException|Critical injection failure/i.test(l)).slice(-40);
+        if (hit.length) send('log', '── Диагностика мода ──\n' + hit.join('\n'));
+      } catch {}
+    };
+    const scanTimer = setTimeout(scanLog, 60000);
     launcher.on('close', (code) => {
+      clearTimeout(scanTimer); scanLog();
       clearInterval(recTimer);
       running = false;
       // время в игре и «когда играли» — как в Pulse

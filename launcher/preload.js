@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('api', {
   packBuild: (kind, base, extra) => ipcRenderer.invoke('pack:build', { kind, base, extra }),
   packRemove: (id) => ipcRenderer.invoke('pack:remove', id),
   installSlug: (slug) => ipcRenderer.invoke('mods:installSlug', slug),
+  skinGet: () => ipcRenderer.invoke('skin:get'),
+  skinSave: (d) => ipcRenderer.invoke('skin:save', d),
   bundleExport: () => ipcRenderer.invoke('bundle:export'),
   bundleImport: () => ipcRenderer.invoke('bundle:import'),
   catalogList: () => ipcRenderer.invoke('catalog:list'),

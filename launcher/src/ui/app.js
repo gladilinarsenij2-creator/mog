@@ -37,6 +37,7 @@ function go(page) {
   if (page === 'mods') loadMods();
   if (page === 'crosshair') loadCrosshair();
   if (page === 'cosmetics') loadCosmetics();
+  if (page === 'skin' && window.initSkinEditor) initSkinEditor();
 }
 function closeDrops(except) { $$('.drop.open').forEach((d) => d !== except && d.classList.remove('open')); }
 function dropToggle(btn, fill) {
@@ -214,7 +215,7 @@ function initSkin() {
     skinViewer.playerObject.rotation.y = 0.25; // чуть повёрнут, как на макете
     skinViewer.controls.enablePan = false;
     skinViewer.controls.enableZoom = false;
-    skinViewer.loadSkin('https://mc-heads.net/skin/MHF_Steve', { model: 'default' }).catch(() => skinViewer.loadSkin(defaultSkin()));
+    api.skinGet().then((sk) => sk && sk.png ? skinViewer.loadSkin(sk.png) : Promise.reject()).catch(() => skinViewer.loadSkin('https://mc-heads.net/skin/MHF_Steve', { model: 'default' }).catch(() => skinViewer.loadSkin(defaultSkin())));
     api.getCosmetic().then((c) => { cos = { ...cos, ...c }; applyCapeTo(skinViewer, cos.cape); }).catch(() => {});
   } catch (e) { console.warn('skin', e); }
 }

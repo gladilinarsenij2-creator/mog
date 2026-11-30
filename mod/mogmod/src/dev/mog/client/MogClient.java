@@ -53,7 +53,20 @@ public class MogClient implements ClientModInitializer {
             if (t.contains(MogMarkers.TAG)) return !MogMarkers.onTagged(t, sender != null ? sender.name() : null);
             return true;
         });
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { MogMarkers.clear(); MogCosmetics.reset(); });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { MogMarkers.clear(); MogCosmetics.reset(); dev.mog.client.core.SkinShare.reset(); });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, c) -> dev.mog.client.core.SkinShare.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()));
+        dev.mog.client.core.SkinShare.host = new dev.mog.client.core.SkinShare.Host() {
+            public void sendMsg(String to, String text) { var c = net.minecraft.class_310.method_1551().method_1562(); if (c != null) c.method_45730("msg " + to + " " + text); }
+            public java.util.List<String> online() { var c = net.minecraft.class_310.method_1551().method_1562(); java.util.List<String> l = new java.util.ArrayList<>(); if (c != null) for (var i : c.method_2880()) l.add(i.method_2966().name()); return l; }
+            public String me() { var p = net.minecraft.class_310.method_1551().field_1724; return p == null ? "" : p.method_5820().toLowerCase(java.util.Locale.ROOT); }
+            public Object texture(String key, int[] argb) {
+                var img = new net.minecraft.class_1011(64, 64, true);
+                for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) img.method_61941(x, y, argb[y * 64 + x]);
+                var id = net.minecraft.class_2960.method_60655("moglauncher", "skins/" + key + "_" + Integer.toHexString(java.util.Arrays.hashCode(argb) & 0xFFFFFF));
+                net.minecraft.class_310.method_1551().method_1531().method_4616(id, new net.minecraft.class_1043(id::toString, img));
+                return id;
+            }
+        };
         // стандартное главное меню сразу заменяется на меню MogLauncher
         MogSort.init();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -63,6 +76,7 @@ public class MogClient implements ClientModInitializer {
             while (emoteKey.method_1436()) if (mc.field_1755 == null && dev.mog.client.core.Modules.on("emotes")) mc.method_1507(new MogEmoteScreen());
             MogBinds.tick(mc);
             MogCosmetics.tick(mc);
+            dev.mog.client.core.SkinShare.tick(MogMarkers.mogUsers, MogSettings.friends);
             dev.mog.client.core.Features.tick();
             if (mc.field_1755 instanceof net.minecraft.class_433 ps && ps.method_53558()) mc.method_1507(new MogPauseScreen());
             if (mc.field_1724 != null) dev.mog.client.core.Modules.tickKeys(mc.field_1755 == null);
@@ -97,7 +111,7 @@ public class MogClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(MogWorld::fx);
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.class_1007<?> r)
-                helper.register(new MogCosmeticLayer((net.minecraft.class_3883) r));
+                { helper.register(new MogSkinLayer((net.minecraft.class_3883) r)); helper.register(new MogCosmeticLayer((net.minecraft.class_3883) r)); }
         });
         // запоминаем, кого ударили — для квадрата-хитбокса
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {

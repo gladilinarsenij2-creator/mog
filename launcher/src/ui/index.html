@@ -27,6 +27,7 @@
         <button class="nav" data-page="versions"><i data-ico="cube"></i>Версии</button>
         <button class="nav" data-page="mods"><i data-ico="puzzle"></i>Моды</button>
         <button class="nav" data-page="visuals"><i data-ico="spark"></i>Визуалы</button>
+        <button class="nav" data-page="skin" data-tip="Свой скин"><i data-ico="user"></i>Скин</button>
         <button class="nav" data-page="cosmetics"><i data-ico="crownico"></i>Косметика</button>
         <button class="nav" data-page="crosshair"><i data-ico="target"></i>Прицел</button>
         <button class="nav" data-page="binds"><i data-ico="keyboard"></i>Бинды</button>
@@ -237,6 +238,34 @@
       </section>
 
       <!-- КОСМЕТИКА -->
+      <section class="page" id="page-skin">
+        <h2>Свой скин <small>— рисуешь сам, в игре видят игроки с MogLauncher</small></h2>
+        <div class="se-wrap">
+          <div class="se-left"><canvas id="se3d"></canvas><p class="se-note">Политики, нацистская символика и 18+ запрещены — такие скины не сохранятся.</p></div>
+          <div class="se-mid"><canvas id="seCanvas"></canvas></div>
+          <div class="se-right">
+            <label class="se-lbl">Название</label><input id="seName" maxlength="24" placeholder="Мой скин" />
+            <div class="se-tools">
+              <button data-setool="pen" title="Карандаш">✏️</button><button data-setool="eraser" title="Ластик">🧽</button>
+              <button data-setool="fill" title="Заливка">🪣</button><button data-setool="pick" title="Пипетка">💧</button>
+              <button id="seUndo" title="Отменить">↶</button>
+            </div>
+            <input type="color" id="seColor" value="#8b5cf6" />
+            <div class="se-pal">
+              <button data-secol="#000000" style="background:#000000"></button><button data-secol="#ffffff" style="background:#ffffff"></button><button data-secol="#8b5cf6" style="background:#8b5cf6"></button><button data-secol="#6d28d9" style="background:#6d28d9"></button><button data-secol="#ef4444" style="background:#ef4444"></button><button data-secol="#f97316" style="background:#f97316"></button><button data-secol="#facc15" style="background:#facc15"></button><button data-secol="#22c55e" style="background:#22c55e"></button><button data-secol="#06b6d4" style="background:#06b6d4"></button><button data-secol="#3b82f6" style="background:#3b82f6"></button><button data-secol="#ec4899" style="background:#ec4899"></button><button data-secol="#78350f" style="background:#78350f"></button><button data-secol="#c8956d" style="background:#c8956d"></button><button data-secol="#e0ac69" style="background:#e0ac69"></button><button data-secol="#8d5524" style="background:#8d5524"></button><button data-secol="#9ca3af" style="background:#9ca3af"></button>
+            </div>
+            <label class="se-check"><input type="checkbox" id="seOverlay" checked /> Показывать второй слой (одежда, шапка)</label>
+            <div class="se-btns">
+              <button class="btn" id="seSave">✅ Надеть скин</button>
+              <button class="btn ghost" id="seOff">Снять</button>
+              <label class="btn ghost se-file">📂 Загрузить PNG<input type="file" id="seImport" accept="image/png" hidden /></label>
+              <button class="btn ghost" id="seExport">💾 Скачать PNG</button>
+              <button class="btn ghost" id="seReset">Начать заново</button>
+              <button class="btn ghost" id="seClear">Очистить</button>
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="page" id="page-cosmetics">
         <h2 class="page-title">Косметика <small class="hint">— бесплатно</small></h2>
         <div class="cos-wrap">
@@ -436,6 +465,7 @@
   <script src="pixel.js"></script>
   <script src="icons.js"></script>
   <script src="app.js"></script>
+  <script src="skineditor.js"></script>
   <script src="ai-kb.js"></script>
   <script src="assistant.js"></script>
 </body>

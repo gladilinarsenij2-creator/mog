@@ -140,6 +140,7 @@ public final class MogMarkers {
     }
 
     private static final Pattern PING = Pattern.compile("\\[MOG]P (-?[\\d.]+) (-?[\\d.]+) (-?[\\d.]+)");
+    private static final Pattern SKIN = Pattern.compile("\\[MOG]K ([0-9a-f]{1,8}) (\\d+)/(\\d+) ([A-Za-z0-9_=-]+)");
     private static final Pattern COSM = Pattern.compile("\\[MOG]C ([a-z_0-9]+) ([a-z_0-9]+)(?: ([a-z_0-9]+))?");
 
     /** Любое сообщение с [MOG] — служебное: разбираем и прячем из чата. Возвращает true, если сообщение надо скрыть. */
@@ -169,6 +170,8 @@ public final class MogMarkers {
         else if (text.contains(TAG + "R")) { final String w = who; list.removeIf(o -> !o.event && o.label.equals(w)); }
         m = COSM.matcher(text);
         if (m.find()) MogCosmetics.receive(who, m.group(1), m.group(2), m.group(3));
+        m = SKIN.matcher(text);
+        if (m.find()) dev.mog.client.core.SkinShare.receive(who, m.group(1), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), m.group(4));
         return true;
     }
 

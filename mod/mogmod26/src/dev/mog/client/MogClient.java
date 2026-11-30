@@ -61,7 +61,20 @@ public class MogClient implements ClientModInitializer {
             if (t.contains(MogMarkers.TAG)) return !MogMarkers.onTagged(t, sender != null ? sender.name() : null);
             return true;
         });
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { MogMarkers.clear(); MogCosmetics.reset(); });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { MogMarkers.clear(); MogCosmetics.reset(); dev.mog.client.core.SkinShare.reset(); });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, c) -> dev.mog.client.core.SkinShare.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()));
+        dev.mog.client.core.SkinShare.host = new dev.mog.client.core.SkinShare.Host() {
+            public void sendMsg(String to, String text) { var c = net.minecraft.client.Minecraft.getInstance().getConnection(); if (c != null) c.sendCommand("msg " + to + " " + text); }
+            public java.util.List<String> online() { var c = net.minecraft.client.Minecraft.getInstance().getConnection(); java.util.List<String> l = new java.util.ArrayList<>(); if (c != null) for (var i : c.getOnlinePlayers()) l.add(i.getProfile().name()); return l; }
+            public String me() { var p = net.minecraft.client.Minecraft.getInstance().player; return p == null ? "" : p.getScoreboardName().toLowerCase(java.util.Locale.ROOT); }
+            public Object texture(String key, int[] argb) {
+                var img = new com.mojang.blaze3d.platform.NativeImage(64, 64, true);
+                for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) img.setPixel(x, y, argb[y * 64 + x]);
+                var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "skins/" + key + "_" + Integer.toHexString(java.util.Arrays.hashCode(argb) & 0xFFFFFF));
+                net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(id::toString, img));
+                return id;
+            }
+        };
         MogSort.init();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!mogReported && mc.player != null) { mogReported = true; String bad = mixinReport(); if (!bad.isEmpty()) dev.mog.client.core.Mc.notify("Не встроилось: " + bad); }
@@ -70,6 +83,7 @@ public class MogClient implements ClientModInitializer {
             while (emoteKey.consumeClick()) if (mc.gui.screen() == null && dev.mog.client.core.Modules.on("emotes")) mc.gui.setScreen(new MogEmoteScreen());
             MogBinds.tick(mc);
             MogCosmetics.tick(mc);
+            dev.mog.client.core.SkinShare.tick(MogMarkers.mogUsers, MogSettings.friends);
             dev.mog.client.core.Features.tick();
             if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen ps && ps.showsPauseMenu()) mc.gui.setScreen(new MogPauseScreen());
             if (mc.player != null) dev.mog.client.core.Modules.tickKeys(mc.gui.screen() == null);
@@ -95,7 +109,7 @@ public class MogClient implements ClientModInitializer {
         LevelRenderEvents.AFTER_SOLID_FEATURES.register(MogWorld::fx);
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> r)
-                helper.register(new MogCosmeticLayer((net.minecraft.client.renderer.entity.RenderLayerParent) r));
+                { helper.register(new MogSkinLayer((net.minecraft.client.renderer.entity.RenderLayerParent) r)); helper.register(new MogCosmeticLayer((net.minecraft.client.renderer.entity.RenderLayerParent) r)); }
         });
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClientSide()) { MogWorld.target = entity; dev.mog.client.core.Features.onAttack(entity); }
