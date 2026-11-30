@@ -1,6 +1,6 @@
 Unicode true
 !define APP "MogLauncher"
-!define VER "2.6.5"
+!define VER "2.6.6"
 Name "${APP}"
 OutFile "../dist/MogLauncher-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\MogLauncher"
@@ -21,7 +21,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Russian"
 
-VIProductVersion "2.6.5.0"
+VIProductVersion "2.6.6.0"
 VIAddVersionKey /LANG=${LANG_RUSSIAN} "ProductName" "MogLauncher"
 VIAddVersionKey /LANG=${LANG_RUSSIAN} "FileDescription" "Установщик MogLauncher"
 VIAddVersionKey /LANG=${LANG_RUSSIAN} "FileVersion" "${VER}"
