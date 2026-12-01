@@ -12,15 +12,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: '26.2', mod: mogmod26, core: mog26core, extra: '', tag: plain }
-          - { mc: '26.2', mod: mogmod26, core: mog26core, extra: 'sodium lithium entityculling ferrite-core dynamic-fps lambdynamiclights xaeros-minimap', tag: mods }
+          - { mc: '26.3', mod: mogmod263, core: mog263core, extra: '', tag: srv-x11, server: '1', sdl: x11 }
+          - { mc: '26.3', mod: mogmod263, core: mog263core, extra: '', tag: srv-off, server: '1', sdl: offscreen }
+          - { mc: '26.2', mod: mogmod26, core: mog26core, extra: '', tag: srv, server: '1', sdl: x11 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '25' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq jq zip unzip xvfb libgl1-mesa-dri libglu1-mesa mesa-utils libegl1 libegl-mesa0 >/dev/null
       - run: bash mod/ci/run-client.sh "${{ matrix.mc }}" "${{ matrix.mod }}" "${{ matrix.core }}" "$RUNNER_TEMP/res"
-        env: { EXTRA_MODS: "${{ matrix.extra }}" }
+        env: { EXTRA_MODS: "${{ matrix.extra }}", RUN_SERVER: "${{ matrix.server }}", SDL_DRIVER: "${{ matrix.sdl }}" }
       - name: publish
         run: |
           cd "$RUNNER_TEMP/res"

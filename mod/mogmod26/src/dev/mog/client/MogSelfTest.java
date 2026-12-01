@@ -8,7 +8,11 @@ public final class MogSelfTest {
     private MogSelfTest() {}
     private static int stage = -1, t;
     public static void tick(Minecraft mc) {
-        if (stage == -1) stage = Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("moglauncher-selftest.txt")) ? 0 : 99;
+        if (stage == -1) {
+            var f = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("moglauncher-selftest.txt");
+            stage = Files.exists(f) ? 0 : 99;
+            try { if (stage == 0 && Files.readString(f).contains("server")) { stage = 1; System.out.println("[MOGTEST] жду входа на сервер"); } } catch (Exception ignored) {}
+        }
         if (stage >= 99) return;
         t++;
         if (stage >= 6 && stage < 99) dev.mog.client.core.Bridge.connected = true;
@@ -22,6 +26,7 @@ public final class MogSelfTest {
                     reg -> reg.lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT).value().createWorldDimensions(),
                     mc.gui.screen());
             } else if (stage == 1 && mc.player != null && t > 60) {
+                System.out.println("[MOGTEST] вошёл, сервер=" + (mc.getCurrentServer() != null));
                 stage = 2; t = 0;
                 System.out.println("[MOGTEST] в мире, миксины: " + (MogClient.mixinReport().isEmpty() ? "все" : "НЕТ " + MogClient.mixinReport()));
                 mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);

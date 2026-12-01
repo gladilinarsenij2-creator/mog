@@ -36,10 +36,20 @@ echo '{"model":{"type":"minecraft:model","model":"mogtest:item/big"}}' > $R/asse
 echo '{"parent":"minecraft:block/cube_all","textures":{"all":"minecraft:block/emerald_block"},"display":{"gui":{"rotation":[30,225,0],"scale":[1.3,1.3,1.3]}}}' > $R/assets/mogtest/models/item/big.json
 printf 'resourcePacks:["vanilla","file/mogtest"]\ntutorialStep:none\nguiScale:3\n' > game/options.txt
 mkdir -p game/config; echo "selftest=1" > game/config/moglauncher-selftest.txt
+QP=""
+if [ "${RUN_SERVER:-0}" = "1" ]; then
+  echo "selftest=server" > game/config/moglauncher-selftest.txt
+  mkdir -p srv; dl "$(jq -r .downloads.server.url ver.json)" srv/server.jar
+  (cd srv && echo "eula=true" > eula.txt && printf 'online-mode=false\nserver-port=25565\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > server.properties)
+  (cd srv && java -Xmx1G -jar server.jar nogui > "$OUT/server-$MC.txt" 2>&1 &)
+  for i in $(seq 1 90); do grep -q "Done (" "$OUT/server-$MC.txt" 2>/dev/null && break; sleep 2; done
+  echo "сервер: $(grep -c 'Done (' $OUT/server-$MC.txt)" >> "$LOG"
+  QP="--quickPlayMultiplayer 127.0.0.1:25565"
+fi
 RCP="$(ls libs/*.jar | paste -sd:):client.jar"
-export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5 SDL_VIDEO_X11_FORCE_EGL=1
+export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5 SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_DRIVER=${SDL_DRIVER:-x11}
 timeout ${RUN_TIMEOUT:-330} xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" java -Xmx2G -Dfabric.gameJarPath=client.jar -Dmixin.debug.verbose=true -Dmixin.debug.countInjections=true \
-  -cp "$RCP" $MAIN --gameDir game --assetsDir assets --assetIndex x --version $MC --accessToken 0 --username MogTest --uuid 00000000-0000-0000-0000-000000000001 --userType legacy --width 1280 --height 720 \
+  -cp "$RCP" $MAIN --gameDir game --assetsDir assets --assetIndex x --version $MC --accessToken 0 --username MogTest --uuid 00000000-0000-0000-0000-000000000001 --userType legacy --width 1280 --height 720 $QP \
   >> "$OUT/stdout-$MC.txt" 2>&1
 echo "exit $?" >> "$LOG"
 cp game/logs/latest.log "$OUT/latest-$MC.log" 2>/dev/null
