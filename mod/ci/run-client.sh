@@ -23,6 +23,11 @@ CP="client.jar:fapi_x:stubs:$(ls libs/*.jar | paste -sd:)"
 if [ -f "$M/ci/jars/moglauncher-client-$MC.jar" ]; then cp "$M/ci/jars/moglauncher-client-$MC.jar" game/mods/moglauncher.jar; else
 mkdir out; javac -nowarn -encoding UTF-8 --release 25 -proc:none -cp "$CP" -d out $(find $M/$MODDIR/src $M/mogcommon $M/$CORE -name "*.java") >> "$LOG" 2>&1 || { echo "COMPILE FAIL" >> "$LOG"; exit 0; }
 cp -r $M/$MODDIR/res/* out/ && rm -rf out/org; (cd out && zip -qr ../game/mods/moglauncher.jar .); fi
+# доп. моды из Modrinth (как ставит лаунчер), чтобы ловить конфликты
+for slug in ${EXTRA_MODS:-}; do
+  u=$(curl -sSfL "https://api.modrinth.com/v2/project/$slug/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22$MC%22%5D" | jq -r '.[0].files[0].url // empty')
+  [ -n "$u" ] && dl "$u" "game/mods/$slug.jar" && echo "мод $slug" >> "$LOG" || echo "нет мода $slug под $MC" >> "$LOG"
+done
 # своя тест-настройка: сразу в мир
 mkdir -p game/config; echo "selftest=1" > game/config/moglauncher-selftest.txt
 RCP="$(ls libs/*.jar | paste -sd:):client.jar"

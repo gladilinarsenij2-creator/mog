@@ -27,10 +27,22 @@ public final class MogSelfTest {
                 dev.mog.client.core.Emotes.play(dev.mog.client.core.Emotes.ALL[0]);
                 System.out.println("[MOGTEST] эмоция запущена, поза=" + java.util.Arrays.toString(dev.mog.client.core.Emotes.pose()));
             } else if (stage == 2 && t > 80) {
-                stage = 3;
+                stage = 3; t = 0;
                 System.out.println("[MOGTEST] эмоция ещё идёт: " + (dev.mog.client.core.Emotes.pose() != null));
                 net.minecraft.client.Screenshot.grab(mc, false);
-            } else if (stage == 3 && t > 120) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                dev.mog.client.core.Emotes.stop();
+                var c = mc.getConnection();
+                for (String g : new String[] { "minecraft:player_head", "minecraft:chest 3", "minecraft:grass_block 64", "minecraft:diamond_sword", "minecraft:totem_of_undying", "minecraft:ender_chest", "minecraft:netherite_chestplate", "minecraft:golden_apple 5", "minecraft:oak_stairs 16" })
+                    c.sendCommand("give @s " + g);
+            } else if (stage == 3 && t > 40) {
+                stage = 4; t = 0;
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            } else if (stage == 4 && t > 40) {
+                stage = 5; t = 0;
+                net.minecraft.client.Screenshot.grab(mc, false);
+                System.out.println("[MOGTEST] инвентарь снят");
+            } else if (stage == 5 && t > 60) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }
 }

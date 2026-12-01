@@ -12,16 +12,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: '26.3', mod: mogmod263, core: mog263core }
+          - { mc: '26.2', mod: mogmod26, core: mog26core, extra: '', tag: plain }
+          - { mc: '26.2', mod: mogmod26, core: mog26core, extra: 'sodium iris lithium entityculling ferrite-core dynamic-fps lambdynamiclights xaeros-minimap', tag: mods }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '25' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq jq zip unzip xvfb libgl1-mesa-dri libglu1-mesa mesa-utils libegl1 libegl-mesa0 >/dev/null
       - run: bash mod/ci/run-client.sh "${{ matrix.mc }}" "${{ matrix.mod }}" "${{ matrix.core }}" "$RUNNER_TEMP/res"
+        env: { EXTRA_MODS: "${{ matrix.extra }}" }
       - name: publish
         run: |
           cd "$RUNNER_TEMP/res"
-          git init -q -b run-out-${{ matrix.mc }} && git add -A
+          git init -q -b run-out-${{ matrix.mc }}-${{ matrix.tag }} && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${GITHUB_SHA::7}"
-          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" run-out-${{ matrix.mc }}
+          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" run-out-${{ matrix.mc }}-${{ matrix.tag }}
