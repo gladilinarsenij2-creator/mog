@@ -154,7 +154,6 @@ public final class Features {
     private static final java.util.List<Object[]> fleeing = new java.util.ArrayList<>(); // ghost, start, x,y,z, dx,dz, yaw
     private static void flee(Object victim, double[] p) {
         Object g = Mc.ghost(victim);
-        System.out.println("[MOG] призрак: " + g);
         double[] me = Mc.myPos(); double dx = p[0] - me[0], dz = p[2] - me[2], l = Math.max(0.01, Math.hypot(dx, dz)); dx /= l; dz /= l;
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         double run = 4.5 * WorldFx.DIVE; // столько пробежит до удара

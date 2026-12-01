@@ -259,7 +259,7 @@ public final class WorldFx {
                     Mc.particle("explosion", k[0], k[1] + 0.5, k[2], 0, 0, 0);
                     for (int i = 0; i < (many ? 70 : 25); i++) {
                         double an = Math.random() * Math.PI * 2, sp = 0.08 + Math.random() * 0.45;
-                        String kind = i % 4 == 0 ? "ink" : i % 4 == 1 ? "smoke" : i % 4 == 2 ? "flame" : "lava";
+                        String kind = i % 4 == 0 ? "smoke" : i % 4 == 1 ? "smoke" : i % 4 == 2 ? "flame" : "lava";
                         Mc.particle(kind, k[0], k[1] + 0.4, k[2], Math.cos(an) * sp, 0.1 + Math.random() * 0.5, Math.sin(an) * sp);
                     }
                     for (int i = 0; i < 8; i++) Mc.particle("cosy", k[0] + (Math.random() - .5) * 1.5, k[1] + 0.3, k[2] + (Math.random() - .5) * 1.5, 0, 0.06, 0);
