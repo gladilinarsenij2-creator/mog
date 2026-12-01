@@ -44,6 +44,7 @@ public final class Mc {
     public static double entityHeight(Object e) { return ((class_1297) e).method_17682(); }
     public static boolean alive(Object e) { return ((class_1297) e).method_5805(); }
     public static boolean isPlayer(Object e) { return e instanceof class_742; }
+    public static boolean isEnemy(Object e) { return e instanceof net.minecraft.class_1569; }
     public static String entityName(Object e) { return ((class_1297) e).method_5477().getString(); }
     public static float entityHp(Object e) { return e instanceof class_1309 l ? l.method_6032() + l.method_6067() : 0; }
     public static float entityMaxHp(Object e) { return e instanceof class_1309 l ? l.method_6063() : 1; }
@@ -116,7 +117,7 @@ public final class Mc {
         class_2394 p = switch (kind) {
             case "heart" -> class_2398.field_11201; case "magic" -> class_2398.field_11208; case "flame" -> class_2398.field_11240;
             case "end_rod" -> class_2398.field_11207; case "cloud" -> class_2398.field_11204; case "firefly" -> class_2398.field_56509;
-            case "soul" -> class_2398.field_22246; case "explosion" -> class_2398.field_11236; case "smoke" -> class_2398.field_11237; case "lava" -> class_2398.field_11239; case "totem" -> class_2398.field_11220; default -> class_2398.field_11205;
+            case "soul" -> class_2398.field_22246; case "explosion" -> class_2398.field_11236; case "smoke" -> class_2398.field_11237; case "lava" -> class_2398.field_11239; case "totem" -> class_2398.field_11220; case "explosion_big" -> class_2398.field_11221; case "ink" -> class_2398.field_11233; case "cosy" -> class_2398.field_17430; default -> class_2398.field_11205;
         };
         mc().field_1687.method_8406(p, x, y, z, vx, vy, vz);
     }
@@ -170,6 +171,8 @@ public final class Mc {
     public static double chatScale() { return mc().field_1690.method_42554().method_41753(); }
     public static void setChatScale(double v) { mc().field_1690.method_42554().method_41748(v); }
     public static float myYaw() { return mc().field_1724.method_36454(); }
+    public static float myPitch() { return mc().field_1724.method_36455(); }
+    public static void setRot(float yaw, float pitch) { var p = mc().field_1724; if (p == null) return; p.method_36456(yaw); p.method_36457(Math.max(-90, Math.min(90, pitch))); p.field_5982 = yaw; p.field_6004 = p.method_36455(); }
     public static int playerId() { return mc().field_1724 == null ? -1 : mc().field_1724.method_5628(); }
     public static Object cameraFront() { var o = mc().field_1690; Object prev = o.method_31044(); o.method_31043(net.minecraft.class_5498.field_26666); return prev; }
     public static void restoreCamera(Object prev) { mc().field_1690.method_31043((net.minecraft.class_5498) prev); }

@@ -73,6 +73,11 @@ public final class MogSelfTest {
                 java.util.List<String[]> r = new java.util.ArrayList<>();
                 for (int i = 0; i < 20; i++) r.add(new String[] { "Phonk Track " + (i + 1), "Artist " + i, i % 5 == 0 ? "radio" : "track" });
                 dev.mog.client.core.Bridge.results = r; dev.mog.client.core.Bridge.resultsTitle = "Фонк"; dev.mog.client.core.Bridge.musicIndex = 2;
+            } else if (stage == 6 && t == 1) {
+                double[] pp = dev.mog.client.core.Mc.myPos(); double a = Math.toRadians(dev.mog.client.core.Mc.myYaw());
+                dev.mog.client.core.WorldFx.onKill(pp[0] - Math.sin(a) * 7, pp[1], pp[2] + Math.cos(a) * 7);
+            } else if (stage == 6 && (t == 12 || t == 22 || t == 26 || t == 34)) {
+                net.minecraft.client.Screenshot.grab(mc, false);
             } else if (stage == 6 && t == 40) {
                 dev.mog.client.core.Bridge.connected = true;
                 net.minecraft.client.Screenshot.grab(mc, false);

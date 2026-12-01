@@ -71,10 +71,14 @@ public final class Modules {
             .add(Setting.mode("type", "Частицы", 0, "Криты", "Сердечки", "Магия", "Огонь"))
             .add(Setting.num("count", "Количество", 12, 2, 40, 1));
         m("kill_effect", "Эффект убийства", V, true, "Эффект, когда убиваешь цель")
-            .add(Setting.mode("type", "Эффект", 0, "Самолёт с бомбой", "Взрыв душ", "Тотем", "Сердечки"))
-            .add(Setting.num("height", "Высота самолёта", 11, 6, 20, 1))
-            .add(Setting.num("plane_size", "Размер самолёта", 1, 0.5, 2, 0.1))
-            .add(Setting.bool("boom_particles", "Частицы взрыва", true));
+            .add(Setting.mode("type", "Эффект", 0, "Дрон-камикадзе", "Взрыв душ", "Тотем", "Сердечки"))
+            .add(Setting.num("height", "Высота дрона", 9, 5, 20, 1))
+            .add(Setting.num("plane_size", "Размер дрона", 1, 0.5, 2, 0.1))
+            .add(Setting.bool("boom_particles", "Частицы взрыва", true))
+            .add(Setting.bool("players", "Для игроков", true))
+            .add(Setting.bool("mobs", "Для мобов", true))
+            .add(Setting.bool("animals", "Для животных", false))
+            .add(Setting.bool("cam", "Камера смотрит на взрыв", false));
         m("kill_test", "Показать эффект убийства", V, false, "Самолёт сбросит бомбу в 7 блоках перед тобой — посмотреть, как выглядит");
         get("kill_test").action = () -> { if (!Mc.inGame()) return; double[] p = Mc.myPos(); double a = Math.toRadians(Mc.myYaw()); WorldFx.onKill(p[0] - Math.sin(a) * 7, p[1], p[2] + Math.cos(a) * 7, 900); Mc.notify("Закрой меню — сейчас прилетит самолёт"); };
         m("kill_preview", "Показать эффект убийства", V, false, "Нажми — эффект убийства покажется перед тобой (для проверки)");

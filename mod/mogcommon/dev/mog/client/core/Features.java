@@ -97,7 +97,9 @@ public final class Features {
         // цель умерла сразу после удара — эффект убийства
         if (lastTarget != null) {
             if (!Mc.alive(lastTarget) && now - lastHitAt < 1500) {
-                if (Modules.on("kill_effect")) killEffect(lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget));
+                Module ke = Modules.get("kill_effect");
+                boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;
+                if (ke.on() && who) killEffect(lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget));
                 lastTarget = null;
             } else if (now - lastHitAt > 8000) lastTarget = null;
             else lastTargetPos = Mc.entityPos(lastTarget);

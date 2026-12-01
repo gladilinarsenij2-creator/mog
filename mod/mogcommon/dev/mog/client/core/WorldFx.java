@@ -225,50 +225,126 @@ public final class WorldFx {
             out.add(q);
         });
     }
+    // ---------- эффект убийства: дрон-камикадзе пикирует на цель и взрывается; обломки лежат 15 секунд ----------
+    private static final double DIVE = 1.1, KEEP = 15.0;
     private static void killFx(List<Quad> out, double cx, double cy, double cz, long now) {
         for (java.util.Iterator<double[]> it = kills.iterator(); it.hasNext(); ) {
             double[] k = it.next();
             double t = (now - k[3]) / 1000.0;
             if (t < 0) continue;
-            if (t > 3.2) { it.remove(); continue; }
-            double yaw = k[4], fx = Math.cos(yaw), fz = Math.sin(yaw);
+            if (t > DIVE + KEEP) { it.remove(); continue; }
+            double yaw = k[4], bx = Math.cos(yaw), bz = Math.sin(yaw);
+            double H = Modules.get("kill_effect").s("height").num, sc = Modules.get("kill_effect").s("plane_size").num;
+            // путь: сзади-сверху → в цель
+            double[] P0 = { k[0] + bx * H * 2, k[1] + H, k[2] + bz * H * 2 }, P1 = { k[0], k[1] + 0.6, k[2] };
+            if (t < DIVE) {
+                double f = Math.pow(t / DIVE, 1.6);
+                double wx = P0[0] + (P1[0] - P0[0]) * f, wy = P0[1] + (P1[1] - P0[1]) * f, wz = P0[2] + (P1[2] - P0[2]) * f;
+                double dx = P1[0] - P0[0], dy = P1[1] - P0[1], dz = P1[2] - P0[2], dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                double dyaw = Math.atan2(dz, dx), dpitch = Math.asin(dy / dl);
+                drone(out, wx - cx, wy - cy, wz - cz, dyaw, dpitch, sc, t * 60);
+                if (Math.random() < 0.5) try { Mc.particle("smoke", wx - dx / dl * 1.2, wy - dy / dl * 1.2, wz - dz / dl * 1.2, 0, 0.01, 0); } catch (Throwable ignored) {}
+                cam(k, wx, wy, wz);
+                continue;
+            }
+            double e = t - DIVE; // с момента взрыва
             double tx = k[0] - cx, ty = k[1] - cy, tz = k[2] - cz;
-            double H = 11;
-            // самолёт пролетает над целью в t=1.0
-            double s = (t - 1.0) * 18;
-            if (t < 2.6) {
-                double px = tx + fx * s, py = ty + H + Math.sin(t * 3) * 0.2, pz = tz + fz * s;
-                model(out, "plane", px, py, pz, yaw, 1.0, t * 45, Math.sin(t * 2) * 0.12);
+            if (k[5] == 0) {
+                k[5] = 1;
+                try {
+                    boolean many = Modules.get("kill_effect").s("boom_particles").bool;
+                    Mc.particle("explosion_big", k[0], k[1] + 0.5, k[2], 0, 0, 0);
+                    for (int i = 0; i < (many ? 70 : 25); i++) {
+                        double an = Math.random() * Math.PI * 2, sp = 0.08 + Math.random() * 0.45;
+                        String kind = i % 4 == 0 ? "ink" : i % 4 == 1 ? "smoke" : i % 4 == 2 ? "flame" : "lava";
+                        Mc.particle(kind, k[0], k[1] + 0.4, k[2], Math.cos(an) * sp, 0.1 + Math.random() * 0.5, Math.sin(an) * sp);
+                    }
+                    for (int i = 0; i < 8; i++) Mc.particle("cosy", k[0] + (Math.random() - .5) * 1.5, k[1] + 0.3, k[2] + (Math.random() - .5) * 1.5, 0, 0.06, 0);
+                } catch (Throwable ignored) {}
             }
-            // бомба: сброшена в t=0.85, падает до t=1.55
-            if (t > 0.85 && t < 1.55) {
-                double f = (t - 0.85) / 0.7;
-                double bx = tx + fx * (-0.15 * 18) * (1 - f), bz = tz + fz * (-0.15 * 18) * (1 - f);
-                double by = ty + H - 0.5 - (H - 0.6) * f * f;
-                model(out, "bomb", bx, by, bz, yaw + t * 4, 1.6, 0, 0);
-            }
-            // взрыв: огненный шар + частицы
-            if (t >= 1.55) {
-                if (k[5] == 0) {
-                    k[5] = 1;
-                    try {
-                        Mc.particle("explosion", k[0], k[1] + 0.5, k[2], 0, 0, 0);
-                        for (int i = 0; i < 25; i++) {
-                            double a = Math.random() * Math.PI * 2, sp = 0.1 + Math.random() * 0.35;
-                            Mc.particle(i % 3 == 0 ? "smoke" : i % 3 == 1 ? "flame" : "lava", k[0], k[1] + 0.3, k[2], Math.cos(a) * sp, Math.random() * 0.4, Math.sin(a) * sp);
-                        }
-                    } catch (Throwable ignored) {}
+            if (e < 0.8) cam(k, k[0], k[1] + 1, k[2]);
+            // огненный шар
+            if (e < 0.7) {
+                double f = e / 0.7, r = 0.6 + f * 2.8; int al = (int) (240 * (1 - f));
+                double[] dir = norm(new double[] { tx, ty + 1, tz }); if (dir != null) {
+                    double[] u = norm(cross(dir, new double[] { 0, 1, 0 })); if (u == null) u = new double[] { 1, 0, 0 };
+                    double[] v = norm(cross(u, dir));
+                    arc(out, tx, ty + 1, tz, u, v, 0, r * 0.55, 0, Math.PI * 2, argb(al, 0xFFF1B0), argb(al, 0xFFA020), 32);
+                    arc(out, tx, ty + 1, tz, u, v, r * 0.55, r, 0, Math.PI * 2, argb(al, 0xFF6A1A), argb(0, 0xC0301A), 32);
                 }
-                double f = (t - 1.55) / 1.0; if (f > 1) continue;
-                double r = 0.4 + f * 2.6; int a = (int) (230 * (1 - f));
-                double[] dir = norm(new double[] { tx, ty + 0.8, tz }); if (dir == null) continue;
-                double[] u = norm(cross(dir, new double[] { 0, 1, 0 })); if (u == null) u = new double[] { 1, 0, 0 };
-                double[] v = norm(cross(u, dir));
-                arc(out, tx, ty + 0.8, tz, u, v, 0, r * 0.6, 0, Math.PI * 2, argb(a, 0xFFF3B0), argb(a, 0xFFB020), 32);
-                arc(out, tx, ty + 0.8, tz, u, v, r * 0.6, r, 0, Math.PI * 2, argb(a, 0xFF7A1A), argb(0, 0xFF3B1A), 32);
-                ring(out, tx, ty + 0.05, tz, r * 0.8, r * 1.3, argb(a, 0xFF8A2A), argb(0, 0xFF8A2A), 48);
+            }
+            // облако дыма: несколько клубов поднимаются и растут
+            if (e < 4.0) {
+                double[] dir = norm(new double[] { tx, ty + 2, tz }); if (dir != null) {
+                    double[] u = norm(cross(dir, new double[] { 0, 1, 0 })); if (u == null) u = new double[] { 1, 0, 0 };
+                    double[] v = norm(cross(u, dir));
+                    java.util.Random rnd = new java.util.Random((long) k[3]);
+                    for (int i = 0; i < 7; i++) {
+                        double ox = (rnd.nextDouble() - .5) * 1.6, oz = (rnd.nextDouble() - .5) * 1.6, up = 0.6 + rnd.nextDouble() * 1.2;
+                        double rr = (0.5 + rnd.nextDouble() * 0.6) * (0.5 + Math.min(1, e / 0.6) * 1.2);
+                        int al = (int) (170 * Math.min(1, e / 0.25) * Math.max(0, 1 - e / 4.0));
+                        int col = i % 2 == 0 ? 0x4A3428 : 0x2E2622;
+                        arc(out, tx + ox, ty + up + e * 0.9, tz + oz, u, v, 0, rr, 0, Math.PI * 2, argb(al, col), argb(0, col), 24);
+                    }
+                }
+            }
+            // гарь на земле и обломки — лежат 15 секунд, в конце тают
+            double fade = Math.min(1, (KEEP - e) / 2.0);
+            int sa = (int) (200 * fade);
+            ring(out, tx, ty + 0.02, tz, 0, 1.9, argb(sa, 0x1E1714), argb(0, 0x3A2A1E), 40);
+            java.util.Random rnd = new java.util.Random((long) k[3] * 31);
+            for (int i = 0; i < 12; i++) {
+                double an = rnd.nextDouble() * Math.PI * 2, d = 0.6 + rnd.nextDouble() * 2.4;
+                double fly = Math.min(1, e / 0.5); // разлёт
+                double px = tx + Math.cos(an) * d * fly, pz = tz + Math.sin(an) * d * fly;
+                double py = ty + 0.06 + Math.max(0, Math.sin(fly * Math.PI)) * 1.2 * (1 - fly * 0.0);
+                if (fly >= 1) py = ty + 0.06;
+                double l = 0.15 + rnd.nextDouble() * 0.35, w = 0.08 + rnd.nextDouble() * 0.2;
+                int c1 = argb((int) (255 * fade), i % 3 == 0 ? 0x5A5852 : 0x8D8A80), c2 = argb((int) (255 * fade), 0x3A3834);
+                obox(out, px, py, pz, an + e * (fly < 1 ? 8 : 0), l, 0.05, w, c1, c2);
+                if (e < 6 && rnd.nextDouble() < 0.4 && Math.random() < 0.04) try { Mc.particle("flame", px + cx, py + cy + 0.1, pz + cz, 0, 0.02, 0); } catch (Throwable ignored) {}
             }
         }
+    }
+    /** Камера плавно смотрит на дрон/взрыв (если включено в настройках). */
+    private static void cam(double[] k, double x, double y, double z) {
+        try {
+            if (!Modules.get("kill_effect").s("cam").bool) return;
+            double[] me = Mc.myPos(); double dx = x - me[0], dy = y - (me[1] + 1.62), dz = z - me[2];
+            float ty = (float) Math.toDegrees(Math.atan2(-dx, dz)), tp = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+            float cy = Mc.myYaw(), cp = Mc.myPitch();
+            float d = ((ty - cy) % 360 + 540) % 360 - 180;
+            Mc.setRot(cy + d * 0.2f, cp + (tp - cp) * 0.2f);
+        } catch (Throwable ignored) {}
+    }
+    /** Дрон-камикадзе: треугольное крыло, корпус, кили на концах крыла, винт сзади. x — вперёд. */
+    private static void drone(List<Quad> out, double x, double y, double z, double yaw, double pitch, double sc, double spin) {
+        double cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        java.util.function.Function<double[], double[]> T = (l) -> {
+            double lx = l[0] * sc, ly = l[1] * sc, lz = l[2] * sc;
+            double px = lx * cp - ly * sp, py = lx * sp + ly * cp; // тангаж
+            return new double[] { x + px * cy - lz * sy, y + py, z + px * sy + lz * cy };
+        };
+        int wingT = 0xFFB9B6AA, wingB = 0xFF8E8B81, body = 0xFF9C998E, dark = 0xFF4A4843;
+        // крыло (два треугольника)
+        double[] N = T.apply(new double[] { 0.7, 0, 0 }), L = T.apply(new double[] { -0.7, 0, -1.25 }), R = T.apply(new double[] { -0.7, 0, 1.25 }), C = T.apply(new double[] { -0.55, 0, 0 });
+        quad(out, N, L, C, C, wingT, wingT, wingT, wingT); quad(out, C, C, L, N, wingB, wingB, wingB, wingB);
+        quad(out, N, C, R, R, wingT, wingT, wingT, wingT); quad(out, R, R, C, N, wingB, wingB, wingB, wingB);
+        // корпус
+        double[][] bx = { {1.0, .1, .11}, {1.0, .1, -.11}, {1.0, -.1, .11}, {1.0, -.1, -.11}, {-0.9, .1, .11}, {-0.9, .1, -.11}, {-0.9, -.1, .11}, {-0.9, -.1, -.11} };
+        double[][] c = new double[8][]; for (int i = 0; i < 8; i++) c[i] = T.apply(bx[i]);
+        int[][] f = { {0,1,5,4}, {2,6,7,3}, {0,4,6,2}, {1,3,7,5}, {0,2,3,1}, {4,5,7,6} };
+        for (int[] q : f) { int col = q == f[4] ? dark : body; quad(out, c[q[0]], c[q[1]], c[q[2]], c[q[3]], col, col, col, col); quad(out, c[q[3]], c[q[2]], c[q[1]], c[q[0]], col, col, col, col); }
+        // кили на концах крыла
+        for (int sgn = -1; sgn <= 1; sgn += 2) {
+            double[] a = T.apply(new double[] { -0.7, 0, 1.25 * sgn }), b = T.apply(new double[] { -0.35, 0, 1.1 * sgn }), d = T.apply(new double[] { -0.75, 0.42, 1.25 * sgn }), e2 = T.apply(new double[] { -0.5, 0.42, 1.18 * sgn });
+            quad(out, a, b, e2, d, body, body, body, body); quad(out, d, e2, b, a, body, body, body, body);
+        }
+        // винт
+        double s1 = Math.cos(spin), s2 = Math.sin(spin);
+        double[] p0 = T.apply(new double[] { -0.95, 0.4 * s1 + 0.04 * s2, 0.4 * s2 - 0.04 * s1 }), p1 = T.apply(new double[] { -0.95, 0.4 * s1 - 0.04 * s2, 0.4 * s2 + 0.04 * s1 });
+        double[] p2 = T.apply(new double[] { -0.95, -0.4 * s1 - 0.04 * s2, -0.4 * s2 + 0.04 * s1 }), p3 = T.apply(new double[] { -0.95, -0.4 * s1 + 0.04 * s2, -0.4 * s2 - 0.04 * s1 });
+        quad(out, p0, p1, p2, p3, dark, dark, dark, dark); quad(out, p3, p2, p1, p0, dark, dark, dark, dark);
     }
 
     private static void jumpRings(List<Quad> out, double cx, double cy, double cz, long now) {

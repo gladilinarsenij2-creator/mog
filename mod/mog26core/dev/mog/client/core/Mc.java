@@ -44,6 +44,7 @@ public final class Mc {
     public static double entityHeight(Object e) { return ((Entity) e).getBbHeight(); }
     public static boolean alive(Object e) { return ((Entity) e).isAlive(); }
     public static boolean isPlayer(Object e) { return e instanceof AbstractClientPlayer; }
+    public static boolean isEnemy(Object e) { return e instanceof net.minecraft.world.entity.monster.Enemy; }
     public static String entityName(Object e) { return ((Entity) e).getName().getString(); }
     public static float entityHp(Object e) { return e instanceof LivingEntity l ? l.getHealth() + l.getAbsorptionAmount() : 0; }
     public static float entityMaxHp(Object e) { return e instanceof LivingEntity l ? l.getMaxHealth() : 1; }
@@ -116,7 +117,7 @@ public final class Mc {
         ParticleOptions p = switch (kind) {
             case "heart" -> ParticleTypes.HEART; case "magic" -> ParticleTypes.ENCHANTED_HIT; case "flame" -> ParticleTypes.FLAME;
             case "end_rod" -> ParticleTypes.END_ROD; case "cloud" -> ParticleTypes.CLOUD; case "firefly" -> ParticleTypes.FIREFLY;
-            case "soul" -> ParticleTypes.SOUL_FIRE_FLAME; case "explosion" -> ParticleTypes.EXPLOSION; case "smoke" -> ParticleTypes.LARGE_SMOKE; case "lava" -> ParticleTypes.LAVA; case "totem" -> ParticleTypes.TOTEM_OF_UNDYING; default -> ParticleTypes.CRIT;
+            case "soul" -> ParticleTypes.SOUL_FIRE_FLAME; case "explosion" -> ParticleTypes.EXPLOSION; case "smoke" -> ParticleTypes.LARGE_SMOKE; case "lava" -> ParticleTypes.LAVA; case "totem" -> ParticleTypes.TOTEM_OF_UNDYING; case "explosion_big" -> ParticleTypes.EXPLOSION_EMITTER; case "ink" -> ParticleTypes.SQUID_INK; case "cosy" -> ParticleTypes.CAMPFIRE_COSY_SMOKE; default -> ParticleTypes.CRIT;
         };
         mc().level.addParticle(p, x, y, z, vx, vy, vz);
     }
@@ -171,6 +172,8 @@ public final class Mc {
     public static double chatScale() { return mc().options.chatScale().get(); }
     public static void setChatScale(double v) { mc().options.chatScale().set(v); }
     public static float myYaw() { return mc().player.getYRot(); }
+    public static float myPitch() { return mc().player.getXRot(); }
+    public static void setRot(float yaw, float pitch) { var p = mc().player; if (p == null) return; p.setYRot(yaw); p.setXRot(Math.max(-90, Math.min(90, pitch))); p.yRotO = yaw; p.xRotO = p.getXRot(); }
     public static int playerId() { return mc().player == null ? -1 : mc().player.getId(); }
     public static Object cameraFront() { var o = mc().options; Object prev = o.getCameraType(); o.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); return prev; }
     public static void restoreCamera(Object prev) { mc().options.setCameraType((net.minecraft.client.CameraType) prev); }
