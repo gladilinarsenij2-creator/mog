@@ -1,1 +1,11 @@
-
+net.minecraft.client.gui.Hud
+net.minecraft.client.model.player.PlayerModel
+net.minecraft.client.renderer.ScreenEffectRenderer
+net.minecraft.client.renderer.entity.ItemEntityRenderer
+net.minecraft.client.Minecraft
+net.minecraft.client.renderer.entity.LivingEntityRenderer
+net.minecraft.client.player.AbstractClientPlayer
+net.minecraft.client.gui.components.PlayerTabOverlay
+net.minecraft.client.renderer.GameRenderer
+net.minecraft.client.multiplayer.PlayerInfo
+net.minecraft.world.entity.player.PlayerSkin
