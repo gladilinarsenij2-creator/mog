@@ -243,7 +243,7 @@ public final class WorldFx {
                 double wx = P0[0] + (P1[0] - P0[0]) * f, wy = P0[1] + (P1[1] - P0[1]) * f, wz = P0[2] + (P1[2] - P0[2]) * f;
                 double dx = P1[0] - P0[0], dy = P1[1] - P0[1], dz = P1[2] - P0[2], dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 double dyaw = Math.atan2(dz, dx), dpitch = Math.asin(dy / dl);
-                drone(out, wx - cx, wy - cy, wz - cz, dyaw, dpitch, sc, t * 60);
+                shahed(out, wx - cx, wy - cy, wz - cz, dyaw, dpitch, sc, t * 60);
                 if (Math.random() < 0.5) try { Mc.particle("smoke", wx - dx / dl * 1.2, wy - dy / dl * 1.2, wz - dz / dl * 1.2, 0, 0.01, 0); } catch (Throwable ignored) {}
                 cam(k, wx, wy, wz);
                 continue;
@@ -318,6 +318,25 @@ public final class WorldFx {
             float d = ((ty - cy) % 360 + 540) % 360 - 180;
             Mc.setRot(cy + d * 0.2f, cp + (tp - cp) * 0.2f);
         } catch (Throwable ignored) {}
+    }
+    /** Модель дрона из Blender (shahed.mogm) с поворотом и наклоном носа; часть 1 — винт, крутится. */
+    private static void shahed(List<Quad> out, double x, double y, double z, double yaw, double pitch, double sc, double spin) {
+        double cs = Math.cos(yaw), sn = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), c1 = Math.cos(spin), s1 = Math.sin(spin);
+        boolean[] any = { false };
+        Models.each("shahed", (part, p, c) -> {
+            any[0] = true;
+            Quad q = new Quad();
+            for (int i = 0; i < 4; i++) {
+                double lx = p[i * 3], ly = p[i * 3 + 1], lz = p[i * 3 + 2];
+                if (part == 1) { double oy = ly - 0.02, oz = lz; ly = 0.02 + oy * c1 - oz * s1; lz = oy * s1 + oz * c1; }
+                lx *= sc; ly *= sc; lz *= sc;
+                double px = lx * cp - ly * sp, py = lx * sp + ly * cp;
+                q.p[i * 3] = (float) (x + px * cs - lz * sn); q.p[i * 3 + 1] = (float) (y + py); q.p[i * 3 + 2] = (float) (z + px * sn + lz * cs);
+                q.c[i] = c[i];
+            }
+            out.add(q);
+        });
+        if (!any[0]) drone(out, x, y, z, yaw, pitch, sc, spin);
     }
     /** Дрон-камикадзе: треугольное крыло, корпус, кили на концах крыла, винт сзади. x — вперёд. */
     private static void drone(List<Quad> out, double x, double y, double z, double yaw, double pitch, double sc, double spin) {
