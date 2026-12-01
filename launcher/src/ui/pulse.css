@@ -174,3 +174,11 @@ body.has-player .page{padding-bottom:76px}
 .vo-gain{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px}.vo-gain small{color:#9a91ad}.vo-gain input{accent-color:#8b5cf6}
 .se2-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.se2-gallery button{border:0;background:rgba(255,255,255,.04);border-radius:10px;padding:6px 2px;cursor:pointer;color:#cfc7e0;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}.se2-gallery button:hover{background:rgba(139,92,246,.25)}.se2-gallery img{width:24px;height:48px;image-rendering:pixelated}
 .cos-skins{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(139,92,246,.25),rgba(139,92,246,.05));margin-bottom:12px}.cos-skins span{flex:1;color:#cfc7e0;font-size:13px}
+
+/* ник над персонажем, как в Pulse */
+.homepill { position: absolute !important; left: 50% !important; top: 18px; transform: translateX(-50%) !important; z-index: 3; display: flex !important; align-items: center; gap: 8px; height: 36px !important; padding: 0 8px 0 12px !important; background: rgba(23,22,30,.85) !important; backdrop-filter: blur(6px); }
+.homepill > img { position: static !important; width: 18px !important; height: 18px !important; filter: none !important; }
+.homepill input { position: static !important; width: auto !important; min-width: 60px; max-width: 170px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 15px !important; font-weight: 700; text-align: left; }
+.homepill .dot { position: static !important; width: 7px; height: 7px; }
+.homepill .icon-btn { width: 26px !important; height: 26px !important; background: transparent !important; border: 0 !important; color: var(--muted); }
+.homepill .icon-btn svg { width: 15px; height: 15px; }

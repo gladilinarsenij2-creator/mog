@@ -40,6 +40,7 @@ function go(page) {
   if (page === 'skin' && window.initSkinEditor) initSkinEditor();
   if (page === 'music' && window.initMusic) initMusic();
   if (page === 'voice' && window.initVoice) initVoice();
+  if (page === 'home') window.replayIntro();
   pause3d();
 }
 // 3D-персонажи рисуются только когда их видно — иначе лаунчер зря грузит видеокарту
@@ -218,16 +219,43 @@ function mogDanceAnimation() {
     s.head.rotation.x = p[7]; player.position.y = -p[6] * 16;
   });
 }
+// как в Pulse: персонаж влетает снизу с разворотом, приземляется и машет рукой, потом спокойно стоит
+function hitIntroAnimation() {
+  const ease = (x) => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  return new skinview3d.FunctionAnimation((player, t) => {
+    const s = player.skin;
+    s.rightArm.rotation.set(0, 0, 0); s.leftArm.rotation.set(0, 0, 0); s.rightLeg.rotation.x = 0; s.leftLeg.rotation.x = 0; s.head.rotation.set(0, 0, 0);
+    player.position.set(0, 0, 0); player.rotation.set(0, 0.25, 0); player.scale.set(1, 1, 1);
+    if (t < 0.9) { // вылет
+      const f = ease(Math.min(1, t / 0.9));
+      player.position.y = -38 * (1 - f); player.position.z = -30 * (1 - f);
+      player.rotation.y = 0.25 - (1 - f) * Math.PI * 1.2;
+      const k = 0.55 + 0.45 * Math.min(1, t / 0.9); player.scale.set(k, k, k);
+      s.rightArm.rotation.z = 0.5 * (1 - f); s.leftArm.rotation.z = -0.5 * (1 - f);
+      s.rightLeg.rotation.x = 0.3 * (1 - f); s.leftLeg.rotation.x = -0.3 * (1 - f);
+    } else if (t < 2.8) { // машет рукой
+      const w = t - 0.9, up = Math.min(1, w / 0.25) * Math.min(1, (1.9 - w) / 0.25 + 0.0001);
+      s.rightArm.rotation.z = -(2.6 + Math.sin(w * 11) * 0.35) * Math.max(0, up);
+      s.rightArm.rotation.x = 0;
+      s.head.rotation.z = Math.sin(w * 5.5) * 0.06; s.head.rotation.y = 0.15;
+      player.position.y = Math.max(0, Math.sin(Math.min(1, w / 0.3) * Math.PI)) * 1.2;
+    } else { // стоит и дышит
+      const i = t - 2.8;
+      s.rightArm.rotation.z = 0.04 + Math.sin(i * 1.6) * 0.03; s.leftArm.rotation.z = -0.04 - Math.sin(i * 1.6) * 0.03;
+      s.head.rotation.y = Math.sin(i * 0.5) * 0.18; s.head.rotation.x = Math.sin(i * 0.8) * 0.04;
+    }
+  });
+}
+window.replayIntro = () => { try { if (skinViewer) skinViewer.animation = hitIntroAnimation(); } catch {} };
 function initSkin() {
   if (!window.skinview3d) return;
   try {
     skinViewer = new skinview3d.SkinViewer({ canvas: $('#skin3d'), width: 300, height: 400 });
     skinViewer.zoom = 0.78; skinViewer.fov = 38;
-    skinViewer.animation = mogDanceAnimation(); // персонаж танцует «Я тебя могну»
-    skinViewer.playerObject.rotation.y = 0.25; // чуть повёрнут, как на макете
+    skinViewer.animation = hitIntroAnimation();
     skinViewer.controls.enablePan = false;
     skinViewer.controls.enableZoom = false;
-    api.skinGet().then((sk) => sk && sk.png ? skinViewer.loadSkin(sk.png) : Promise.reject()).catch(() => skinViewer.loadSkin('https://mc-heads.net/skin/MHF_Steve', { model: 'default' }).catch(() => skinViewer.loadSkin(defaultSkin())));
+    api.skinGet().then((sk) => sk && sk.png ? skinViewer.loadSkin(sk.png) : Promise.reject()).catch(() => skinViewer.loadSkin('https://mc-heads.net/skin/MHF_Steve', { model: 'default' }).catch(() => skinViewer.loadSkin(defaultSkin()))).finally(() => window.replayIntro());
     api.getCosmetic().then((c) => { cos = { ...cos, ...c }; applyCapeTo(skinViewer, cos.cape); }).catch(() => {});
   } catch (e) { console.warn('skin', e); }
 }
@@ -811,3 +839,5 @@ function bind() {
   refreshServers();
   setInterval(refreshServers, 60000); // раз в минуту проверяем, где друзья
 })();
+// ширина поля ника по тексту
+(() => { const i = document.getElementById('nickInput'); if (!i) return; const fit = () => { i.style.width = Math.max(4, i.value.length + 1) + 'ch'; }; i.addEventListener('input', fit); setInterval(fit, 1000); fit(); })();
