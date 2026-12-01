@@ -1,0 +1,22 @@
+name: build-mod
+on:
+  push:
+    branches: [ci]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - run: sudo apt-get install -y jq zip unzip >/dev/null
+      - run: bash mod/ci/build-26x.sh 26.3 "$RUNNER_TEMP/res"
+      - name: publish result
+        run: |
+          cd "$RUNNER_TEMP/res"
+          git init -q -b ci-out && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "ci ${GITHUB_SHA::7}"
+          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-out
