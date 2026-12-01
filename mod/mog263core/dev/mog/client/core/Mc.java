@@ -34,7 +34,7 @@ public final class Mc {
 
     public static boolean keyDown(int k) {
         if (k >= 1000) return mouseDown(k - 1000);
-        int n = Keys.toNative(k);
+        int n = SdlKeys.toNative(k);
         return k > 0 && n >= 0 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(n);
     }
     public static boolean mouseDown(int b) {
@@ -42,7 +42,7 @@ public final class Mc {
         if (b == 0) return m.isLeftPressed();
         if (b == 1) return m.isRightPressed();
         if (b == 2) return m.isMiddlePressed();
-        try { return (org.lwjgl.sdl.SDLMouse.SDL_GetMouseState((java.nio.FloatBuffer) null, (java.nio.FloatBuffer) null) & (1 << Keys.mouseToNative(b) - 1)) != 0; } catch (Throwable t) { return false; }
+        try { return (org.lwjgl.sdl.SDLMouse.SDL_GetMouseState((java.nio.FloatBuffer) null, (java.nio.FloatBuffer) null) & (1 << SdlKeys.mouseToNative(b) - 1)) != 0; } catch (Throwable t) { return false; }
     }
 
     public static double[] entityPos(Object e) { Entity x = (Entity) e; return new double[] { x.getX(), x.getY(), x.getZ() }; }

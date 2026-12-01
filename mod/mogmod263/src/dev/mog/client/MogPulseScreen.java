@@ -19,11 +19,11 @@ public class MogPulseScreen extends Screen {
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float d) { gui.render(new Gx(g), mx, my); }
-    @Override public boolean mouseClicked(MouseButtonEvent e, boolean dbl) { return gui.click(e.x(), e.y(), dev.mog.client.core.Keys.mouseToGlfw(e.button())); }
+    @Override public boolean mouseClicked(MouseButtonEvent e, boolean dbl) { return gui.click(e.x(), e.y(), dev.mog.client.core.SdlKeys.mouseToGlfw(e.button())); }
     @Override public boolean mouseReleased(MouseButtonEvent e) { gui.released(); return true; }
     @Override public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) { gui.dragged(e.x(), e.y()); return true; }
     @Override public boolean mouseScrolled(double x, double y, double h, double v) { gui.scrolled(x, y, v); return true; }
-    @Override public boolean keyPressed(KeyEvent e) { return gui.key(dev.mog.client.core.Keys.toGlfw(e.key())) || super.keyPressed(e); }
+    @Override public boolean keyPressed(KeyEvent e) { return gui.key(dev.mog.client.core.SdlKeys.toGlfw(e.key())) || super.keyPressed(e); }
     @Override public boolean charTyped(CharacterEvent e) { return gui.chr(e.codepointAsString()) || super.charTyped(e); }
     @Override public void onClose() { gui.closed(); minecraft.gui.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
