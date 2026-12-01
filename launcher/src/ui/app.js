@@ -72,13 +72,16 @@ function renderVersions() {
   $('#selVersion').textContent = sel ? sel.title : '—';
   const ago = (t) => { if (!t) return 'Ещё не запускали'; const m = Math.round((Date.now() - t) / 60000); return 'Играли ' + (m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'); };
   const dur = (m) => (m >= 60 ? Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин' : (m || 0) + ' мин');
-  $('#versionGrid').innerHTML = state.versions.map((v) => { const p = (state.play || {})[v.id] || {}; return `
+  const vq = (($('#verSearch') || {}).value || '').toLowerCase(); const vl = state.versions.filter((v) => v.title.toLowerCase().includes(vq));
+  if ($('#verCount')) $('#verCount').textContent = vl.length;
+  $('#versionGrid').innerHTML = vl.map((v) => { const p = (state.play || {})[v.id] || {}; return `
     <div class="vcard pv ${v.id === state.selected ? 'sel' : ''}">
-      <div class="pv-head"><img src="${versionIcon(v)}" alt=""><div><h3>${esc(v.title)}</h3><span class="pv-tag">${v.loader === 'fabric' ? 'Fabric ' + v.mc : 'Vanilla ' + v.mc}</span>${v.visuals ? '<span class="pv-tag acc">✦ Hit Launcher</span>' : ''}</div></div>
-      <ul class="pv-info"><li>🕒 ${ago(p.last)}</li><li>▶ Время в игре: ${dur(p.total)}</li><li>🧩 ${(state.modCounts || {})[v.id] || 0} модов</li></ul>
-      <button class="btn" data-v="${v.id}">${v.id === state.selected ? '▶ Играть' : 'Выбрать'}</button>${v.custom ? `<button class="btn ghost" data-vdel="${v.id}">Удалить</button>` : ''}
+      <div class="pv-head"><img src="${v.visuals ? 'logo.png' : versionIcon(v)}" alt=""><div><h3>${esc(v.visuals ? 'Hit Launcher ' + v.mc : v.title)}</h3><span class="pv-tag">${v.loader === 'fabric' ? 'Fabric ' + v.mc : 'Vanilla ' + v.mc}</span>${v.visuals ? '<span class="pv-tag acc">🔥 Hit</span>' : ''}</div></div>
+      <ul class="pv-info"><li><i data-ico="clock"></i>${ago(p.last)}</li><li><i data-ico="play"></i>Время в игре: ${dur(p.total)}</li><li><i data-ico="puzzle"></i>${(state.modCounts || {})[v.id] || 0} модов</li></ul>
+      <button class="btn" data-v="${v.id}"><i data-ico="play"></i>Играть</button>${v.custom ? `<button class="btn ghost" data-vdel="${v.id}">Удалить</button>` : ''}
     </div>`; }).join('');
-  $$('[data-v]').forEach((b) => (b.onclick = () => (b.dataset.v === state.selected ? (go('home'), launch()) : selectVersion(b.dataset.v))));
+  $$('#versionGrid [data-ico]').forEach((el) => { el.innerHTML = ICO[el.dataset.ico] || ''; });
+  $$('[data-v]').forEach((b) => (b.onclick = async () => { if (b.dataset.v !== state.selected) await selectVersion(b.dataset.v); go('home'); launch(); }));
   $$('[data-vdel]').forEach((b) => (b.onclick = async () => { await api.catalogRemove(b.dataset.vdel); Object.assign(state, await api.getState()); renderVersions(); loadCatalog(true); }));
 }
 // ---------- каталог версий (как в Pulse) ----------
@@ -841,3 +844,12 @@ function bind() {
 })();
 // ширина поля ника по тексту
 (() => { const i = document.getElementById('nickInput'); if (!i) return; const fit = () => { i.style.width = Math.max(4, i.value.length + 1) + 'ch'; }; i.addEventListener('input', fit); setInterval(fit, 1000); fit(); })();
+
+// панель «Сборки» как в Pulse
+(() => {
+  const q = document.getElementById('verSearch'); if (!q) return;
+  q.addEventListener('input', () => renderVersions());
+  document.getElementById('verFolder').onclick = () => api.openFolder();
+  document.getElementById('verImport').onclick = () => document.getElementById('bundleImport').click();
+  document.getElementById('verCreate').onclick = () => document.querySelector('#page-versions .catalog:not(.bundle)').scrollIntoView({ behavior: 'smooth' });
+})();

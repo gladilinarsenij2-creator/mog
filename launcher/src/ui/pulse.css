@@ -182,3 +182,28 @@ body.has-player .page{padding-bottom:76px}
 .homepill .dot { position: static !important; width: 7px; height: 7px; }
 .homepill .icon-btn { width: 26px !important; height: 26px !important; background: transparent !important; border: 0 !important; color: var(--muted); }
 .homepill .icon-btn svg { width: 15px; height: 15px; }
+
+/* боковое меню как в Pulse: 7 вкладок сверху, 3 снизу */
+.sidebar { display: flex !important; flex-direction: column !important; }
+.sidebar nav.nav-bottom { margin-top: auto; }
+.hidden-nav { display: none !important; }
+.nav-hot { color: #fb923c !important; }
+.nav-hot.active { color: #fff !important; }
+
+.quicklinks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px; }
+.ql { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.ql:hover { background: #26252d; } .ql i { width: 20px; height: 20px; color: var(--violet-2); }
+.acc-actions { display: flex; gap: 8px; margin: 10px 0; } .acc-actions .btn { display: flex; align-items: center; gap: 6px; } .acc-actions i { width: 15px; height: 15px; }
+
+.vtoolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+.vsearch { flex: 1; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.vsearch i { width: 16px; height: 16px; color: var(--muted); } .vsearch input { flex: 1; background: none !important; border: 0 !important; outline: none; color: var(--text); font: inherit; padding: 0 !important; }
+.vtb { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.vtb:hover { color: var(--text); } .vtb i { width: 16px; height: 16px; }
+.vtb.acc { background: var(--violet); color: #fff; border-color: transparent; font-weight: 600; }
+.vsec { display: flex; gap: 8px; align-items: baseline; margin: 0 0 10px 2px; } .vsec b { font-size: 13px; } .vsec span { color: var(--muted); font-size: 12px; }
+.version-grid { gap: 12px !important; }
+.pv-info li { display: flex; align-items: center; gap: 7px; } .pv-info i { width: 13px; height: 13px; display: inline-flex; }
+.vcard.pv .btn { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; height: 34px; }
+.vcard.pv .btn i { width: 13px; height: 13px; display: inline-flex; }
+#page-versions > .page-title { display: none; }
