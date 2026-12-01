@@ -10,7 +10,7 @@
   const time = (s) => (!isFinite(s) || s <= 0 ? '—' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'));
 
   function render(items, title) {
-    list = items; $('#muTitle').textContent = title;
+    list = items; viewTitle = title; $('#muTitle').textContent = title;
     const cur = idx >= 0 && window.MogMusic.current;
     $('#muList').innerHTML = items.length ? items.map((t, i) => `
       <div class="mu-row ${cur && cur.id === t.id ? 'on' : ''}" data-i="${i}">
@@ -26,8 +26,9 @@
   }
   function loading(t) { $('#muTitle').textContent = t; $('#muList').innerHTML = '<div class="mu-load"><i></i><i></i><i></i></div>'; }
   async function run(fn, title) {
-    loading('Загружаю…');
+    loading('Загружаю…'); loadingNow = true;
     try { render(await fn(), title); } catch (e) { $('#muList').innerHTML = `<p class="hint">Не загрузилось (${esc(e.message)}). Проверь интернет и попробуй ещё раз.</p>`; $('#muTitle').textContent = title; }
+    loadingNow = false;
   }
   function toggleFav(t, btn) {
     if (!t) return;
@@ -53,6 +54,20 @@
   }
   function next(d = 1) { const q = window.MogMusic.queue || list; if (!q.length) return; list = q; play((idx + d + q.length) % q.length); }
   function toggle() { if (!audio.src) return; if (audio.paused) audio.play().catch(() => {}); else audio.pause(); }
+  function stop() { audio.pause(); audio.removeAttribute('src'); audio.load(); window.MogMusic.current = null; idx = -1; $('#player').hidden = true; document.body.classList.remove('has-player'); }
+  let viewTitle = '', loadingNow = false;
+  // команды из игры (меню правого Shift и островок)
+  async function command(c) {
+    const [k, ...rest] = c.split(':'); const v = rest.join(':');
+    if (k === 'toggle') { if (!audio.src && list.length) play(0); else toggle(); }
+    else if (k === 'next') next(1);
+    else if (k === 'prev') (audio.currentTime > 4 ? (audio.currentTime = 0) : next(-1));
+    else if (k === 'stop') stop();
+    else if (k === 'vol') { audio.volume = Math.max(0, Math.min(1, +v || 0)); $('#plVol').value = Math.round(audio.volume * 100); store('mog.vol', Math.round(audio.volume * 100)); }
+    else if (k === 'play') { window.MogMusic.queue = list; play(+v); }
+    else if (k === 'search') { $('#muQuery').value = v; src = 'track'; await run(() => api.musicSearch(v), 'Поиск: ' + v); }
+    else if (k === 'chart') { const b = document.querySelector(`#muChips [data-chart="${v}"]`); if (b) b.click(); }
+  }
 
   audio.addEventListener('play', () => ($('#plPlay').textContent = '⏸'));
   audio.addEventListener('pause', () => ($('#plPlay').textContent = '▶'));
@@ -72,6 +87,7 @@
   $('#plVol').oninput = (e) => { audio.volume = e.target.value / 100; store('mog.vol', +e.target.value); };
   $('#plPlay').onclick = toggle; $('#plNext').onclick = () => next(1); $('#plPrev').onclick = () => (audio.currentTime > 4 ? (audio.currentTime = 0) : next(-1));
   $('#plFav').onclick = () => toggleFav(window.MogMusic.current);
+  $('#plStop').onclick = () => stop();
 
   // поиск и подборки
   let timer;
@@ -80,7 +96,7 @@
   $('#muQuery').oninput = () => { clearTimeout(timer); timer = setTimeout(doSearch, 450); };
   $('#muQuery').onkeydown = (e) => { if (e.key === 'Enter') { clearTimeout(timer); doSearch(); } };
   document.querySelectorAll('#muSrc button').forEach((b) => (b.onclick = () => { src = b.dataset.src; document.querySelectorAll('#muSrc button').forEach((x) => x.classList.toggle('on', x === b)); doSearch(); }));
-  const TITLES = { ru: 'Топ России — популярные радиостанции', world: 'Топ мира — тренды недели', phonk: 'Фонк', rap: 'Рэп — тренды', pop: 'Поп — тренды', edm: 'Электроника — тренды', hits: 'Хиты радио', lofi: 'Lo-fi для игры', rock: 'Рок — тренды', fav: 'Избранное' };
+  const TITLES = { ru: 'Топ России — радио и хиты', world: 'Топ мира — тренды недели и месяца', phonk: 'Фонк', drift: 'Дрифт-фонк и бразильский фонк', rurap: 'Русский рэп', rap: 'Рэп — тренды', gym: 'Для катки: фонк, хардстайл, гейминг', pop: 'Поп — тренды', edm: 'Электроника', hits: 'Хиты радио', lofi: 'Lo-fi для игры', rock: 'Рок и метал', fav: 'Избранное' };
   document.querySelectorAll('#muChips button').forEach((b) => (b.onclick = () => {
     document.querySelectorAll('#muChips button').forEach((x) => x.classList.toggle('on', x === b));
     lastChart = b.dataset.chart;
@@ -88,6 +104,12 @@
     run(() => api.musicChart(lastChart), TITLES[lastChart]);
   }));
 
-  window.MogMusic = { current: null, queue: [], toggle, next, state: () => ({ playing: !!audio.src && !audio.paused, title: window.MogMusic.current ? (window.MogMusic.current.artist ? window.MogMusic.current.artist + ' — ' : '') + window.MogMusic.current.title : '' }) };
+  window.MogMusic = { current: null, queue: [], toggle, next, command, state: () => {
+    const c = window.MogMusic.current;
+    return { playing: !!audio.src && !audio.paused, has: !!c, title: c ? c.title : '', artist: c ? c.artist : '',
+      pos: audio.currentTime || 0, dur: isFinite(audio.duration) ? audio.duration : 0, vol: audio.volume,
+      index: c ? list.findIndex((t) => t.id === c.id) : -1, loading: loadingNow, resultsTitle: viewTitle,
+      results: list.slice(0, 150).map((t) => [t.title, t.artist, t.kind]) };
+  } };
   window.initMusic = () => { if (!lastChart) document.querySelector('#muChips [data-chart="phonk"]').click(); };
 })();

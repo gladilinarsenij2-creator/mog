@@ -21,6 +21,12 @@ public final class Bridge {
     private static long next, nextFile;
     public static volatile boolean connected, musicPlaying;
     public static volatile String musicTitle = "";
+    /** Музыка лаунчера: есть ли трек (не остановлен), пауза, артист, позиция, громкость, результаты поиска. */
+    public static volatile boolean musicHas, musicLoading;
+    public static volatile String musicArtist = "", resultsTitle = "";
+    public static volatile double musicPos, musicDur, musicVol = 0.7;
+    public static volatile java.util.List<String[]> results = java.util.List.of();
+    public static volatile int musicIndex = -1;
     public static volatile Set<String> speaking = Set.of();
     public static volatile boolean voiceReady;
     private static final ConcurrentLinkedQueue<String[]> inbox = new ConcurrentLinkedQueue<>();
@@ -72,6 +78,9 @@ public final class Bridge {
         Thread t = new Thread(Bridge::send, "mog-bridge"); t.setDaemon(true); t.start();
     }
 
+    private static String str(JsonObject o, String k) { return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
+    private static double num(JsonObject o, String k) { try { return o.has(k) ? o.get(k).getAsDouble() : 0; } catch (Exception e) { return 0; } }
+
     private static void readFile() {
         try {
             if (configDir == null) return;
@@ -90,7 +99,17 @@ public final class Bridge {
             HttpResponse<String> r = http.send(rq, HttpResponse.BodyHandlers.ofString());
             JsonObject j = JsonParser.parseString(r.body()).getAsJsonObject();
             connected = true;
-            if (j.has("music")) { JsonObject mu = j.getAsJsonObject("music"); musicPlaying = mu.get("playing").getAsBoolean(); musicTitle = mu.has("title") ? mu.get("title").getAsString() : ""; }
+            if (j.has("music")) {
+                JsonObject mu = j.getAsJsonObject("music");
+                musicPlaying = mu.get("playing").getAsBoolean();
+                musicTitle = str(mu, "title"); musicArtist = str(mu, "artist");
+                musicHas = mu.has("has") && mu.get("has").getAsBoolean();
+                musicPos = num(mu, "pos"); musicDur = num(mu, "dur"); if (mu.has("vol")) musicVol = num(mu, "vol");
+                musicIndex = mu.has("index") ? mu.get("index").getAsInt() : -1;
+                musicLoading = mu.has("loading") && mu.get("loading").getAsBoolean();
+                resultsTitle = str(mu, "resultsTitle");
+                if (mu.has("results")) { java.util.List<String[]> rl = new java.util.ArrayList<>(); for (JsonElement e : mu.getAsJsonArray("results")) { JsonArray a = e.getAsJsonArray(); rl.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString(), a.size() > 2 ? a.get(2).getAsString() : "" }); } results = rl; }
+            }
             if (j.has("out")) for (JsonElement e : j.getAsJsonArray("out")) { JsonArray a = e.getAsJsonArray(); outbox.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString() }); }
             if (j.has("speaking")) { Set<String> s = new HashSet<>(); for (JsonElement e : j.getAsJsonArray("speaking")) s.add(e.getAsString().toLowerCase(Locale.ROOT)); speaking = s; }
             voiceReady = j.has("voiceReady") && j.get("voiceReady").getAsBoolean();

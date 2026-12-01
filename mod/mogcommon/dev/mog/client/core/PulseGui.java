@@ -15,7 +15,7 @@ public final class PulseGui {
     static final int PANEL = 0xF2111116, ROW_ON = 0xFF19181F, TXT = 0xFFE9E7F2, TXT_OFF = 0xFF4B4958, DIM = 0xFF6F6C80,
         ACC = 0xFF7C5CFF, TRACK_OFF = 0xFF25242D, KNOB_OFF = 0xFF55536A, POP = 0xFF16151C, LINE = 0x14FFFFFF;
 
-    public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, HELP }
+    public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, MUSIC, HELP }
     private static Page page = Page.MODULES;
     private static Module.Cat cat = Module.Cat.VISUALS;
     private static double scroll;
@@ -34,14 +34,14 @@ public final class PulseGui {
     private int w, h, px, py, pw, ph;
     private void layout(int w, int h) {
         this.w = w; this.h = h;
-        pw = Math.min(450, w - 20); ph = Math.min(280, h - 72);
+        pw = Math.min(450, w - 20); ph = Math.min(page == Page.MUSIC ? 320 : 280, h - (page == Page.MUSIC ? 56 : 72));
         px = (w - pw) / 2; py = Math.max(6, (h - ph) / 2 - 14);
         if (settingsFor != null && page == Page.MODULES) {
             int room = w - (pw + 168);
             if (room >= 8) px = room / 2; else { pw = Math.max(300, w - 176); px = 4; }
         }
     }
-    private static final int DOCK_N = 9;
+    private static final int DOCK_N = 10;
     private int dockX() { return px + pw / 2 - (12 + DOCK_N * 25) / 2; }
     private int dockY() { return py + ph + 6; }
     private int hintY() { return Math.min(dockY() + 29, h - 10); }
@@ -71,6 +71,7 @@ public final class PulseGui {
             case COSMETICS -> cosmetics(g, mx, my);
             case ACCOUNTS -> accounts(g, mx, my);
             case TEAM -> team(g, mx, my);
+            case MUSIC -> music(g, mx, my);
             case HELP -> help(g, mx, my);
         }
         dock(g, mx, my);
@@ -93,7 +94,7 @@ public final class PulseGui {
                 tx += g.width(c.title) + 14;
             }
         } else {
-            String t = switch (page) { case MARKS -> "Метки"; case EVENTS -> "Текущие ивенты"; case CONFIGS -> "Конфигурации"; case BINDS -> "Кейбинд менеджер"; case COSMETICS -> "Косметика"; case ACCOUNTS -> "Аккаунты"; case TEAM -> "Команда и голос"; case HELP -> "Помощь"; default -> ""; };
+            String t = switch (page) { case MARKS -> "Метки"; case EVENTS -> "Текущие ивенты"; case CONFIGS -> "Конфигурации"; case BINDS -> "Кейбинд менеджер"; case COSMETICS -> "Косметика"; case ACCOUNTS -> "Аккаунты"; case TEAM -> "Команда и голос"; case MUSIC -> "Музыка"; case HELP -> "Помощь"; default -> ""; };
             g.text(t, tx, py + 12, TXT);
             if (page == Page.CONFIGS) {
                 String chip = Modules.activeConfig;
@@ -232,8 +233,8 @@ public final class PulseGui {
         return out;
     }
 
-    private static final String[] DOCK_IC = { "sliders", "pin", "calendar", "gear", "key", "shirt", "user", "users", "list" };
-    private static final String[] DOCK_TIP = { "Модули", "Метки", "Ивенты", "Конфигурации", "Кейбинд менеджер", "Косметика", "Аккаунты", "Команда и голос", "Помощь: что как включать" };
+    private static final String[] DOCK_IC = { "sliders", "pin", "calendar", "gear", "key", "shirt", "user", "users", "music", "list" };
+    private static final String[] DOCK_TIP = { "Модули", "Метки", "Ивенты", "Конфигурации", "Кейбинд менеджер", "Косметика", "Аккаунты", "Команда и голос", "Музыка", "Помощь: что как включать" };
     private void dock(Gx g, int mx, int my) {
         int x = dockX(), y = dockY();
         g.round(x, y, 12 + DOCK_N * 25, 24, PANEL);
@@ -530,6 +531,102 @@ public final class PulseGui {
         }
     }
 
+    // ---------------- Музыка (управление лаунчером из игры) ----------------
+    private static String musicQuery = null; private static boolean volDrag; private static int chipScroll, chipMax;
+    private static final String[][] MCHIPS = { { "phonk", "Фонк" }, { "ru", "Топ России" }, { "world", "Топ мира" }, { "rurap", "Русский рэп" }, { "rap", "Рэп" }, { "pop", "Поп" }, { "edm", "Электро" }, { "drift", "Дрифт-фонк" }, { "gym", "Для катки" }, { "lofi", "Lo-fi" }, { "rock", "Рок" }, { "hits", "Радио" }, { "fav", "Избранное" } };
+    private int playerY() { return contentBottom() - 34; }
+    private void music(Gx g, int mx, int my) {
+        int top = contentTop(), x = px + 8, rw = pw - 16;
+        if (!Bridge.connected) {
+            int cy = top + (contentBottom() - top) / 2;
+            g.center("Лаунчер MogLauncher не открыт", w / 2, cy - 12, TXT);
+            g.center("Музыка играет через лаунчер — открой его (можно свернуть) и перезайди в мир", w / 2, cy + 2, DIM);
+            return;
+        }
+        // поиск
+        boolean typing = musicQuery != null;
+        g.round(x, top, rw, 16, typing ? 0xFF231F33 : 0xFF1C1B23);
+        Icons.draw(g, "search", x + 5, top + 4, typing ? TXT : DIM);
+        g.text(typing ? musicQuery + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : "") : "Найти трек, артиста или радио… (клик, Enter — искать)", x + 17, top + 4, typing ? TXT : DIM);
+        // подборки — одна строка, листается колесом
+        int cy = top + 20, cx = x - chipScroll;
+        g.scissor(x, cy, x + rw, cy + 13);
+        for (String[] c : MCHIPS) {
+            int cw = g.width(c[1]) + 12;
+            boolean hov = in(mx, my, cx, cy, cw, 13) && mx >= x && mx < x + rw;
+            g.round(cx, cy, cw, 13, hov ? 0xFF2E2370 : 0xFF1F1E27); g.text(c[1], cx + 6, cy + 3, TXT);
+            cx += cw + 4;
+        }
+        g.unscissor();
+        chipMax = Math.max(0, cx + chipScroll - x - rw);
+        int ly = cy + 18, lb = playerY() - 4;
+        g.text(Bridge.musicLoading ? "Загружаю…" : Bridge.resultsTitle.isEmpty() ? "Выбери подборку или найди трек" : Bridge.resultsTitle, x + 2, ly - 2, DIM);
+        ly += 10;
+        List<String[]> res = Bridge.results;
+        int rowH = 16, total = res.size() * rowH;
+        scroll2 = Math.max(0, Math.min(scroll2, Math.max(0, total - (lb - ly))));
+        g.scissor(px, ly, px + pw, lb);
+        for (int i = 0; i < res.size(); i++) {
+            int ry = ly + i * rowH - (int) scroll2;
+            if (ry + rowH < ly || ry > lb) continue;
+            boolean cur = i == Bridge.musicIndex, hov = in(mx, my, x, ry, rw, rowH - 1) && my >= ly && my < lb;
+            if (cur || hov) g.round(x, ry, rw, rowH - 1, cur ? 0xFF2A2150 : 0xFF17161D);
+            String t = res.get(i)[0], a = res.get(i)[1];
+            String num = (i + 1) + "";
+            g.text(num, x + 4, ry + 4, 0xFF5B5870);
+            if (g.width(t) > rw / 2) t = t.substring(0, Math.min(t.length(), 34)) + "…";
+            g.text(t, x + 20, ry + 4, cur ? 0xFFC4B5FD : TXT);
+            String aa = ("radio".equals(res.get(i)[2]) ? "радио · " : "") + a;
+            if (g.width(aa) > rw / 2 - 40) aa = aa.substring(0, Math.min(aa.length(), 26)) + "…";
+            g.text(aa, x + rw - 6 - g.width(aa), ry + 4, DIM);
+        }
+        g.unscissor();
+        // плеер
+        int py0 = playerY();
+        g.round(x, py0, rw, 30, 0xFF17161D);
+        String title = Bridge.musicHas ? Bridge.musicTitle : "Ничего не играет";
+        if (g.width(title) > rw - 190) title = title.substring(0, Math.min(title.length(), 30)) + "…";
+        g.text(title, x + 8, py0 + 6, TXT);
+        if (Bridge.musicDur > 0) {
+            int bw = rw - 196; double f = Math.min(1, Bridge.musicPos / Bridge.musicDur);
+            g.round(x + 8, py0 + 20, bw, 2, 0x30FFFFFF); g.round(x + 8, py0 + 20, Math.max(2, (int) (bw * f)), 2, ACC);
+        } else if (Bridge.musicHas) g.text("эфир", x + 8, py0 + 18, DIM);
+        String[] k = { "prev", Bridge.musicPlaying ? "pause" : "play", "stop", "next" };
+        int bx = x + rw - 178;
+        for (int i = 0; i < 4; i++) {
+            int bcx = bx + i * 20 + 8; boolean hov = in(mx, my, bcx - 8, py0 + 7, 16, 16);
+            g.round(bcx - 8, py0 + 7, 16, 16, i == 1 ? ACC : hov ? 0xFF2A2933 : 0xFF1F1E27);
+            MusicIsland.icon(g, k[i], bcx, py0 + 15, 0xFFFFFFFF, 1f);
+        }
+        // громкость
+        int vx = x + rw - 92, vw = 80, vy = py0 + 14;
+        Icons.draw(g, "music", vx - 12, vy - 4, DIM);
+        g.round(vx, vy, vw, 3, 0x30FFFFFF); g.round(vx, vy, Math.max(3, (int) (vw * Bridge.musicVol)), 3, ACC);
+        g.round(vx + (int) (vw * Bridge.musicVol) - 3, vy - 2, 7, 7, 0xFFFFFFFF);
+        if (volDrag && dev.mog.client.core.Mc.mouseDown(0)) { double v = Math.max(0, Math.min(1, (mx - vx) / (double) vw)); if (Math.abs(v - Bridge.musicVol) > 0.02) { Bridge.musicVol = v; Bridge.command("vol:" + String.format(java.util.Locale.ROOT, "%.2f", v)); } }
+        else volDrag = false;
+        String hint = "Клик — играть  ·  квадрат — выключить  ·  колесо над подборками — листать";
+        g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
+    }
+    private void musicClick(double mx, double my, int button) {
+        if (!Bridge.connected) return;
+        int top = contentTop(), x = px + 8, rw = pw - 16;
+        if (in(mx, my, x, top, rw, 16)) { musicQuery = musicQuery == null ? "" : musicQuery; return; }
+        musicQuery = null;
+        int cy = top + 20, cx = x - chipScroll;
+        for (String[] c : MCHIPS) {
+            int cw = Mc.textWidth(c[1]) + 12;
+            if (in(mx, my, cx, cy, cw, 13) && mx >= x && mx < x + rw) { Bridge.command("chart:" + c[0]); scroll2 = 0; return; }
+            cx += cw + 4;
+        }
+        int py0 = playerY(), bx = x + rw - 178;
+        String[] cmd = { "prev", "toggle", "stop", "next" };
+        for (int i = 0; i < 4; i++) { int bcx = bx + i * 20 + 8; if (in(mx, my, bcx - 8, py0 + 7, 16, 16)) { Bridge.command(cmd[i]); return; } }
+        int vx = x + rw - 92; if (in(mx, my, vx - 4, py0 + 8, 88, 14)) { volDrag = true; return; }
+        int ly = cy + 28, lb = py0 - 4, rowH = 16;
+        if (my >= ly && my < lb) { int i = (int) ((my - ly + scroll2) / rowH); if (i >= 0 && i < Bridge.results.size()) Bridge.command("play:" + i); }
+    }
+
     // ---------------- Помощь ----------------
     private static final String[][] HELP = {
         { "Как открыть меню", "Правый Shift — это меню. Внизу вкладки: Модули, Метки, Ивенты, Конфиги, Кнопки, Косметика, Аккаунты, Команда, Помощь." },
@@ -699,6 +796,7 @@ public final class PulseGui {
             case COSMETICS -> cosmeticsClick(mx, my);
             case ACCOUNTS -> accountsClick(mx, my, button);
             case TEAM -> teamClick(mx, my, button);
+            case MUSIC -> musicClick(mx, my, button);
             default -> {}
         }
         return true;
@@ -783,6 +881,7 @@ public final class PulseGui {
 
     public void scrolled(double mx, double my, double amount) {
         if (settingsFor != null && page == Page.MODULES && mx >= spX() && mx <= spX() + 160) { spScroll -= (int) (amount * 18); return; }
+        if (page == Page.MUSIC && my >= contentTop() + 18 && my < contentTop() + 35) { chipScroll = (int) Math.max(0, Math.min(chipMax, chipScroll - amount * 30)); return; }
         if (page == Page.MODULES) scroll -= amount * 18; else scroll2 -= amount * 18;
     }
 
@@ -794,6 +893,12 @@ public final class PulseGui {
 
     /** Возвращает true, если клавишу обработали. */
     public boolean key(int key) {
+        if (musicQuery != null) {
+            if (key == 256) musicQuery = null;
+            else if (key == 259 && !musicQuery.isEmpty()) musicQuery = musicQuery.substring(0, musicQuery.length() - 1);
+            else if ((key == 257 || key == 335) && musicQuery.trim().length() > 1) { Bridge.command("search:" + musicQuery.trim()); musicQuery = null; scroll2 = 0; }
+            return true;
+        }
         if (teamName != null) {
             if (key == 256) teamName = null;
             else if (key == 259 && !teamName.isEmpty()) teamName = teamName.substring(0, teamName.length() - 1);
@@ -833,6 +938,7 @@ public final class PulseGui {
         return false;
     }
     public boolean chr(String s) {
+        if (musicQuery != null) { if (musicQuery.length() < 60) musicQuery += s; return true; }
         if (teamName != null) { if (teamName.length() < 20) teamName += s; return true; }
         if (newNick != null) { if (newNick.length() < 16) newNick += s; return true; }
         if (editCmd >= 0) { String t = dev.mog.client.MogBinds.text(editCmd); if (t.length() < 100) dev.mog.client.MogBinds.setText(editCmd, t + s); return true; }
@@ -840,5 +946,5 @@ public final class PulseGui {
         if (query != null && page == Page.MODULES) { if (query.length() < 20) { query += s; scroll = 0; } return true; }
         return false;
     }
-    public void closed() { if (editCmd >= 0) dev.mog.client.MogBinds.save(); bindFor = null; zoomBind = false; bindCmd = -1; editCmd = -1; newNick = null; teamName = null; inviting = false; renaming = false; dragging = null; Modules.save(); }
+    public void closed() { if (editCmd >= 0) dev.mog.client.MogBinds.save(); bindFor = null; zoomBind = false; bindCmd = -1; editCmd = -1; newNick = null; teamName = null; inviting = false; musicQuery = null; volDrag = false; renaming = false; dragging = null; Modules.save(); }
 }

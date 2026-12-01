@@ -1,0 +1,83 @@
+package dev.mog.client.core;
+
+/**
+ * «Островок» музыки рядом с водяным знаком сверху: эквалайзер, название, кнопки ⏮ ⏯ ⏭ (значками, не буквами).
+ * Пауза — островок остаётся. Стоп в меню правого Shift — островок пропадает.
+ * Нажимать можно, когда открыт чат (T) или меню; плюс клавиши Pause и Page Down.
+ */
+public final class MusicIsland {
+    private MusicIsland() {}
+    private static final int BG = 0xE0111116, TXT = 0xFFF3F0FA, DIM = 0xFFA79FBF, ACC = 0xFF8B5CF6;
+    private static final int[][] btn = new int[3][4]; // экранные прямоугольники кнопок (в координатах интерфейса)
+    private static boolean shown;
+
+    /** Рисует островок с левым верхним углом x,y (в текущих координатах gx), возвращает ширину. k — масштаб HUD. */
+    public static int draw(Gx g, int x, int y, int h, float k) {
+        shown = Bridge.connected && Bridge.musicHas && Modules.on("launcher_music");
+        if (!shown) return 0;
+        String t = Bridge.musicTitle.isEmpty() ? "Музыка" : Bridge.musicTitle;
+        int maxT = 110;
+        String vis = t;
+        if (g.width(t) > maxT) { // бегущая строка
+            String loop = t + "     ";
+            int off = (int) ((System.currentTimeMillis() / 250) % loop.length());
+            vis = (loop.substring(off) + loop);
+            while (vis.length() > 1 && g.width(vis) > maxT) vis = vis.substring(0, vis.length() - 1);
+        }
+        int tw = Math.min(maxT, g.width(vis));
+        int w = 6 + 12 + 4 + tw + 8 + 3 * 13 + 4;
+        g.round(x, y, w, h, BG);
+        // эквалайзер
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 3; i++) {
+            int bh = Bridge.musicPlaying ? 3 + (int) (Math.abs(Math.sin(now / (180.0 + i * 70) + i)) * (h - 9)) : 3;
+            g.round(x + 6 + i * 4, y + h - 4 - bh, 2, bh, ACC);
+        }
+        int tx = x + 22;
+        g.scissor(tx, y, tx + tw, y + h);
+        g.text(vis, tx, y + (h - 8) / 2, TXT);
+        g.unscissor();
+        int bx = tx + tw + 8, cy = y + h / 2;
+        String[] kinds = { "prev", Bridge.musicPlaying ? "pause" : "play", "next" };
+        for (int i = 0; i < 3; i++) {
+            int cx = bx + i * 13 + 5;
+            if (i == 1) g.round(cx - 6, cy - 6, 12, 12, ACC);
+            icon(g, kinds[i], cx, cy, i == 1 ? 0xFFFFFFFF : TXT, k);
+            btn[i][0] = Math.round((cx - 6) * k); btn[i][1] = Math.round((cy - 6) * k); btn[i][2] = Math.round(12 * k); btn[i][3] = Math.round(12 * k);
+        }
+        return w;
+    }
+
+    /** Значки рисуем по экранным пикселям — гладко на любом масштабе. */
+    public static void icon(Gx g, String kind, int cx, int cy, int col, float k) {
+        int gs = Math.max(1, Mc.guiScale());
+        float p = gs * k;               // экранных пикселей в одной единице
+        g.push(1f / p);
+        int X = Math.round(cx * p), Y = Math.round(cy * p), r = Math.max(3, Math.round(3.2f * p));
+        switch (kind) {
+            case "play" -> tri(g, X - r / 2, Y, r, true, col);
+            case "pause" -> { int bw = Math.max(1, r / 3); g.fill(X - r / 2 - 1, Y - r, X - r / 2 - 1 + bw, Y + r, col); g.fill(X + r / 2 + 1 - bw, Y - r, X + r / 2 + 1, Y + r, col); }
+            case "next" -> { tri(g, X - r, Y, r, true, col); g.fill(X + 1, Y - r, X + 1 + Math.max(1, r / 3), Y + r, col); }
+            case "prev" -> { tri(g, X + r, Y, r, false, col); g.fill(X - 1 - Math.max(1, r / 3), Y - r, X - 1, Y + r, col); }
+            case "stop" -> g.fill(X - r + 1, Y - r + 1, X + r - 1, Y + r - 1, col);
+            default -> {}
+        }
+        g.pop();
+    }
+    /** Треугольник вправо (или влево) высотой 2r, с основанием в x0. */
+    private static void tri(Gx g, int x0, int cy, int r, boolean right, int col) {
+        for (int i = -r; i <= r; i++) {
+            int len = Math.round((r - Math.abs(i)) * 1.6f);
+            if (len <= 0) continue;
+            if (right) g.fill(x0, cy + i, x0 + len, cy + i + 1, col); else g.fill(x0 - len, cy + i, x0, cy + i + 1, col);
+        }
+    }
+
+    /** Клик по островку (координаты интерфейса). true — обработали. */
+    public static boolean click(double mx, double my) {
+        if (!shown) return false;
+        String[] cmd = { "prev", "toggle", "next" };
+        for (int i = 0; i < 3; i++) if (mx >= btn[i][0] && mx < btn[i][0] + btn[i][2] && my >= btn[i][1] && my < btn[i][1] + btn[i][3]) { Bridge.command(cmd[i]); return true; }
+        return false;
+    }
+}

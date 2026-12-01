@@ -11,6 +11,7 @@ public final class MogSelfTest {
         if (stage == -1) stage = Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("moglauncher-selftest.txt")) ? 0 : 99;
         if (stage >= 99) return;
         t++;
+        if (stage >= 6 && stage < 99) dev.mog.client.core.Bridge.connected = true;
         try {
             if (stage == 0 && mc.level == null && mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen || stage == 0 && t > 200 && mc.level == null) {
                 stage = 1; t = 0;
@@ -27,10 +28,54 @@ public final class MogSelfTest {
                 dev.mog.client.core.Emotes.play(dev.mog.client.core.Emotes.ALL[0]);
                 System.out.println("[MOGTEST] эмоция запущена, поза=" + java.util.Arrays.toString(dev.mog.client.core.Emotes.pose()));
             } else if (stage == 2 && t > 80) {
-                stage = 3;
+                stage = 3; t = 0;
                 System.out.println("[MOGTEST] эмоция ещё идёт: " + (dev.mog.client.core.Emotes.pose() != null));
                 net.minecraft.client.Screenshot.grab(mc, false);
-            } else if (stage == 3 && t > 120) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                dev.mog.client.core.Emotes.stop();
+                var c = mc.getConnection();
+                for (String g : new String[] { "minecraft:player_head", "minecraft:chest 3", "minecraft:grass_block 64", "minecraft:diamond_sword", "minecraft:totem_of_undying", "minecraft:ender_chest", "minecraft:netherite_chestplate", "minecraft:golden_apple 5", "minecraft:oak_stairs 16" })
+                    c.sendCommand("give @s " + g);
+                String big = "minecraft:stone[minecraft:item_model=\"mogtest:big\"]";
+                c.sendCommand("item replace entity @s weapon.offhand with " + big);
+                c.sendCommand("item replace entity @s inventory.0 with " + big);
+                c.sendCommand("item replace entity @s inventory.5 with minecraft:player_head");
+                c.sendCommand("gamemode survival");
+                MogSettings.inventory = true; MogSettings.teammates = true;
+            } else if (stage == 3 && t == 30) {
+                net.minecraft.client.Screenshot.grab(mc, false); // HUD с предметами
+            } else if (stage == 3 && t > 50) {
+                stage = 4; t = 0;
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            } else if (stage == 4 && t > 40) {
+                stage = 5; t = 0;
+                net.minecraft.client.Screenshot.grab(mc, false);
+                System.out.println("[MOGTEST] инвентарь снят");
+            } else if (stage == 5 && t > 30) {
+                stage = 6; t = 0;
+                mc.gui.setScreen(null);
+                MogMarkers.onServerMessage("Обычный АирДроп | Не активирован | x: 12 y: -60 z: 30");
+                MogMarkers.onServerMessage("Мистический сундук появился на x: -40 y: -60 z: 25");
+                var B = dev.mog.client.core.Bridge.class;
+                dev.mog.client.core.Bridge.connected = true; dev.mog.client.core.Bridge.musicHas = true; dev.mog.client.core.Bridge.musicPlaying = true;
+                dev.mog.client.core.Bridge.musicTitle = "Kordhell — Murder In My Mind (phonk remix)"; dev.mog.client.core.Bridge.musicDur = 150; dev.mog.client.core.Bridge.musicPos = 40;
+                java.util.List<String[]> r = new java.util.ArrayList<>();
+                for (int i = 0; i < 20; i++) r.add(new String[] { "Phonk Track " + (i + 1), "Artist " + i, i % 5 == 0 ? "radio" : "track" });
+                dev.mog.client.core.Bridge.results = r; dev.mog.client.core.Bridge.resultsTitle = "Фонк"; dev.mog.client.core.Bridge.musicIndex = 2;
+            } else if (stage == 6 && t == 40) {
+                dev.mog.client.core.Bridge.connected = true;
+                net.minecraft.client.Screenshot.grab(mc, false);
+                System.out.println("[MOGTEST] HUD с метками и музыкой снят");
+            } else if (stage == 6 && t > 50) {
+                stage = 7; t = 0;
+                mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MUSIC));
+            } else if (stage == 7) {
+                dev.mog.client.core.Bridge.connected = true;
+                if (t == 30) net.minecraft.client.Screenshot.grab(mc, false);
+                if (t == 35) mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.TEAM));
+                if (t == 60) net.minecraft.client.Screenshot.grab(mc, false);
+                if (t > 70) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+            }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }
 }

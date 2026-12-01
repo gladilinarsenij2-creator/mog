@@ -39,7 +39,7 @@ public final class MogHud {
         var list = MogTeam.mates(mc, 4);
         if (list.isEmpty()) return;
         var tr = mc.field_1772;
-        int rowH = 30, w = 150;
+        int rowH = 23, w = 118;
         int fullH = 18 + list.size() * rowH;
         int[] pp = dev.mog.client.core.HudLayout.pos("teammates", Math.round(w * S), Math.round(fullH * S));
         var m = g.method_51448();
@@ -62,14 +62,14 @@ public final class MogHud {
             for (class_1304 s : gear) {
                 class_1799 st = p.method_6118(s);
                 if (!st.method_7960()) {
-                    g.method_51427(st, bx, by);
+                    m.pushMatrix(); m.translate(bx, by); m.scale(0.6f, 0.6f); g.method_51427(st, 0, 0); m.popMatrix();
                     if (st.method_7963() && st.method_7936() > 0) {
                         float k = 1f - (float) st.method_7919() / st.method_7936();
                         int col = k > 0.6f ? 0xFF4ADE80 : k > 0.3f ? 0xFFFACC15 : 0xFFF43F5E;
-                        g.method_25294(bx + 1, by + 15, bx + 1 + Math.round(14 * k), by + 16, col);
+                        g.method_25294(bx, by + 10, bx + Math.round(9 * k), by + 11, col);
                     }
                 }
-                bx += 18;
+                bx += 12;
                 if (s == class_1304.field_6166) bx += 4;
             }
             y += rowH;
@@ -87,13 +87,15 @@ public final class MogHud {
         String a = "MogLauncher", sep = "  /  ";
         var wm = dev.mog.client.core.Modules.get("watermark");
         StringBuilder sb = new StringBuilder();
-        if (wm.s("ping").bool) sb.append(sep).append(ping).append(" ms");
-        if (wm.s("fps").bool) sb.append(sep).append(mc.method_47599()).append(" FPS");
+        boolean music = dev.mog.client.core.Bridge.connected && dev.mog.client.core.Bridge.musicHas && dev.mog.client.core.Modules.on("launcher_music") && dev.mog.client.core.Modules.get("launcher_music").s("hud").bool;
+        if (wm.s("ping").bool && !music) sb.append(sep).append(ping).append(" ms");
+        if (wm.s("fps").bool && !music) sb.append(sep).append(mc.method_47599()).append(" FPS");
         if (wm.s("time").bool) sb.append(sep).append(java.time.LocalTime.now().withNano(0).toString().substring(0, 5));
         String b = "", c = sb.toString(); sep = "";
         int w = 12 + tr.method_27525(dev.mog.client.core.Gx.c(a + sep + b + sep + c)) + 10;
         int h = 16, x = 0, y = 0;
         int[] pp = dev.mog.client.core.HudLayout.pos("watermark", Math.round((w + 4) * S), Math.round(h * S));
+        dev.mog.client.core.HudLayout.wmX = pp[0]; dev.mog.client.core.HudLayout.wmY = pp[1]; dev.mog.client.core.HudLayout.wmW = (w + 4) * S; dev.mog.client.core.HudLayout.wmH = h * S;
         var m = g.method_51448();
         m.pushMatrix();
         m.translate(pp[0], pp[1]);
@@ -138,6 +140,8 @@ public final class MogHud {
     private static void inventory(class_332 g, class_310 mc, class_746 p) {
         if (mc.field_1755 instanceof net.minecraft.class_465<?> && !dev.mog.client.core.HudLayout.editing) return;
         int cell = 18, cols = 9, x0 = 0, y0 = 0;
+        var inv0 = p.method_31548(); boolean any = false; for (int q = 0; q < 27 && !any; q++) any = !inv0.method_5438(9 + q).method_7960();
+        if (!any) return; // пустой инвентарь — плашку не показываем
         int[] pp = dev.mog.client.core.HudLayout.pos("inventory", Math.round((cols * cell + 8) * S), Math.round((3 * cell + 8) * S));
         var m = g.method_51448();
         m.pushMatrix();

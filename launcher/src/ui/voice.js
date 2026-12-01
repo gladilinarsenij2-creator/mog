@@ -147,7 +147,7 @@
 
   async function tick(g) {
     game = g; lastGame = Date.now();
-    for (const c of g.cmd || []) { if (c === 'toggle') window.MogMusic && MogMusic.toggle(); if (c === 'next') window.MogMusic && MogMusic.next(1); }
+    for (const c of g.cmd || []) if (window.MogMusic) MogMusic.command(c).catch(() => {});
     for (const [who, body] of g.inbox || []) onMessage(who, body);
     if (!g.inGame || !g.voiceOn) { for (const k of [...peers.keys()]) drop(k); if (micTrack) micTrack.enabled = false; return; }
     if (!(await ensureMic())) return;

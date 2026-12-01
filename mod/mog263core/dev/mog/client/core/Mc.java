@@ -248,6 +248,7 @@ public final class Mc {
     }
     public static double[] eye() { var p = mc().player; return new double[] { p.getX(), p.getY() + p.getEyeHeight(), p.getZ(), p.getYRot(), p.getXRot() }; }
 
+    public static int guiScale() { return (int) mc().getWindow().getGuiScale(); }
     /** Тексты боссбаров (там серверы часто пишут ивенты: «Аирдроп | x: … z: …»). */
     public static java.util.List<String> bossBars() {
         java.util.List<String> out = new java.util.ArrayList<>();

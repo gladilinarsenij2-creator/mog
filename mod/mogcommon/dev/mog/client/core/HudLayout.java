@@ -12,6 +12,8 @@ import net.fabricmc.loader.api.FabricLoader;
  * Позицию можно перетащить в «Редакторе HUD» (магнит к краям, центру и другим элементам).
  */
 public final class HudLayout {
+    /** Где нарисован водяной знак (для островка музыки). */
+    public static float wmX = -1, wmY, wmW, wmH;
     private HudLayout() {}
 
     /** Якоря: TL, TC, TR, ML, MR, BL, BC, BR, C. Стопки растут от края к центру. */

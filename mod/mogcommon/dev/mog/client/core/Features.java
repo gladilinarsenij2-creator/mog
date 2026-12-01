@@ -172,10 +172,13 @@ public final class Features {
         if (Modules.on("keystrokes")) keystrokes(g);
         if (Modules.on("players_near")) playersNear(g);
         if (Modules.on("hotkeys")) hotkeys(g);
-        if (Modules.on("launcher_music") && Modules.get("launcher_music").s("hud").bool && Bridge.musicPlaying && !Bridge.musicTitle.isEmpty()) {
-            String t = "♪ " + Bridge.musicTitle; if (g.width(t) > 180) t = t.substring(0, Math.min(t.length(), 34)) + "…";
-            int tw = g.width(t) + 12; g.round(w - tw - 6, h - 22, tw, 14, BG); g.text(t, w - tw, h - 19, TEXT);
+        if (Modules.get("launcher_music").s("hud").bool) {
+            // островок музыки — справа от водяного знака (или сверху по центру, если знак выключен)
+            int ih = HudLayout.wmX >= 0 ? Math.max(14, Math.round(HudLayout.wmH)) : 16;
+            int ix = HudLayout.wmX >= 0 ? Math.round(HudLayout.wmX + HudLayout.wmW + 3) : w / 2 - 90, iy = HudLayout.wmX >= 0 ? Math.round(HudLayout.wmY) : 4;
+            MusicIsland.draw(g, ix, iy, ih, g.k);
         }
+        HudLayout.wmX = -1;
         voiceHud(g, w, h);
         if (toast != null && System.currentTimeMillis() < toastUntil) {
             int tw = g.width(toast) + 16; g.round(cx - tw / 2, 34, tw, 16, 0xE0121218); g.fill(cx - tw / 2 + 4, 49, cx + tw / 2 - 4, 50, ACC);
@@ -236,18 +239,18 @@ public final class Features {
         if (t == null || !Mc.alive(t)) { t = lastTarget; if (t == null || !Mc.alive(t) || System.currentTimeMillis() - lastHitAt > 5000) return; }
         float hp = Mc.entityHp(t), max = Math.max(1, Mc.entityMaxHp(t));
         // компактно, как в Pulse: голова, ник, ХП и тонкая полоска
-        int w = 100, h = 22;
+        int w = 92, h = 20;
         int[] p = HudLayout.pos("target_hud", w, h); int x = p[0], y = p[1];
         g.round(x, y, w, h, BG);
-        if (Mc.isPlayer(t)) g.face(t, x + 4, y + 4, 14); else g.round(x + 4, y + 4, 14, 14, 0xFF2A2140);
+        if (Mc.isPlayer(t)) g.face(t, x + 4, y + 4, 12); else g.round(x + 4, y + 4, 12, 12, 0xFF2A2140);
         int col = hp / max > .5f ? GREEN : hp / max > .25f ? YELLOW : RED;
         String hs = hp == Math.floor(hp) ? String.valueOf((int) hp) : String.format("%.1f", hp);
         int hw = g.width(hs);
         String n = Mc.entityName(t); while (g.width(n) > w - 30 - hw - 4 && n.length() > 3) n = n.substring(0, n.length() - 1);
-        g.text(n, x + 22, y + 4, TEXT);
-        g.text(hs, x + w - 5 - hw, y + 4, col);
-        g.round(x + 22, y + 15, w - 27, 2, 0x30FFFFFF);
-        g.round(x + 22, y + 15, Math.max(2, Math.round((w - 27) * Math.min(1, hp / max))), 2, col);
+        g.text(n, x + 20, y + 3, TEXT);
+        g.text(hs, x + w - 5 - hw, y + 3, col);
+        g.round(x + 20, y + 14, w - 25, 2, 0x30FFFFFF);
+        g.round(x + 20, y + 14, Math.max(2, Math.round((w - 25) * Math.min(1, hp / max))), 2, col);
     }
 
     private static void useProgress(Gx g, int cx, int y) {

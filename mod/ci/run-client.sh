@@ -23,12 +23,23 @@ CP="client.jar:fapi_x:stubs:$(ls libs/*.jar | paste -sd:)"
 if [ -f "$M/ci/jars/moglauncher-client-$MC.jar" ]; then cp "$M/ci/jars/moglauncher-client-$MC.jar" game/mods/moglauncher.jar; else
 mkdir out; javac -nowarn -encoding UTF-8 --release 25 -proc:none -cp "$CP" -d out $(find $M/$MODDIR/src $M/mogcommon $M/$CORE -name "*.java") >> "$LOG" 2>&1 || { echo "COMPILE FAIL" >> "$LOG"; exit 0; }
 cp -r $M/$MODDIR/res/* out/ && rm -rf out/org; (cd out && zip -qr ../game/mods/moglauncher.jar .); fi
+# доп. моды из Modrinth (как ставит лаунчер), чтобы ловить конфликты
+for slug in ${EXTRA_MODS:-}; do
+  u=$(curl -sSfL "https://api.modrinth.com/v2/project/$slug/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22$MC%22%5D" | jq -r '([.[] | select(.version_type=="release")][0] // .[0]).files[0].url // empty')
+  [ -n "$u" ] && dl "$u" "game/mods/$slug.jar" && echo "мод $slug" >> "$LOG" || echo "нет мода $slug под $MC" >> "$LOG"
+done
 # своя тест-настройка: сразу в мир
+# тестовый ресурспак с «большим» предметом (как кастомные головы на серверах)
+R=game/resourcepacks/mogtest; mkdir -p $R/assets/mogtest/items $R/assets/mogtest/models/item
+echo '{"pack":{"pack_format":80,"min_format":[65,0],"max_format":[999,0],"description":"mogtest"}}' > $R/pack.mcmeta
+echo '{"model":{"type":"minecraft:model","model":"mogtest:item/big"}}' > $R/assets/mogtest/items/big.json
+echo '{"parent":"minecraft:block/cube_all","textures":{"all":"minecraft:block/emerald_block"},"display":{"gui":{"rotation":[30,225,0],"scale":[1.3,1.3,1.3]}}}' > $R/assets/mogtest/models/item/big.json
+printf 'resourcePacks:["vanilla","file/mogtest"]\ntutorialStep:none\nguiScale:3\n' > game/options.txt
 mkdir -p game/config; echo "selftest=1" > game/config/moglauncher-selftest.txt
 RCP="$(ls libs/*.jar | paste -sd:):client.jar"
 export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5 SDL_VIDEO_X11_FORCE_EGL=1
 timeout ${RUN_TIMEOUT:-330} xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" java -Xmx2G -Dfabric.gameJarPath=client.jar -Dmixin.debug.verbose=true -Dmixin.debug.countInjections=true \
-  -cp "$RCP" $MAIN --gameDir game --assetsDir assets --assetIndex x --version $MC --accessToken 0 --username MogTest --uuid 00000000-0000-0000-0000-000000000001 --userType legacy \
+  -cp "$RCP" $MAIN --gameDir game --assetsDir assets --assetIndex x --version $MC --accessToken 0 --username MogTest --uuid 00000000-0000-0000-0000-000000000001 --userType legacy --width 1280 --height 720 \
   >> "$OUT/stdout-$MC.txt" 2>&1
 echo "exit $?" >> "$LOG"
 cp game/logs/latest.log "$OUT/latest-$MC.log" 2>/dev/null

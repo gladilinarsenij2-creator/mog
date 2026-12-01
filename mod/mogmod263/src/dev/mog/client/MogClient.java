@@ -82,6 +82,11 @@ public class MogClient implements ClientModInitializer {
             }
         };
         MogSort.init();
+        // островок музыки: кнопки нажимаются, когда открыт чат
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((cl, screen, sw, sh) -> {
+            if (screen instanceof net.minecraft.client.gui.screens.ChatScreen)
+                net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> !dev.mog.client.core.MusicIsland.click(e.x(), e.y()));
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!mogReported && mc.player != null) { mogReported = true; String bad = mixinReport(); if (!bad.isEmpty()) dev.mog.client.core.Mc.notify("Не встроилось: " + bad); }
             MogSort.tick(mc);
