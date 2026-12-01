@@ -253,7 +253,7 @@ public final class WorldFx {
                 k[5] = 1;
                 try {
                     boolean many = Modules.get("kill_effect").s("boom_particles").bool;
-                    Mc.particle("explosion_big", k[0], k[1] + 0.5, k[2], 0, 0, 0);
+                    Mc.particle("explosion", k[0], k[1] + 0.5, k[2], 0, 0, 0);
                     for (int i = 0; i < (many ? 70 : 25); i++) {
                         double an = Math.random() * Math.PI * 2, sp = 0.08 + Math.random() * 0.45;
                         String kind = i % 4 == 0 ? "ink" : i % 4 == 1 ? "smoke" : i % 4 == 2 ? "flame" : "lava";
@@ -282,7 +282,7 @@ public final class WorldFx {
                     for (int i = 0; i < 7; i++) {
                         double ox = (rnd.nextDouble() - .5) * 1.6, oz = (rnd.nextDouble() - .5) * 1.6, up = 0.6 + rnd.nextDouble() * 1.2;
                         double rr = (0.5 + rnd.nextDouble() * 0.6) * (0.5 + Math.min(1, e / 0.6) * 1.2);
-                        int al = (int) (170 * Math.min(1, e / 0.25) * Math.max(0, 1 - e / 4.0));
+                        int al = (int) (225 * Math.min(1, e / 0.25) * Math.max(0, 1 - e / 4.0));
                         int col = i % 2 == 0 ? 0x4A3428 : 0x2E2622;
                         arc(out, tx + ox, ty + up + e * 0.9, tz + oz, u, v, 0, rr, 0, Math.PI * 2, argb(al, col), argb(0, col), 24);
                     }
