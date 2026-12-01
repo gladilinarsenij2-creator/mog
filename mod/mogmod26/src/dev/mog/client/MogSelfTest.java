@@ -29,7 +29,7 @@ public final class MogSelfTest {
             } else if (stage == 2 && t > 80) {
                 stage = 3;
                 System.out.println("[MOGTEST] эмоция ещё идёт: " + (dev.mog.client.core.Emotes.pose() != null));
-                net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> System.out.println("[MOGTEST] скрин: " + c.getString()));
+                net.minecraft.client.Screenshot.grab(mc, false);
             } else if (stage == 3 && t > 120) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }
