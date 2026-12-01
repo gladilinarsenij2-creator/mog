@@ -74,8 +74,17 @@ public final class MogSelfTest {
                 for (int i = 0; i < 20; i++) r.add(new String[] { "Phonk Track " + (i + 1), "Artist " + i, i % 5 == 0 ? "radio" : "track" });
                 dev.mog.client.core.Bridge.results = r; dev.mog.client.core.Bridge.resultsTitle = "Фонк"; dev.mog.client.core.Bridge.musicIndex = 2;
             } else if (stage == 6 && t == 1) {
-                double[] pp = dev.mog.client.core.Mc.myPos(); double a = Math.toRadians(dev.mog.client.core.Mc.myYaw());
-                dev.mog.client.core.WorldFx.onKill(pp[0] - Math.sin(a) * 7, pp[1], pp[2] + Math.cos(a) * 7);
+                var c = mc.getConnection();
+                c.sendCommand("item replace entity @s hotbar.0 with minecraft:netherite_sword[minecraft:enchantments={\"minecraft:sharpness\":255}]");
+                c.sendCommand("summon husk ^ ^ ^2.5 {NoAI:1b}");
+                mc.player.getInventory().setSelectedSlot(0);
+            } else if (stage == 6 && t == 6) {
+                net.minecraft.world.entity.Entity best = null; double bd = 99;
+                for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.monster.Enemy && e != mc.player) { double d = e.distanceTo(mc.player); if (d < bd) { bd = d; best = e; } }
+                System.out.println("[MOGTEST] хаск найден: " + (best != null) + " dist=" + bd);
+                if (best != null) mc.gameMode.attack(mc.player, best);
+            } else if (stage == 6 && t == 10) {
+                System.out.println("[MOGTEST] эффектов убийства в очереди: " + dev.mog.client.core.WorldFx.killCount());
             } else if (stage == 6 && (t == 12 || t == 22 || t == 26 || t == 34)) {
                 net.minecraft.client.Screenshot.grab(mc, false);
             } else if (stage == 6 && t == 40) {

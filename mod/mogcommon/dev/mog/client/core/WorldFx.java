@@ -187,6 +187,7 @@ public final class WorldFx {
 
     // ---------- эффект убийства: самолёт сбрасывает бомбу ----------
     private static final List<double[]> kills = new ArrayList<>(); // x,y,z,start,yaw,boomDone
+    public static int killCount() { return kills.size(); }
     public static void onKill(double x, double y, double z) { onKill(x, y, z, 0); }
     public static void onKill(double x, double y, double z, long delayMs) {
         kills.add(new double[] { x, y, z, System.currentTimeMillis() + delayMs, Math.random() * Math.PI * 2, 0 });
