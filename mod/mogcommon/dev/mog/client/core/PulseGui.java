@@ -34,7 +34,7 @@ public final class PulseGui {
     private int w, h, px, py, pw, ph;
     private void layout(int w, int h) {
         this.w = w; this.h = h;
-        pw = Math.min(450, w - 20); ph = Math.min(280, h - 72);
+        pw = Math.min(450, w - 20); ph = Math.min(page == Page.MUSIC ? 320 : 280, h - (page == Page.MUSIC ? 56 : 72));
         px = (w - pw) / 2; py = Math.max(6, (h - ph) / 2 - 14);
         if (settingsFor != null && page == Page.MODULES) {
             int room = w - (pw + 168);
@@ -532,7 +532,7 @@ public final class PulseGui {
     }
 
     // ---------------- Музыка (управление лаунчером из игры) ----------------
-    private static String musicQuery = null; private static boolean volDrag;
+    private static String musicQuery = null; private static boolean volDrag; private static int chipScroll, chipMax;
     private static final String[][] MCHIPS = { { "phonk", "Фонк" }, { "ru", "Топ России" }, { "world", "Топ мира" }, { "rurap", "Русский рэп" }, { "rap", "Рэп" }, { "pop", "Поп" }, { "edm", "Электро" }, { "drift", "Дрифт-фонк" }, { "gym", "Для катки" }, { "lofi", "Lo-fi" }, { "rock", "Рок" }, { "hits", "Радио" }, { "fav", "Избранное" } };
     private int playerY() { return contentBottom() - 34; }
     private void music(Gx g, int mx, int my) {
@@ -548,15 +548,17 @@ public final class PulseGui {
         g.round(x, top, rw, 16, typing ? 0xFF231F33 : 0xFF1C1B23);
         Icons.draw(g, "search", x + 5, top + 4, typing ? TXT : DIM);
         g.text(typing ? musicQuery + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : "") : "Найти трек, артиста или радио… (клик, Enter — искать)", x + 17, top + 4, typing ? TXT : DIM);
-        // подборки
-        int cx = x, cy = top + 20;
+        // подборки — одна строка, листается колесом
+        int cy = top + 20, cx = x - chipScroll;
+        g.scissor(x, cy, x + rw, cy + 13);
         for (String[] c : MCHIPS) {
             int cw = g.width(c[1]) + 12;
-            if (cx + cw > x + rw) { cx = x; cy += 15; }
-            boolean hov = in(mx, my, cx, cy, cw, 13);
+            boolean hov = in(mx, my, cx, cy, cw, 13) && mx >= x && mx < x + rw;
             g.round(cx, cy, cw, 13, hov ? 0xFF2E2370 : 0xFF1F1E27); g.text(c[1], cx + 6, cy + 3, TXT);
             cx += cw + 4;
         }
+        g.unscissor();
+        chipMax = Math.max(0, cx + chipScroll - x - rw);
         int ly = cy + 18, lb = playerY() - 4;
         g.text(Bridge.musicLoading ? "Загружаю…" : Bridge.resultsTitle.isEmpty() ? "Выбери подборку или найди трек" : Bridge.resultsTitle, x + 2, ly - 2, DIM);
         ly += 10;
@@ -603,7 +605,7 @@ public final class PulseGui {
         g.round(vx + (int) (vw * Bridge.musicVol) - 3, vy - 2, 7, 7, 0xFFFFFFFF);
         if (volDrag && dev.mog.client.core.Mc.mouseDown(0)) { double v = Math.max(0, Math.min(1, (mx - vx) / (double) vw)); if (Math.abs(v - Bridge.musicVol) > 0.02) { Bridge.musicVol = v; Bridge.command("vol:" + String.format(java.util.Locale.ROOT, "%.2f", v)); } }
         else volDrag = false;
-        String hint = "Клик по треку — играть  ·  ⏹ — выключить (островок сверху пропадёт)  ·  Pause / Page Down — в игре";
+        String hint = "Клик по треку — играть  ·  квадрат — выключить (островок сверху пропадёт)  ·  колесо над подборками — листать";
         g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
     }
     private void musicClick(double mx, double my, int button) {
@@ -611,11 +613,10 @@ public final class PulseGui {
         int top = contentTop(), x = px + 8, rw = pw - 16;
         if (in(mx, my, x, top, rw, 16)) { musicQuery = musicQuery == null ? "" : musicQuery; return; }
         musicQuery = null;
-        int cx = x, cy = top + 20;
+        int cy = top + 20, cx = x - chipScroll;
         for (String[] c : MCHIPS) {
             int cw = Mc.textWidth(c[1]) + 12;
-            if (cx + cw > x + rw) { cx = x; cy += 15; }
-            if (in(mx, my, cx, cy, cw, 13)) { Bridge.command("chart:" + c[0]); scroll2 = 0; return; }
+            if (in(mx, my, cx, cy, cw, 13) && mx >= x && mx < x + rw) { Bridge.command("chart:" + c[0]); scroll2 = 0; return; }
             cx += cw + 4;
         }
         int py0 = playerY(), bx = x + rw - 178;
@@ -880,6 +881,7 @@ public final class PulseGui {
 
     public void scrolled(double mx, double my, double amount) {
         if (settingsFor != null && page == Page.MODULES && mx >= spX() && mx <= spX() + 160) { spScroll -= (int) (amount * 18); return; }
+        if (page == Page.MUSIC && my >= contentTop() + 18 && my < contentTop() + 35) { chipScroll = (int) Math.max(0, Math.min(chipMax, chipScroll - amount * 30)); return; }
         if (page == Page.MODULES) scroll -= amount * 18; else scroll2 -= amount * 18;
     }
 
