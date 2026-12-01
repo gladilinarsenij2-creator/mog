@@ -90,6 +90,7 @@ public class MogClient implements ClientModInitializer {
             MogBinds.tick(mc);
             MogCosmetics.tick(mc);
             MogSkinApply.tick(mc);
+            MogSelfTest.tick(mc);
             dev.mog.client.core.SkinShare.tick(MogMarkers.mogUsers, MogSettings.friends);
             MogMarkers.scanBossBars();
             MogMarkers.scanStructures();

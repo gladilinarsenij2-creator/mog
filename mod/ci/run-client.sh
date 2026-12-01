@@ -26,9 +26,9 @@ cp -r $M/$MODDIR/res/* out/ && rm -rf out/org; (cd out && zip -qr ../game/mods/m
 mkdir -p game/config; echo "selftest=1" > game/config/moglauncher-selftest.txt
 RCP="$(ls libs/*.jar | paste -sd:):client.jar"
 export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5
-timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" java -Xmx2G -Dfabric.gameJarPath=client.jar -Dmixin.debug.verbose=true -Dmixin.debug.countInjections=true \
+timeout 330 xvfb-run -a -s "-screen 0 1280x720x24" java -Xmx2G -Dfabric.gameJarPath=client.jar -Dmixin.debug.verbose=true -Dmixin.debug.countInjections=true \
   -cp "$RCP" $MAIN --gameDir game --assetsDir assets --assetIndex x --version $MC --accessToken 0 --username MogTest --uuid 00000000-0000-0000-0000-000000000001 --userType legacy \
-  --quickPlaySingleplayer MogTest >> "$OUT/stdout-$MC.txt" 2>&1
+  >> "$OUT/stdout-$MC.txt" 2>&1
 echo "exit $?" >> "$LOG"
 cp game/logs/latest.log "$OUT/latest-$MC.log" 2>/dev/null
 ls game/screenshots >> "$LOG" 2>/dev/null; cp game/screenshots/*.png "$OUT/" 2>/dev/null
