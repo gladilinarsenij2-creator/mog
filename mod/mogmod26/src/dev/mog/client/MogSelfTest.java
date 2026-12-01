@@ -47,7 +47,9 @@ public final class MogSelfTest {
                 c.sendCommand("item replace entity @s inventory.5 with minecraft:player_head");
                 c.sendCommand("gamemode survival");
                 c.sendCommand("tp @s ~ ~ ~ 0 0");
-                c.sendCommand("summon zombie ~ ~ ~3 {NoAI:1b,Rotation:[180f,0f]}");
+                c.sendCommand("summon zombie ~ ~ ~3 {NoAI:1b,Rotation:[180f,0f],equipment:{mainhand:{id:\"minecraft:golden_apple\",count:1}}}");
+                c.sendCommand("effect give @s strength 600 1"); c.sendCommand("effect give @s speed 600 1"); c.sendCommand("effect give @s absorption 120 0");
+                dev.mog.client.core.Modules.get("target_ring").s("players").bool = false;
                 mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
                 MogSettings.inventory = true; MogSettings.teammates = true;
             } else if (stage == 3 && t == 30) {

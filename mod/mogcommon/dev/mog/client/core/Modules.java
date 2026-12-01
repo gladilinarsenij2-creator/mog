@@ -54,7 +54,7 @@ public final class Modules {
             .add(Setting.num("alpha", "Прозрачность", 255, 20, 255, 5).onChange(s -> { Cross.alpha = (int) s.num; Cross.save(); }));
         m("full_bright", "Яркость", V, true, "Светло в темноте").bind(() -> MogSettings.fullbright, v -> MogSettings.fullbright = v);
         m("target_ring", "Наводка на цели", V, true, "Круг вокруг соперника по центру тела, размером с хитбокс, как в Pulse. При ударе вспыхивает")
-            .add(Setting.mode("color", "Цвет", 0, "Голубой", "Радуга", "Белый", "Фиолетовый"))
+            .add(Setting.mode("color", "Цвет", 0, "Белый", "Радуга", "Голубой", "Фиолетовый"))
             .add(Setting.num("width", "Жирность", 2, 1, 4, 1))
             .add(Setting.bool("marker", "Метка над головой", true))
             .add(Setting.bool("players", "Только игроки", true))

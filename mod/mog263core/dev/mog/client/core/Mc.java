@@ -168,6 +168,7 @@ public final class Mc {
     public static Object player() { return mc().player; }
     /** Сколько прочности осталось (0..1), −1 — у предмета нет прочности. */
     public static float durability(Object st) { net.minecraft.world.item.ItemStack s = (net.minecraft.world.item.ItemStack) st; if (s == null || s.isEmpty() || !s.isDamageableItem()) return -1; return 1f - (float) s.getDamageValue() / s.getMaxDamage(); }
+    public static Object heldItem(Object e) { if (e instanceof net.minecraft.world.entity.LivingEntity l && !l.getMainHandItem().isEmpty()) return l.getMainHandItem(); return null; }
     public static String itemName(Object st) { return ((net.minecraft.world.item.ItemStack) st).getHoverName().getString(); }
     public static double[] lerpPos(Object e) { var v = ((Entity) e).getPosition(mc().getDeltaTracker().getGameTimeDeltaPartialTick(true)); return new double[] { v.x, v.y, v.z }; }
     public static double entityWidth(Object e) { return ((Entity) e).getBbWidth(); }

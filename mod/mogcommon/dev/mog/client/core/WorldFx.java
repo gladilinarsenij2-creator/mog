@@ -130,14 +130,14 @@ public final class WorldFx {
         double[] v = norm(cross(u, d));
         double R = Math.max(h, w) * 0.62 + 0.05; // охватывает всё тело
         int mode = m.s("color").mode;
-        int col = mode == 1 ? hue(t * 0.25) : mode == 2 ? 0xFFFFFF : mode == 3 ? accent(t * 3) : 0x6FB6FF;
+        int col = mode == 1 ? hue(t * 0.25) : mode == 2 ? 0x6FB6FF : mode == 3 ? accent(t * 3) : 0xFFFFFF;
         double hit = 1 - (now - lastHitAt) / 450.0;
         double pop = 1;
         if (hit > 0) { col = mix(col, 0xFF3B4E, hit); pop = 0.88 + 0.12 * (1 - hit); }
         R *= pop * 1.08;
-        double th = 0.06 + 0.03 * m.s("width").num;
+        double th = 0.09 + 0.03 * m.s("width").num;
         // как в Pulse: 4 «уголка» по вершинам повёрнутого квадрата, медленно крутятся, мягкое свечение
-        double rot = t * 0.9 + Math.PI / 4, arm = R * 0.40;
+        double rot = t * 0.6 + Math.PI / 4, arm = R * 0.52;
         for (int i = 0; i < 4; i++) {
             double ca = rot + i * Math.PI / 2;
             double[] C = { Math.cos(ca) * R, Math.sin(ca) * R };
@@ -146,7 +146,7 @@ public final class WorldFx {
                 double[] N = { Math.cos(na) * R, Math.sin(na) * R };
                 double dx = N[0] - C[0], dy = N[1] - C[1], ln = Math.hypot(dx, dy);
                 double[] E2 = { C[0] + dx / ln * arm, C[1] + dy / ln * arm };
-                seg(out, x, y, z, u, v, C, E2, th * 3.2, argb(60, col), argb(0, col));
+                seg(out, x, y, z, u, v, C, E2, th * 3.4, argb(70, col), argb(0, col));
                 seg(out, x, y, z, u, v, C, E2, th, argb(235, col), argb(235, col));
             }
         }

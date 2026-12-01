@@ -212,24 +212,45 @@ public final class Features {
         for (int i = 0; i < 40; i += 2) { int al = (int) (a * (1 - i / 40.0)); g.fill(i, 0, i + 2, h, (al << 24) | 0xE11D48); g.fill(w - i - 2, 0, w - i, h, (al << 24) | 0xE11D48); }
     }
 
+    // ---- плашки как в Pulse: тёмная скруглённая, сверху значок + заголовок, строки с цветной чертой слева ----
+    private static final float PK = 0.72f; // плашки мельче шрифта игры
+    private static final int PBG = 0xD0242329, PTXT = 0xFFF2F1F6, PDIM = 0xFFA9A6B6;
+    private static int plateH(int rows) { return 17 + rows * 12 + 3; }
+    /** Рисует плашку в своих (уменьшенных) единицах. x,y — уже поделены на PK. */
+    private static void plate(Gx g, int x, int y, int w, int rows, String icon, String title) {
+        g.round(x, y, w, plateH(rows), PBG);
+        g.icon(icon, x + 6, y + 5, ACC);
+        g.text(title, x + 18, y + 6, PTXT);
+    }
+    private static void row(Gx g, int x, int y, int w, int bar, Object item, String name, String right, int rightCol) {
+        g.fill(x + 6, y + 1, x + 7, y + 10, bar);
+        int tx = x + 10;
+        if (item != null) { g.push(0.5f); g.item(item, (tx) * 2, (y + 1) * 2); g.pop(); tx += 11; }
+        int rw = g.width(right);
+        while (g.width(name) > w - (tx - x) - rw - 10 && name.length() > 3) name = name.substring(0, name.length() - 2) + "…";
+        g.text(name, tx, y + 2, PDIM);
+        g.text(right, x + w - 6 - rw, y + 2, rightCol);
+    }
+
     private static void potions(Gx g) {
         List<Mc.Fx> fx = new java.util.ArrayList<>(Mc.effects());
-        fx.removeIf(f -> f.ticks() < 0 && dev.mog.client.MogSettings.fullbright); // ночное зрение от «Яркости» не показываем
+        fx.removeIf(f -> f.ticks() < 0 && dev.mog.client.MogSettings.fullbright);
         if (fx.isEmpty()) return;
-        int w = 120, hgt = 22 + fx.size() * 12;
-        int[] p = HudLayout.pos("potions", w, hgt); int x = p[0], y = p[1];
-        box(g, x, y, w, hgt, "Эффекты");
-        int yy = y + 21;
+        int w = 112, h = plateH(fx.size());
+        int[] p = HudLayout.pos("potions", Math.round(w * PK), Math.round(h * PK));
+        g.push(PK);
+        int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
+        plate(g, x, y, w, fx.size(), "drop", "Potions");
+        int yy = y + 17;
         for (Mc.Fx f : fx) {
-            g.fill(x + 6, yy + 2, x + 10, yy + 6, f.color() | 0xFF000000);
             String name = f.name() + (f.amp() > 0 ? " " + roman(f.amp() + 1) : "");
-            if (g.width(name) > 74) name = name.substring(0, Math.min(name.length(), 12)) + "…";
-            g.text(name, x + 14, yy, f.bad() ? 0xFFFCA5A5 : TEXT);
-            String t = f.ticks() < 0 ? "∞" : time(f.ticks() / 20);
-            g.text(t, x + w - 6 - g.width(t), yy, f.ticks() >= 0 && f.ticks() < 200 ? RED : DIM);
+            String t = f.ticks() < 0 ? "∞" : timeMs(f.ticks() / 20);
+            row(g, x, yy, w, f.color() | 0xFF000000, null, name, t, f.ticks() >= 0 && f.ticks() < 200 ? RED : PTXT);
             yy += 12;
         }
+        g.pop();
     }
+    private static String timeMs(int s) { return s >= 60 ? s / 60 + "m" + (s % 60 < 10 ? "0" : "") + s % 60 + "s" : s + "s"; }
 
     private static String roman(int n) { return n <= 10 ? new String[] { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }[n] : "" + n; }
     private static String time(int s) { return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
@@ -238,19 +259,29 @@ public final class Features {
         Object t = Mc.lookedAt();
         if (t == null || !Mc.alive(t)) { t = lastTarget; if (t == null || !Mc.alive(t) || System.currentTimeMillis() - lastHitAt > 5000) return; }
         float hp = Mc.entityHp(t), max = Math.max(1, Mc.entityMaxHp(t));
-        // компактно, как в Pulse: голова, ник, ХП и тонкая полоска
-        int w = 92, h = 20;
-        int[] p = HudLayout.pos("target_hud", w, h); int x = p[0], y = p[1];
-        g.round(x, y, w, h, BG);
-        if (Mc.isPlayer(t)) g.face(t, x + 4, y + 4, 12); else g.round(x + 4, y + 4, 12, 12, 0xFF2A2140);
-        int col = hp / max > .5f ? GREEN : hp / max > .25f ? YELLOW : RED;
-        String hs = hp == Math.floor(hp) ? String.valueOf((int) hp) : String.format("%.1f", hp);
+        // как в Pulse: голова, ник, «20hp» фиолетовым, фиолетовая полоска; справа кружок с предметом в руке
+        int w = 104, h = 30;
+        Object hand = Mc.heldItem(t);
+        int full = w + (hand != null ? 30 : 0);
+        int[] p = HudLayout.pos("target_hud", Math.round(full * PK), Math.round(h * PK));
+        g.push(PK);
+        int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
+        g.round(x, y, w, h, PBG);
+        if (Mc.isPlayer(t)) g.face(t, x + 6, y + 5, 11); else g.round(x + 6, y + 5, 11, 11, 0xFF3A3448);
+        String hs = (hp == Math.floor(hp) ? String.valueOf((int) hp) : String.format("%.1f", hp)) + "hp";
         int hw = g.width(hs);
-        String n = Mc.entityName(t); while (g.width(n) > w - 30 - hw - 4 && n.length() > 3) n = n.substring(0, n.length() - 1);
-        g.text(n, x + 20, y + 3, TEXT);
-        g.text(hs, x + w - 5 - hw, y + 3, col);
-        g.round(x + 20, y + 14, w - 25, 2, 0x30FFFFFF);
-        g.round(x + 20, y + 14, Math.max(2, Math.round((w - 25) * Math.min(1, hp / max))), 2, col);
+        String n = Mc.entityName(t); while (g.width(n) > w - 26 - hw - 6 && n.length() > 3) n = n.substring(0, n.length() - 1);
+        g.text(n, x + 21, y + 7, PTXT);
+        g.text(hs, x + w - 6 - hw, y + 7, 0xFF8B6BFF);
+        g.round(x + 6, y + 21, w - 12, 3, 0x30FFFFFF);
+        g.round(x + 6, y + 21, Math.max(3, Math.round((w - 12) * Math.min(1, hp / max))), 3, ACC);
+        if (hand != null) {
+            int cx = x + w + 4;
+            Brand.pill(g, cx, y + 2, 26, 26, 0xFF5B3FD0);
+            Brand.pill(g, cx + 2, y + 4, 22, 22, 0xFF1E1B2A);
+            g.item(hand, cx + 5, y + 7);
+        }
+        g.pop();
     }
 
     private static void useProgress(Gx g, int cx, int y) {
@@ -283,18 +314,28 @@ public final class Features {
         g.round(x, y, w, 14, BG); g.text(s, x + 5, y + 3, 0xFFFDBA74);
     }
 
+    private static final java.util.Map<String, long[]> cdStart = new java.util.HashMap<>(); // имя -> [время начала, начальный %*1000]
     private static void cooldowns(Gx g) {
-        int cnt = 0; for (Object st : Mc.hotbar()) if (Mc.cooldown(st) > 0) cnt++;
-        if (cnt == 0) return;
-        int[] p = HudLayout.pos("cooldowns_hud", cnt * 20, 20);
-        int xx = p[0] + cnt * 20, y = p[1];
+        List<Object[]> rows = new java.util.ArrayList<>(); java.util.Set<String> seen = new java.util.HashSet<>();
         for (Object st : Mc.hotbar()) {
-            float c = Mc.cooldown(st);
-            if (c <= 0) continue;
-            g.round(xx - 18, y, 18, 20, BG); g.item(st, xx - 17, y + 1);
-            g.fill(xx - 17, y + 17, xx - 17 + Math.round(16 * (1 - c)), y + 19, ACC);
-            xx -= 20;
+            float c = Mc.cooldown(st); if (c <= 0) continue;
+            String n = Mc.itemName(st); if (!seen.add(n)) continue;
+            long now = System.currentTimeMillis();
+            long[] s0 = cdStart.computeIfAbsent(n, k -> new long[] { now, (long) (c * 1000) });
+            double el = (now - s0[0]) / 1000.0, done = s0[1] / 1000.0 - c;
+            int left = done > 0.02 ? (int) Math.ceil(el * c / done) : -1;
+            rows.add(new Object[] { st, n, left });
         }
+        cdStart.keySet().retainAll(seen);
+        if (rows.isEmpty()) return;
+        int w = 112, h = plateH(rows.size());
+        int[] p = HudLayout.pos("cooldowns_hud", Math.round(w * PK), Math.round(h * PK));
+        g.push(PK);
+        int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
+        plate(g, x, y, w, rows.size(), "timer", "Cooldowns");
+        int yy = y + 17;
+        for (Object[] r : rows) { int left = (Integer) r[2]; row(g, x, yy, w, 0xFF4ADE80, r[0], (String) r[1], left < 0 ? "…" : time(left), PTXT); yy += 12; }
+        g.pop();
     }
 
     private static void key(Gx g, int x, int y, int w, int h, String s, boolean down) {

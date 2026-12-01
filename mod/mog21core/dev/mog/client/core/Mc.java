@@ -162,6 +162,7 @@ public final class Mc {
 
     public static Object player() { return mc().field_1724; }
     public static float durability(Object st) { net.minecraft.class_1799 s = (net.minecraft.class_1799) st; if (s == null || s.method_7960() || !s.method_7963()) return -1; return 1f - (float) s.method_7919() / s.method_7936(); }
+    public static Object heldItem(Object e) { if (e instanceof net.minecraft.class_1309 l && !l.method_6047().method_7960()) return l.method_6047(); return null; }
     public static String itemName(Object st) { return ((net.minecraft.class_1799) st).method_7964().getString(); }
     public static double[] lerpPos(Object e) { var v = ((net.minecraft.class_1297) e).method_30950(mc().method_61966().method_60637(true)); return new double[] { v.field_1352, v.field_1351, v.field_1350 }; }
     public static double entityWidth(Object e) { return ((net.minecraft.class_1297) e).method_17681(); }
