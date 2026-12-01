@@ -26,18 +26,19 @@ public final class Brand {
         int w = g.w(), h = g.h(), a = (int) (alpha * 255);
         g.fill(0, 0, w, h, (a << 24) | (BG & 0xFFFFFF));
         int tw = 0; try { tw = g.width(NAME); } catch (Throwable ignored) {}
-        float k = 1.6f, total = 18 + 6 + tw * k, x0 = w / 2f - total / 2f, cy = h / 2f;
+        float k = 1.6f, total = 18 + 6 + tw * k, x0 = w / 2f - total / 2f, cy = h * 0.2f;
         flame(g, x0, cy - 9, 18, 0xFFFFFF, alpha);
         try { if (tw > 0) g.textBig(NAME, (int) (x0 + 24), (int) (cy - 6), (a << 24) | 0xFFFFFF, k); } catch (Throwable ignored) {}
-        // спиннер: 10 точек по кругу, яркость бежит
-        double t = (System.currentTimeMillis() % 1000) / 1000.0;
-        int sy = (int) (h * 0.76);
-        for (int i = 0; i < 10; i++) {
-            double ang = i / 10.0 * Math.PI * 2;
-            float br = (float) ((i / 10.0 - t + 1) % 1.0);
-            int ca = (int) (alpha * (60 + 195 * br));
-            float px = (float) (w / 2f + Math.cos(ang) * 6), py = (float) (sy + Math.sin(ang) * 6);
-            fillF(g, px - 0.9f, py - 0.9f, px + 0.9f, py + 0.9f, (ca << 24) | 0xFFFFFF);
+        // гладкий крутящийся кружок: дуга с затухающим хвостом
+        double rot = (System.currentTimeMillis() % 900) / 900.0 * Math.PI * 2;
+        float sx = w / 2f, sy = h * 0.82f, R = 7f, th = 1.1f;
+        int N = 120;
+        for (int i = 0; i < N; i++) {
+            double f = i / (double) N; // 0 — хвост, 1 — голова
+            double ang = rot + f * Math.PI * 1.6;
+            int ca = (int) (alpha * 255 * (0.15 + 0.85 * f));
+            float px = (float) (sx + Math.cos(ang) * R), py = (float) (sy + Math.sin(ang) * R);
+            fillF(g, px - th, py - th, px + th, py + th, (ca << 24) | 0xFFFFFF);
         }
     }
 
