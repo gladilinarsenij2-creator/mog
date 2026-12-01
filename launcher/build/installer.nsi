@@ -1,6 +1,6 @@
 Unicode true
 !define APP "MogLauncher"
-!define VER "2.10.1"
+!define VER "2.10.2"
 Name "${APP}"
 OutFile "../dist/MogLauncher-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\MogLauncher"
