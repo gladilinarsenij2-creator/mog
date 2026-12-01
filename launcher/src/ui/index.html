@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' data: blob: https://mc-heads.net https://cdn.modrinth.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'" />
+        content="default-src 'self'; img-src 'self' data: blob: https://mc-heads.net https://cdn.modrinth.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'" />
   <title>MogLauncher</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rubik:wght@400;500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="pulse.css" />
 </head>
@@ -239,30 +238,48 @@
 
       <!-- КОСМЕТИКА -->
       <section class="page" id="page-skin">
-        <h2>Свой скин <small>— рисуешь сам, в игре видят игроки с MogLauncher</small></h2>
-        <div class="se-wrap">
-          <div class="se-left"><canvas id="se3d"></canvas><p class="se-note">Политики, нацистская символика и 18+ запрещены — такие скины не сохранятся.</p></div>
-          <div class="se-mid"><canvas id="seCanvas"></canvas></div>
-          <div class="se-right">
-            <label class="se-lbl">Название</label><input id="seName" maxlength="24" placeholder="Мой скин" />
-            <div class="se-tools">
-              <button data-setool="pen" title="Карандаш">✏️</button><button data-setool="eraser" title="Ластик">🧽</button>
-              <button data-setool="fill" title="Заливка">🪣</button><button data-setool="pick" title="Пипетка">💧</button>
-              <button id="seUndo" title="Отменить">↶</button>
+        <h2>Свой скин <small>— рисуй прямо на персонаже, в игре его видят игроки с MogLauncher</small></h2>
+        <div class="se2">
+          <div class="se2-tools">
+            <button data-setool="pen" title="Кисть (B)"><i data-ico="pen"></i><span>Кисть</span></button>
+            <button data-setool="eraser" title="Ластик (E)"><i data-ico="eraser"></i><span>Ластик</span></button>
+            <button data-setool="fill" title="Заливка грани (G)"><i data-ico="bucket"></i><span>Заливка</span></button>
+            <button data-setool="pick" title="Пипетка (I)"><i data-ico="drop"></i><span>Пипетка</span></button>
+            <button data-setool="dark" title="Тень (D)"><i data-ico="moon"></i><span>Тень</span></button>
+            <button data-setool="light" title="Свет (L)"><i data-ico="sun"></i><span>Свет</span></button>
+            <button data-setool="noise" title="Текстура ткани (N)"><i data-ico="spark"></i><span>Шум</span></button>
+            <hr/>
+            <div class="se2-lbl">Размер</div>
+            <div class="se2-row"><button data-sesize="1" class="on">1</button><button data-sesize="2">2</button><button data-sesize="3">3</button></div>
+            <button id="seMirror" title="Рисовать сразу с двух сторон"><span>⇋ Зеркально</span></button>
+            <hr/>
+            <button id="seUndo" title="Отменить (Ctrl+Z)"><span>↶ Назад</span></button>
+            <button id="seRedo" title="Вернуть (Ctrl+Y)"><span>↷ Вперёд</span></button>
+          </div>
+          <div class="se2-stage">
+            <canvas id="se3d"></canvas>
+            <div class="se2-top">
+              <div class="seg"><button data-selayer="base" class="on">Тело</button><button data-selayer="over">Одежда (2 слой)</button></div>
+              <label class="se-check"><input type="checkbox" id="seShowOver" checked /> Показывать 2 слой</label>
             </div>
-            <input type="color" id="seColor" value="#8b5cf6" />
-            <div class="se-pal">
-              <button data-secol="#000000" style="background:#000000"></button><button data-secol="#ffffff" style="background:#ffffff"></button><button data-secol="#8b5cf6" style="background:#8b5cf6"></button><button data-secol="#6d28d9" style="background:#6d28d9"></button><button data-secol="#ef4444" style="background:#ef4444"></button><button data-secol="#f97316" style="background:#f97316"></button><button data-secol="#facc15" style="background:#facc15"></button><button data-secol="#22c55e" style="background:#22c55e"></button><button data-secol="#06b6d4" style="background:#06b6d4"></button><button data-secol="#3b82f6" style="background:#3b82f6"></button><button data-secol="#ec4899" style="background:#ec4899"></button><button data-secol="#78350f" style="background:#78350f"></button><button data-secol="#c8956d" style="background:#c8956d"></button><button data-secol="#e0ac69" style="background:#e0ac69"></button><button data-secol="#8d5524" style="background:#8d5524"></button><button data-secol="#9ca3af" style="background:#9ca3af"></button>
-            </div>
-            <label class="se-check"><input type="checkbox" id="seOverlay" checked /> Показывать второй слой (одежда, шапка)</label>
-            <div class="se-btns">
-              <button class="btn" id="seSave">✅ Надеть скин</button>
+            <div class="se2-parts"><button data-separt="head">Голова</button><button data-separt="body">Тело</button><button data-separt="arms">Руки</button><button data-separt="legs">Ноги</button><button id="seView">⟲ Вид</button></div>
+            <div class="se2-hint">ЛКМ — рисовать · ПКМ — крутить · колесо — приблизить</div>
+          </div>
+          <div class="se2-side">
+            <div class="se2-colors"><input type="color" id="seColor" value="#8b5cf6" /><div class="se2-recent" id="seRecent"></div></div>
+            <div class="se-pal"><button data-secol="#000000" style="background:#000000"></button><button data-secol="#ffffff" style="background:#ffffff"></button><button data-secol="#1f2937" style="background:#1f2937"></button><button data-secol="#6b7280" style="background:#6b7280"></button><button data-secol="#8b5cf6" style="background:#8b5cf6"></button><button data-secol="#6d28d9" style="background:#6d28d9"></button><button data-secol="#ec4899" style="background:#ec4899"></button><button data-secol="#ef4444" style="background:#ef4444"></button><button data-secol="#f97316" style="background:#f97316"></button><button data-secol="#facc15" style="background:#facc15"></button><button data-secol="#22c55e" style="background:#22c55e"></button><button data-secol="#15803d" style="background:#15803d"></button><button data-secol="#06b6d4" style="background:#06b6d4"></button><button data-secol="#3b82f6" style="background:#3b82f6"></button><button data-secol="#1e3a8a" style="background:#1e3a8a"></button><button data-secol="#78350f" style="background:#78350f"></button><button data-secol="#c8956d" style="background:#c8956d"></button><button data-secol="#e0ac69" style="background:#e0ac69"></button><button data-secol="#8d5524" style="background:#8d5524"></button><button data-secol="#f1c27d" style="background:#f1c27d"></button></div>
+            <div class="se2-lbl">Развёртка (тоже можно рисовать)</div>
+            <canvas id="seCanvas"></canvas>
+            <div class="se2-lbl">Начать с шаблона</div>
+            <div class="se2-row wrap"><button data-setpl="mog">Мог</button><button data-setpl="hoodie">Худи</button><button data-setpl="red">Красный</button><button data-setpl="blank">Чистый</button></div>
+            <input id="seName" maxlength="24" placeholder="Название скина" />
+            <button class="btn" id="seSave">Надеть скин</button>
+            <div class="se2-row wrap">
               <button class="btn ghost" id="seOff">Снять</button>
-              <label class="btn ghost se-file">📂 Загрузить PNG<input type="file" id="seImport" accept="image/png" hidden /></label>
-              <button class="btn ghost" id="seExport">💾 Скачать PNG</button>
-              <button class="btn ghost" id="seReset">Начать заново</button>
-              <button class="btn ghost" id="seClear">Очистить</button>
+              <label class="btn ghost se-file">Загрузить PNG<input type="file" id="seImport" accept="image/png" hidden /></label>
+              <button class="btn ghost" id="seExport">Скачать PNG</button>
             </div>
+            <p class="se-note">Политики, нацистская символика и 18+ запрещены — такие скины не сохранятся.</p>
           </div>
         </div>
       </section>

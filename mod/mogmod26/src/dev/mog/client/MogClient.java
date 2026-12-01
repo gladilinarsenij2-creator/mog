@@ -83,6 +83,7 @@ public class MogClient implements ClientModInitializer {
             while (emoteKey.consumeClick()) if (mc.gui.screen() == null && dev.mog.client.core.Modules.on("emotes")) mc.gui.setScreen(new MogEmoteScreen());
             MogBinds.tick(mc);
             MogCosmetics.tick(mc);
+            MogSkinApply.tick(mc);
             dev.mog.client.core.SkinShare.tick(MogMarkers.mogUsers, MogSettings.friends);
             MogMarkers.scanBossBars();
             MogMarkers.scanStructures();
@@ -111,7 +112,7 @@ public class MogClient implements ClientModInitializer {
         LevelRenderEvents.AFTER_SOLID_FEATURES.register(MogWorld::fx);
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> r)
-                { helper.register(new MogSkinLayer((net.minecraft.client.renderer.entity.RenderLayerParent) r)); helper.register(new MogCosmeticLayer((net.minecraft.client.renderer.entity.RenderLayerParent) r)); }
+                { helper.register(new MogCosmeticLayer((net.minecraft.client.renderer.entity.RenderLayerParent) r)); }
         });
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClientSide()) { MogWorld.target = entity; dev.mog.client.core.Features.onAttack(entity); }

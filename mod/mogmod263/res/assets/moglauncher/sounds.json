@@ -1,0 +1,58 @@
+{
+  "emote.mog": {
+    "sounds": [
+      {
+        "name": "moglauncher:emote_mog",
+        "stream": true
+      }
+    ]
+  },
+  "emote.flex": {
+    "sounds": [
+      {
+        "name": "moglauncher:emote_beat",
+        "stream": true
+      }
+    ]
+  },
+  "emote.heart": {
+    "sounds": [
+      {
+        "name": "moglauncher:emote_beat",
+        "stream": true
+      }
+    ]
+  },
+  "emote.guns": {
+    "sounds": [
+      {
+        "name": "moglauncher:emote_beat",
+        "stream": true
+      }
+    ]
+  },
+  "emote.wave": {
+    "sounds": [
+      {
+        "name": "moglauncher:emote_beat",
+        "stream": true
+      }
+    ]
+  },
+  "emote.dab": {
+    "sounds": [
+      {
+        "name": "moglauncher:emote_beat",
+        "stream": true
+      }
+    ]
+  },
+  "emote.clap": {
+    "sounds": [
+      {
+        "name": "moglauncher:emote_beat",
+        "stream": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.mog.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "TabMixin",
+    "SkinMixin",
+    "VisualsMixin",
+    "FireMixin",
+    "NameGlowMixin",
+    "SelfNameMixin",
+    "ItemFlatMixin",
+    "EmoteMixin",
+    "EffectsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

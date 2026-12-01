@@ -102,14 +102,8 @@ main { padding: 0 !important; }
 .cat-empty{padding:20px;text-align:center;color:#9a91ad}
 .cat-row .btn:disabled,[data-launch]:disabled{opacity:.75;cursor:progress}
 .bundle-hint{color:#9a91ad;font-size:13px;margin:0 0 12px}.bundle-btns{display:flex;gap:10px}.bundle-btns .btn{border-radius:999px;padding:10px 18px}
-#logoCrown,#brandCrown,#promoCrown,#pillCrown,#aboutCrown{image-rendering:pixelated;object-fit:contain}
+#logoCrown,#brandCrown,#promoCrown,#pillCrown,#aboutCrown{image-rendering:auto;object-fit:contain}
 
-.se-wrap{display:grid;grid-template-columns:280px auto 1fr;gap:18px;align-items:start}
-.se-left,.se-right{background:var(--panel,#17141f);border-radius:16px;padding:14px}
-.se-left canvas{width:260px;height:360px}
-.se-note{color:#9a91ad;font-size:12px;margin:8px 0 0}
-.se-mid canvas{width:576px;height:576px;border-radius:12px;image-rendering:pixelated;cursor:crosshair;background:#1d1a26}
-.se-right{display:flex;flex-direction:column;gap:10px}
 .se-right input#seName{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 12px;color:#fff}
 .se-lbl{font-size:12px;color:#9a91ad}
 .se-tools{display:flex;gap:6px}.se-tools button{width:40px;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.06);cursor:pointer;font-size:16px;color:#fff}
@@ -118,4 +112,30 @@ main { padding: 0 !important; }
 .se-pal{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.se-pal button{aspect-ratio:1;border-radius:8px;border:1px solid rgba(255,255,255,.15);cursor:pointer}
 .se-check{font-size:13px;color:#cfc8e0;display:flex;gap:6px;align-items:center}
 .se-btns{display:flex;flex-wrap:wrap;gap:8px}.se-btns .btn{border-radius:999px}.se-file{cursor:pointer}
-@media (max-width:1280px){.se-mid canvas{width:448px;height:448px}}
+
+/* редактор скина v2 */
+.se2{display:grid;grid-template-columns:96px minmax(360px,1fr) 300px;gap:14px;height:calc(100vh - 150px);min-height:540px}
+.se2-side{overflow-y:auto}
+.se2-tools,.se2-side{background:var(--panel,#17141f);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.se2-tools button,.se2-row button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:rgba(255,255,255,.04);color:#cfc7e0;border-radius:10px;padding:7px 4px;cursor:pointer;font:inherit;font-size:11px}
+.se2-tools button i{width:18px;height:18px}
+.se2-tools button.on,.se2-row button.on,#seMirror.on{background:#8b5cf6;color:#fff}
+.se2-tools hr{border:0;border-top:1px solid rgba(255,255,255,.07);margin:4px 0}
+.se2-lbl{color:#9a91ad;font-size:11px;margin-top:4px}
+.se2-row{display:flex;gap:4px}.se2-row button{flex:1;flex-direction:row;justify-content:center;font-size:12px;padding:6px}
+.se2-row.wrap{flex-wrap:wrap}.se2-row.wrap>*{flex:1 1 30%}
+.se2-stage{position:relative;min-height:0!important;background:radial-gradient(circle at 50% 40%,#2a1f45,#141120 70%);border-radius:16px;overflow:hidden;min-height:540px}
+.se2-stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:crosshair}
+.se2-top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.se2-parts{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:rgba(0,0,0,.35);padding:4px;border-radius:999px}
+.se2-parts button{border:0;background:#8b5cf6;color:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer}
+.se2-parts button.off{background:rgba(255,255,255,.08);color:#9a91ad}
+.se2-parts #seView{background:rgba(255,255,255,.1)}
+.se2-hint{position:absolute;bottom:10px;width:100%;text-align:center;color:#8f86a6;font-size:11px;pointer-events:none}
+.se2-colors{display:flex;gap:8px;align-items:center}.se2-colors input{width:46px!important;height:46px!important;flex:none;border:0;border-radius:12px;background:none;padding:0;cursor:pointer}
+.se2-recent{display:flex;flex-wrap:wrap;gap:4px;flex:1}.se2-recent button{width:18px;height:18px;border-radius:5px;border:1px solid rgba(255,255,255,.15);cursor:pointer}
+.se-pal{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.se-pal button{aspect-ratio:1;border-radius:6px;border:1px solid rgba(255,255,255,.12);cursor:pointer}
+#seCanvas{width:100%;aspect-ratio:1;border-radius:10px;image-rendering:pixelated;cursor:crosshair}
+.se2-side input#seName{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 12px;color:#fff;font:inherit}
+.se2-side .btn{width:100%}
+.se2-side .se-file{display:flex;align-items:center;justify-content:center;font-size:13px}.se2-side .btn.ghost{padding:8px 6px;font-size:13px}

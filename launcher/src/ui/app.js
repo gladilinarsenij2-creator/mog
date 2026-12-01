@@ -23,7 +23,7 @@ const ICONS = { grass: Pixel.blockIcon('grass'), chest: Pixel.blockIcon('chest')
 const versionIcon = (v) => (v.loader === 'fabric' ? ICONS.crystal : ICONS.grass);
 function initArt() {
   $$('[data-ico]').forEach((el) => { if (ICO[el.dataset.ico]) el.innerHTML = ICO[el.dataset.ico]; });
-  Pixel.background($('#bg'));
+  // фон из кубов скрыт в новом дизайне — не рисуем его (раньше он грузил процессор 60 раз в секунду)
   const crown = 'logo.png';
   ['#logoCrown', '#promoCrown', '#pillCrown', '#aboutCrown'].forEach((s) => ($(s).src = crown));
   $('#slotBlock').src = ICONS.crystal;
@@ -38,7 +38,17 @@ function go(page) {
   if (page === 'crosshair') loadCrosshair();
   if (page === 'cosmetics') loadCosmetics();
   if (page === 'skin' && window.initSkinEditor) initSkinEditor();
+  pause3d();
 }
+// 3D-персонажи рисуются только когда их видно — иначе лаунчер зря грузит видеокарту
+let gameRunning = false;
+function pause3d() {
+  const hidden = document.hidden || gameRunning, cur = (document.querySelector('.page.active') || {}).id;
+  try { if (skinViewer) skinViewer.renderPaused = hidden || cur !== 'page-home'; } catch {}
+  try { if (cosViewer) cosViewer.renderPaused = hidden || cur !== 'page-cosmetics'; } catch {}
+  try { if (window.pauseSkinEditor) pauseSkinEditor(hidden || cur !== 'page-skin'); } catch {}
+}
+document.addEventListener('visibilitychange', pause3d);
 function closeDrops(except) { $$('.drop.open').forEach((d) => d !== except && d.classList.remove('open')); }
 function dropToggle(btn, fill) {
   btn.onclick = (e) => {
@@ -372,7 +382,7 @@ function setBusy(b, text) {
 }
 async function launch(server) {
   // пока игра запущена, 3D-персонаж в лаунчере не рисуется — вся видеокарта для игры
-  try { if (skinViewer) skinViewer.renderPaused = true; if (cosViewer) cosViewer.renderPaused = true; } catch {}
+  gameRunning = true; pause3d();
   if (busy) return;
   closeDrops();
   await saveNick();
@@ -400,7 +410,7 @@ api.onStatus(({ text, progress }) => {
   if (cat.busy) { $$('[data-cat]').forEach((x) => { if (x.dataset.cat === cat.cur) x.textContent = short; }); }
   if (busy) setReady('busy', text === 'Игра запущена!' ? 'Игра запущена!' : text.length > 34 ? text.slice(0, 33) + '…' : text);
 });
-api.onClosed(() => { try { if (skinViewer) skinViewer.renderPaused = false; if (cosViewer) cosViewer.renderPaused = false; } catch {} setBusy(false); $('#statusText').textContent = 'Загружено: 100%'; $('#bar').style.width = '100%'; });
+api.onClosed(() => { gameRunning = false; pause3d(); setBusy(false); $('#statusText').textContent = 'Загружено: 100%'; $('#bar').style.width = '100%'; });
 api.onCrashed((info) => {
   setTimeout(() => {
     setReady('err', 'Игра вылетела');
@@ -423,7 +433,7 @@ async function loadMods(more = false) {
   const sel = state.versions.find((v) => v.id === state.selected);
   $('#modsFor').textContent = sel ? '— для ' + sel.title : '';
   const list = $('#modList');
-  if (sel && sel.loader !== 'fabric') { list.innerHTML = '<p class="hint">Моды работают только на Fabric-версиях. Выбери 26.2, 1.21.11 или Fabric 1.16.5.</p>'; $('#modMore').hidden = true; return; }
+  if (sel && sel.loader !== 'fabric') { list.innerHTML = '<p class="hint">Моды работают только на Fabric-версиях. Выбери 26.3, 26.2, 1.21.11 или Fabric 1.16.5.</p>'; $('#modMore').hidden = true; return; }
   if (modTab === 'installed') {
     $('#modMore').hidden = true;
     const items = await api.modsList();

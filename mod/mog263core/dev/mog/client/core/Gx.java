@@ -1,0 +1,45 @@
+package dev.mog.client.core;
+
+import dev.mog.client.Ui;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.item.ItemStack;
+
+/** Рисование для общего кода (версия 26.2). */
+public final class Gx {
+    public final GuiGraphicsExtractor g; private final Font f;
+    public Gx(GuiGraphicsExtractor g) { this.g = g; this.f = Minecraft.getInstance().font; }
+    public float k = 1f;
+    public int w() { return (int) (g.guiWidth() / k); }
+    public int h() { return (int) (g.guiHeight() / k); }
+    public void fill(int x1, int y1, int x2, int y2, int c) { g.fill(x1, y1, x2, y2, c); }
+    public void grad(int x1, int y1, int x2, int y2, int top, int bottom) { g.fillGradient(x1, y1, x2, y2, top, bottom); }
+    public void round(int x, int y, int w, int h, int c) { Ui.round(g, x, y, w, h, c); }
+    /** Гладкий шрифт Inter (как в Pulse). */
+    public static final net.minecraft.network.chat.Style UI = net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "ui")));
+    public static net.minecraft.network.chat.Component c(String s) { return net.minecraft.network.chat.Component.literal(s).withStyle(UI); }
+    public void text(String s, int x, int y, int c) { g.text(f, c(s), x, y, c, false); }
+    public void textS(String s, int x, int y, int c) { g.text(f, c(s), x, y, c, true); }
+    public void center(String s, int cx, int y, int c) { g.text(f, c(s), cx - width(s) / 2, y, c, false); }
+    public int width(String s) { return f.width(c(s)); }
+    public void textBig(String s, int x, int y, int c, float k) { var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(k, k); text(s, 0, 0, c); m.popMatrix(); }
+    public void push(float k) { var m = g.pose(); m.pushMatrix(); m.scale(k, k); }
+    public void pop() { g.pose().popMatrix(); }
+    public void icon(String id, int x, int y, int c) { g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, 9, 9, 64, 64, 64, 64, c); }
+    public void scissor(int x1, int y1, int x2, int y2) { g.enableScissor(x1, y1, x2, y2); }
+    public void unscissor() { g.disableScissor(); }
+    public void item(Object st, int x, int y) { g.item((ItemStack) st, x, y); }
+    public void face(Object player, int x, int y, int size) { if (player instanceof AbstractClientPlayer p) PlayerFaceExtractor.extractRenderState(g, p.getSkin(), x, y, size); }
+    /** Картинка из assets/moglauncher/… (path без префикса), кусок u,v,rw,rh текстуры tw×th растянуть в w×h. */
+    public void image(String path, int x, int y, int w, int h, float u, float v, int rw, int rh, int tw, int th) {
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", path), x, y, u, v, w, h, rw, rh, tw, th);
+    }
+    public void crosshairPreview(int cx, int cy) {
+        var m = g.pose(); m.pushMatrix(); m.translate(cx, cy); m.scale(0.5f, 0.5f);
+        for (int[] r : Cross.rects(0, 0, 1080)) g.fill(r[0], r[1], r[2], r[3], r[4]);
+        m.popMatrix();
+    }
+}
