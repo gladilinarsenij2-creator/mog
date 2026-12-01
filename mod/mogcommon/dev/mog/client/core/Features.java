@@ -96,7 +96,8 @@ public final class Features {
         long now = System.currentTimeMillis();
         // цель умерла сразу после удара — эффект убийства
         if (lastTarget != null) {
-            if (!Mc.alive(lastTarget) && now - lastHitAt < 1500) {
+            if (!Mc.alive(lastTarget) && now - lastHitAt < 3000) {
+                System.out.println("[MOG] убийство: " + Mc.entityName(lastTarget));
                 Module ke = Modules.get("kill_effect");
                 boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;
                 if (ke.on() && who) killEffect(lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget));

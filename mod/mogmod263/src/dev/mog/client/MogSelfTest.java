@@ -85,7 +85,7 @@ public final class MogSelfTest {
                 if (best != null) mc.gameMode.attack(mc.player, best);
             } else if (stage == 6 && t == 10) {
                 System.out.println("[MOGTEST] эффектов убийства в очереди: " + dev.mog.client.core.WorldFx.killCount());
-            } else if (stage == 6 && (t == 12 || t == 22 || t == 26 || t == 34)) {
+            } else if (stage == 6 && (t == 5 || t == 15 || t == 25 || t == 34)) {
                 net.minecraft.client.Screenshot.grab(mc, false);
             } else if (stage == 6 && t == 40) {
                 dev.mog.client.core.Bridge.connected = true;
