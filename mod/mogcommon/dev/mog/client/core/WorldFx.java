@@ -134,10 +134,10 @@ public final class WorldFx {
         double hit = 1 - (now - lastHitAt) / 450.0;
         double pop = 1;
         if (hit > 0) { col = mix(col, 0xFF3B4E, hit); pop = 0.88 + 0.12 * (1 - hit); }
-        R *= pop * 0.95;
-        double th = 0.045 + 0.02 * m.s("width").num;
+        R *= pop * 1.08;
+        double th = 0.06 + 0.03 * m.s("width").num;
         // как в Pulse: 4 «уголка» по вершинам повёрнутого квадрата, медленно крутятся, мягкое свечение
-        double rot = t * 0.9 + Math.PI / 4, arm = R * 0.62;
+        double rot = t * 0.9 + Math.PI / 4, arm = R * 0.40;
         for (int i = 0; i < 4; i++) {
             double ca = rot + i * Math.PI / 2;
             double[] C = { Math.cos(ca) * R, Math.sin(ca) * R };
