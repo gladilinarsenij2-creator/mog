@@ -96,7 +96,7 @@
   $('#muQuery').oninput = () => { clearTimeout(timer); timer = setTimeout(doSearch, 450); };
   $('#muQuery').onkeydown = (e) => { if (e.key === 'Enter') { clearTimeout(timer); doSearch(); } };
   document.querySelectorAll('#muSrc button').forEach((b) => (b.onclick = () => { src = b.dataset.src; document.querySelectorAll('#muSrc button').forEach((x) => x.classList.toggle('on', x === b)); doSearch(); }));
-  const TITLES = { ru: 'Топ России — радио и хиты', world: 'Топ мира — тренды недели и месяца', phonk: 'Фонк', drift: 'Дрифт-фонк и бразильский фонк', rurap: 'Русский рэп', rap: 'Рэп — тренды', gym: 'Для катки: фонк, хардстайл, гейминг', pop: 'Поп — тренды', edm: 'Электроника', hits: 'Хиты радио', lofi: 'Lo-fi для игры', rock: 'Рок и метал', fav: 'Избранное' };
+  const TITLES = { ru: 'Топ России — хиты и популярные артисты', world: 'Топ мира — тренды недели и месяца', phonk: 'Фонк', drift: 'Дрифт-фонк и бразильский фонк', rurap: 'Русский рэп', rap: 'Рэп — тренды', gym: 'Для катки: фонк, хардстайл, гейминг', pop: 'Поп — тренды', edm: 'Электроника', hits: 'Мировые хиты', radio: 'Интернет-радио', lofi: 'Lo-fi для игры', rock: 'Рок и метал', fav: 'Избранное' };
   document.querySelectorAll('#muChips button').forEach((b) => (b.onclick = () => {
     document.querySelectorAll('#muChips button').forEach((x) => x.classList.toggle('on', x === b));
     lastChart = b.dataset.chart;
