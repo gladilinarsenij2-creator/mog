@@ -45,18 +45,27 @@ const Pixel = (() => {
     face(left16, s, s / 2, 0, s * 1.15, cx - 16 * s, top + 8 * s, 0.25);
     face(right16, s, -s / 2, 0, s * 1.15, cx, top + 16 * s, 0.45);
   }
+  // гладкая иконка-кубик (без пикселей): три грани с градиентом и бликом
   function blockIcon(kind, size = 128) {
-    const [c, x] = mk(size, size);
-    const w = size * 0.86, cx = size / 2, top = size * 0.06;
-    const map = {
-      grass: [T.grassTop(1), T.grassSide(2), T.grassSide(3)],
-      crystal: [T.amethyst(4), T.amethyst(5), T.amethyst(6)],
-      chest: [T.chestTop(), T.chestFront(), T.chestFront()],
-      obsidian: [T.obsidian(7), T.obsidian(8), T.obsidian(9)]
-    }[kind];
-    drawCube(x, cx, top, w, ...map);
+    const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+    const pal = {
+      grass: ['#86efac', '#22c55e', '#a16207', '#78350f'],
+      crystal: ['#d8b4fe', '#a855f7', '#7c3aed', '#4c1d95'],
+      chest: ['#fcd34d', '#d97706', '#b45309', '#78350f'],
+      obsidian: ['#6d28d9', '#3b0764', '#2e1065', '#1e0a3c']
+    }[kind] || ['#d8b4fe', '#a855f7', '#7c3aed', '#4c1d95'];
+    const s = size, cx = s / 2, t = s * 0.1, h = s * 0.24, w = s * 0.4, b = s * 0.9, m = t + h;
+    const face = (pts, g1, g2, x1, y1, x2, y2) => { const g = x.createLinearGradient(x1, y1, x2, y2); g.addColorStop(0, g1); g.addColorStop(1, g2); x.fillStyle = g; x.beginPath(); pts.forEach(([a, bb], k) => (k ? x.lineTo(a, bb) : x.moveTo(a, bb))); x.closePath(); x.fill(); };
+    x.lineJoin = 'round';
+    face([[cx, t], [cx + w, t + h / 1], [cx, m + h], [cx - w, t + h]], pal[0], pal[1], cx, t, cx, m + h);           // верх
+    face([[cx - w, t + h], [cx, m + h], [cx, b], [cx - w, b - h]], pal[2], pal[3], cx - w, m, cx, b);            // лево
+    face([[cx + w, t + h], [cx, m + h], [cx, b], [cx + w, b - h]], pal[1], pal[2], cx + w, m, cx, b);            // право
+    if (kind === 'grass') face([[cx - w, t + h], [cx, m + h], [cx, m + h + s * 0.09], [cx - w, t + h + s * 0.09]], '#4ade80', '#16a34a', 0, m, 0, m + 10),
+      face([[cx + w, t + h], [cx, m + h], [cx, m + h + s * 0.09], [cx + w, t + h + s * 0.09]], '#22c55e', '#15803d', 0, m, 0, m + 10);
+    x.globalAlpha = 0.35; face([[cx, t + s * 0.04], [cx + w * 0.55, t + h * 0.55], [cx, t + h * 1.1], [cx - w * 0.55, t + h * 0.55]], '#ffffff', 'rgba(255,255,255,0)', cx, t, cx, m); x.globalAlpha = 1;
     return c.toDataURL();
   }
+
 
   // ---------- пиксельные спрайты по маске ----------
   function sprite(rows, palette, scale = 8) {

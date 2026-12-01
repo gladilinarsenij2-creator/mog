@@ -18,7 +18,8 @@ body { font-family: 'Rubik', 'Segoe UI', sans-serif; color: var(--text); backgro
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 input { font: inherit; color: var(--text); }
 #bg { position: fixed; inset: 0; z-index: 0; opacity: .75; }
-img { image-rendering: pixelated; }
+img { image-rendering: auto; }
+img[src*="mc-heads"], img[src*="minotar"], img.head, .qcard img { image-rendering: pixelated; }
 svg { width: 100%; height: 100%; display: block; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
 

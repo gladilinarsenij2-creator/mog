@@ -327,7 +327,7 @@ ipcMain.handle('catalog:remove', (_e, id) => { db.custom = (db.custom || []).fil
 ipcMain.handle('pack:list', () => Object.entries(packs.PACKS).map(([k, p]) => ({ kind: k, title: p.title, desc: p.desc, mods: p.mods.map((m) => m[0]) })));
 ipcMain.handle('pack:build', async (_e, { kind, base, extra }) => {
   const b = VERSIONS.find((x) => x.id === base) || VERSIONS.find((x) => x.id === (selVersion()?.base || db.selected)) || VERSIONS[0];
-  if (b.loader !== 'fabric') throw new Error('Сборки работают только на Fabric (26.2 или 1.21.11)');
+  if (b.loader !== 'fabric') throw new Error('Сборки работают только на Fabric (26.3, 26.2 или 1.21.11)');
   const r = await packs.build(kind, b, ROOT, (t, k) => { send('log', t); status('Помощник собирает: ' + t, k ?? 0); }, extra || []);
   db.packs = (db.packs || []).filter((x) => x.id !== r.version.id); db.packs.push(r.version);
   db.selected = r.version.id; save(db);
@@ -573,7 +573,7 @@ async function doLaunch(opts = {}, attempt = 0) {
       authorization,
       version,
       javaPath,
-      memory: { max: `${db.settings.ram}G`, min: `${Math.min(2, db.settings.ram)}G` },
+      memory: { max: `${db.settings.ram}G`, min: `${db.settings.ram}G` }, // min = max: куча не растёт рывками — меньше фризов
       // настройки Java против фризов: быстрый сборщик мусора с короткими паузами
       customArgs: [
         '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=40',
