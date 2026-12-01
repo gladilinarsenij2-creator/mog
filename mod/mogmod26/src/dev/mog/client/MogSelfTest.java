@@ -11,6 +11,7 @@ public final class MogSelfTest {
         if (stage == -1) stage = Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("moglauncher-selftest.txt")) ? 0 : 99;
         if (stage >= 99) return;
         t++;
+        if (stage >= 6 && stage < 99) dev.mog.client.core.Bridge.connected = true;
         try {
             if (stage == 0 && mc.level == null && mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen || stage == 0 && t > 200 && mc.level == null) {
                 stage = 1; t = 0;
@@ -50,7 +51,31 @@ public final class MogSelfTest {
                 stage = 5; t = 0;
                 net.minecraft.client.Screenshot.grab(mc, false);
                 System.out.println("[MOGTEST] инвентарь снят");
-            } else if (stage == 5 && t > 60) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+            } else if (stage == 5 && t > 30) {
+                stage = 6; t = 0;
+                mc.gui.setScreen(null);
+                MogMarkers.onServerMessage("Обычный АирДроп | Не активирован | x: 12 y: -60 z: 30");
+                MogMarkers.onServerMessage("Мистический сундук появился на x: -40 y: -60 z: 25");
+                var B = dev.mog.client.core.Bridge.class;
+                dev.mog.client.core.Bridge.connected = true; dev.mog.client.core.Bridge.musicHas = true; dev.mog.client.core.Bridge.musicPlaying = true;
+                dev.mog.client.core.Bridge.musicTitle = "Kordhell — Murder In My Mind (phonk remix)"; dev.mog.client.core.Bridge.musicDur = 150; dev.mog.client.core.Bridge.musicPos = 40;
+                java.util.List<String[]> r = new java.util.ArrayList<>();
+                for (int i = 0; i < 20; i++) r.add(new String[] { "Phonk Track " + (i + 1), "Artist " + i, i % 5 == 0 ? "radio" : "track" });
+                dev.mog.client.core.Bridge.results = r; dev.mog.client.core.Bridge.resultsTitle = "Фонк"; dev.mog.client.core.Bridge.musicIndex = 2;
+            } else if (stage == 6 && t == 40) {
+                dev.mog.client.core.Bridge.connected = true;
+                net.minecraft.client.Screenshot.grab(mc, false);
+                System.out.println("[MOGTEST] HUD с метками и музыкой снят");
+            } else if (stage == 6 && t > 50) {
+                stage = 7; t = 0;
+                mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MUSIC));
+            } else if (stage == 7) {
+                dev.mog.client.core.Bridge.connected = true;
+                if (t == 30) net.minecraft.client.Screenshot.grab(mc, false);
+                if (t == 35) mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.TEAM));
+                if (t == 60) net.minecraft.client.Screenshot.grab(mc, false);
+                if (t > 70) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+            }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }
 }

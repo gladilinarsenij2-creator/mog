@@ -23,7 +23,7 @@ public final class MogMarkers {
     private MogMarkers() {}
 
     public static final class Marker {
-        final String label; final double x, y, z; final int color; long expire; final boolean event;
+        final String label; final double x, y, z; final int color; long expire; final boolean event; boolean struct;
         Marker(String label, double x, double y, double z, int color, long expire, boolean event) {
             this.label = label; this.x = x; this.y = y; this.z = z; this.color = color; this.expire = expire; this.event = event;
         }
@@ -187,7 +187,7 @@ public final class MogMarkers {
                 boolean near = false;
                 for (Marker m : structs) if (typeOf(m) == t && Math.hypot(m.x - x, m.z - z) < ST_MERGE[t]) { near = true; break; }
                 if (near) continue;
-                Marker m = new Marker(ST_NAME[t], x, r[4], z, ST_COL[t], Long.MAX_VALUE, false);
+                Marker m = new Marker(ST_NAME[t], x, r[4], z, ST_COL[t], Long.MAX_VALUE, false); m.struct = true;
                 structs.add(m);
                 if (want[t]) list.add(m);
             }
@@ -298,22 +298,8 @@ public final class MogMarkers {
             if (sx < 12 || sx > w - 12 || sy < 20 || sy > h - 30) off = true;
             int px = (int) Math.max(12, Math.min(w - 12, sx)), py = (int) Math.max(20, Math.min(h - 30, sy));
             int dist = (int) Math.sqrt(dx * dx + dy * dy + dz * dz);
-            // ромб
-            for (int i = 0; i <= 5; i++) {
-                g.method_25294(px - i - 1, py - 6 + i, px + i + 1, py - 5 + i, 0xA0000000);
-                g.method_25294(px - i - 1, py + 6 - i, px + i + 1, py + 7 - i, 0xA0000000);
-            }
-            for (int i = 0; i <= 4; i++) {
-                g.method_25294(px - i, py - 5 + i, px + i, py - 4 + i, m.color);
-                g.method_25294(px - i, py + 5 - i, px + i, py + 6 - i, m.color);
-            }
-            if (!off || m.event) {
-                String label = m.label, sub = dist + " м";
-                int lw = font.method_27525(dev.mog.client.core.Gx.c(label)), sw = font.method_27525(dev.mog.client.core.Gx.c(sub));
-                Ui.round(g, px - lw / 2 - 4, py - 20, lw + 8, 12, 0xB0100A1E);
-                g.method_51439(font, dev.mog.client.core.Gx.c(label), px - lw / 2, py - 18, m.event ? 0xFFFDE68A : 0xFFE9DDFF, false);
-                g.method_51439(font, dev.mog.client.core.Gx.c(sub), px - sw / 2, py + 9, 0xFFFFFFFF, true);
-            }
+            if (m.struct && dist > 1000) continue; // далеко от постройки — метку не показываем
+            dev.mog.client.core.MarkerDraw.draw(new dev.mog.client.core.Gx(g), px, py, m.label, dist, m.color, off, m.event, "");
         }
     }
 }

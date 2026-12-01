@@ -75,6 +75,11 @@ public class MogClient implements ClientModInitializer {
         };
         // стандартное главное меню сразу заменяется на меню MogLauncher
         MogSort.init();
+        // островок музыки: кнопки нажимаются, когда открыт чат
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((cl, screen, sw, sh) -> {
+            if (screen instanceof net.minecraft.class_408)
+                net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> !dev.mog.client.core.MusicIsland.click(e.comp_4798(), e.comp_4799()));
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!mogReported && mc.field_1724 != null) { mogReported = true; String bad = mixinReport(); if (!bad.isEmpty()) dev.mog.client.core.Mc.notify("Не встроилось: " + bad); }
             MogSort.tick(mc);

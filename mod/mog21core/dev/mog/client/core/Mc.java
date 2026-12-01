@@ -239,6 +239,7 @@ public final class Mc {
     }
     public static double[] eye() { var p = mc().field_1724; return new double[] { p.method_23317(), p.method_23318() + p.method_5751(), p.method_23321(), p.method_36454(), p.method_36455() }; }
 
+    public static int guiScale() { return mc().method_22683().method_4495(); }
     /** Тексты боссбаров. */
     public static java.util.List<String> bossBars() {
         java.util.List<String> out = new java.util.ArrayList<>();
