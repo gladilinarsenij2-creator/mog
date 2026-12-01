@@ -222,7 +222,7 @@ public final class Mc {
             }
             r[4] = n > 0 ? (int) (sy / n) : 64;
             return r;
-        } catch (Throwable t) { return null; }
+        } catch (Throwable t) { System.out.println("[MOG] призрак не создан: " + t); t.printStackTrace(System.out); return null; }
     }
     private static int catOf(net.minecraft.world.level.block.state.BlockState s) {
         var b = s.getBlock();
@@ -277,7 +277,7 @@ public final class Mc {
             lvl.addEntity(g);
             v.setInvisible(true);
             return g;
-        } catch (Throwable t) { return null; }
+        } catch (Throwable t) { System.out.println("[MOG] призрак не создан: " + t); t.printStackTrace(System.out); return null; }
     }
     public static void ghostMove(Object g, double x, double y, double z, float yaw, float speed) {
         Entity e = (Entity) g; e.setOldPosAndRot(); e.setPos(x, y, z); e.setYRot(yaw);
