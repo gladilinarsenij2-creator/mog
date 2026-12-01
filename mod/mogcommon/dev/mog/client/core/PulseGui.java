@@ -605,7 +605,7 @@ public final class PulseGui {
         g.round(vx + (int) (vw * Bridge.musicVol) - 3, vy - 2, 7, 7, 0xFFFFFFFF);
         if (volDrag && dev.mog.client.core.Mc.mouseDown(0)) { double v = Math.max(0, Math.min(1, (mx - vx) / (double) vw)); if (Math.abs(v - Bridge.musicVol) > 0.02) { Bridge.musicVol = v; Bridge.command("vol:" + String.format(java.util.Locale.ROOT, "%.2f", v)); } }
         else volDrag = false;
-        String hint = "Клик по треку — играть  ·  квадрат — выключить (островок сверху пропадёт)  ·  колесо над подборками — листать";
+        String hint = "Клик — играть  ·  квадрат — выключить  ·  колесо над подборками — листать";
         g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
     }
     private void musicClick(double mx, double my, int button) {
