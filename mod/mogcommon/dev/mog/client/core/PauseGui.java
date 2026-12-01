@@ -24,7 +24,7 @@ public final class PauseGui {
             int c = i == 6 ? (hov ? 0xFFFCA5A5 : 0xFFB0ADBF) : (hov ? 0xFFFFFFFF : 0xFFB0ADBF);
             g.center(LABELS[i], r[i][0] + r[i][2] / 2, r[i][1] + 6, c);
         }
-        g.center("MogLauncher", w / 2, y0 + 136, 0xFF4B4958);
+        g.center(Brand.NAME, w / 2, y0 + 136, 0xFF4B4958);
     }
     public boolean click(double mx, double my) {
         int[][] r = rects();

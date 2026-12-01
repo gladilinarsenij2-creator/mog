@@ -345,7 +345,7 @@ public final class PulseGui {
         y = cosRow(g, mx, my, y, "На голове  (3D, сделано в Blender)", dev.mog.client.MogCosmetics.HATS, dev.mog.client.MogCosmetics.HAT_NAMES, dev.mog.client.MogCosmetics.myHat, 1);
         cosRow(g, mx, my, y, "На спине  (машут крыльями)", dev.mog.client.MogCosmetics.BACKS, dev.mog.client.MogCosmetics.BACK_NAMES, dev.mog.client.MogCosmetics.myBack, 1);
         g.unscissor();
-        String hint = "Бесплатно. Видят все с MogLauncher на том же сервере  ·  F5 — посмотреть на себя";
+        String hint = "Бесплатно. Видят все с Hit Launcher на том же сервере  ·  F5 — посмотреть на себя";
         g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
     }
     private void cosmeticsClick(double mx, double my) {
@@ -460,7 +460,7 @@ public final class PulseGui {
         boolean von = v != null && v.on();
         toggle(g, rx + rww - 22, y + 1, von);
         y += 14;
-        String st = !von ? "Выключен — нажми переключатель" : !Bridge.connected ? "Открой лаунчер MogLauncher (он передаёт голос)" : !Bridge.voiceReady ? "Лаунчер включает микрофон…" : "Работает";
+        String st = !von ? "Выключен — нажми переключатель" : !Bridge.connected ? "Открой лаунчер Hit Launcher (он передаёт голос)" : !Bridge.voiceReady ? "Лаунчер включает микрофон…" : "Работает";
         g.text(st, rx, y, von && Bridge.connected && Bridge.voiceReady ? 0xFF4ADE80 : DIM);
         y += 12;
         if (v != null) {
@@ -491,14 +491,14 @@ public final class PulseGui {
             int bw = 240, bh = Math.min(ph - 20, 30 + Math.max(1, on.size()) * 14), bx = w / 2 - bw / 2, by = py + 10;
             g.fill(px, py, px + pw, py + ph, 0x99000000);
             g.round(bx, by, bw, bh, POP);
-            g.text("Кого позвать? (лучше — у кого MogLauncher)", bx + 8, by + 6, TXT);
+            g.text("Кого позвать? (лучше — у кого Hit Launcher)", bx + 8, by + 6, TXT);
             if (on.isEmpty()) g.text("Никого нет онлайн", bx + 8, by + 20, DIM);
             for (int i = 0; i < on.size(); i++) {
                 int yy = by + 20 + i * 14; if (yy > by + bh - 12) break;
                 boolean hov = in(mx, my, bx + 4, yy - 2, bw - 8, 13);
                 if (hov) g.round(bx + 4, yy - 2, bw - 8, 13, 0xFF2A2933);
                 boolean mog = dev.mog.client.MogMarkers.isMogUser(on.get(i));
-                g.text(on.get(i) + (mog ? "  · MogLauncher" : ""), bx + 10, yy + 1, mog ? 0xFFC4B5FD : TXT);
+                g.text(on.get(i) + (mog ? "  · Hit Launcher" : ""), bx + 10, yy + 1, mog ? 0xFFC4B5FD : TXT);
             }
         }
         String hint = "Команда: свой чат (@текст) и голос  ·  ★ — лидер  ·  ПКМ по игроку (лидер) — убрать";
@@ -539,7 +539,7 @@ public final class PulseGui {
         int top = contentTop(), x = px + 8, rw = pw - 16;
         if (!Bridge.connected) {
             int cy = top + (contentBottom() - top) / 2;
-            g.center("Лаунчер MogLauncher не открыт", w / 2, cy - 12, TXT);
+            g.center("Лаунчер Hit Launcher не открыт", w / 2, cy - 12, TXT);
             g.center("Музыка играет через лаунчер — открой его (можно свернуть) и перезайди в мир", w / 2, cy + 2, DIM);
             return;
         }
@@ -633,12 +633,12 @@ public final class PulseGui {
         { "Модули", "Сверху категории (Визуалы, HUD, Утилиты…). ЛКМ по модулю — вкл/выкл. ПКМ — его настройки справа. Значок клавиши — назначить кнопку. Лупа — поиск по названию." },
         { "Музыка", "В лаунчере вкладка «Музыка»: поиск по названию, топы, фонк, радио. Включи трек и заходи в игру — музыка играет в фоне, музыка Minecraft сама выключится. В игре: Pause — пауза, Page Down — следующий трек." },
         { "Звуки мобов", "Модули → Утилиты → «Звуки игры» → ПКМ: галочка «Звуки мобов». Там же можно вернуть музыку Minecraft." },
-        { "Команда", "Вкладка «Команда» (значок людей) → «Создать команду» → «Позвать игрока». Друг увидит приглашение у себя в этой же вкладке и нажмёт «Да». Работает только у игроков с MogLauncher." },
+        { "Команда", "Вкладка «Команда» (значок людей) → «Создать команду» → «Позвать игрока». Друг увидит приглашение у себя в этой же вкладке и нажмёт «Да». Работает только у игроков с Hit Launcher." },
         { "Командный чат", "Пиши в обычный чат, начиная с @ — например «@идём на ивент». Это увидят только люди из команды, остальные — нет." },
-        { "Голосовой чат", "Модули → Утилиты → «Голосовой чат» (или переключатель во вкладке «Команда»). Лаунчер должен быть открыт — он берёт микрофон. Говорить — зажми B (кнопку меняешь в настройках модуля). Слышат только игроки с MogLauncher: рядом с тобой и вся команда." },
+        { "Голосовой чат", "Модули → Утилиты → «Голосовой чат» (или переключатель во вкладке «Команда»). Лаунчер должен быть открыт — он берёт микрофон. Говорить — зажми B (кнопку меняешь в настройках модуля). Слышат только игроки с Hit Launcher: рядом с тобой и вся команда." },
         { "Эмоции", "M — колесо анимаций (танец «Я тебя могну» и другие). Любое движение — отмена." },
         { "Метки", "Колёсико мыши — метка для друзей там, куда смотришь. Метки аирдропов и ивентов ставятся сами из чата и боссбара. Метки построек — Модули → Визуалы → «Метки построек»." },
-        { "Скин", "Свой скин рисуется в лаунчере во вкладке «Скин». В игре его видят игроки с MogLauncher (F5 — посмотреть на себя)." },
+        { "Скин", "Свой скин рисуется в лаунчере во вкладке «Скин». В игре его видят игроки с Hit Launcher (F5 — посмотреть на себя)." },
         { "Запись", "F8 — начать/остановить запись видео (Xbox Game Bar). Видео — в папке «Видео → Клипы»." },
         { "HUD", "Модули → HUD: что показывать на экране. «Редактор HUD» — расставить плашки мышкой. «Размер HUD» — мельче/крупнее." },
     };
@@ -769,7 +769,7 @@ public final class PulseGui {
         for (int i = 0; i < DOCK_N; i++) if (in(mx, my, dx + 6 + i * 25, dy + 3, 20, 18)) { page = Page.values()[i]; settingsFor = null; scroll = 0; scroll2 = 0; editCmd = -1; bindCmd = -1; newNick = null; teamName = null; inviting = false; return true; }
         // шапка
         int ix = px + pw - 58;
-        if (in(mx, my, ix + 14, py + 7, 12, 14)) { Mc.notify("Больше настроек — в лаунчере MogLauncher"); return true; }
+        if (in(mx, my, ix + 14, py + 7, 12, 14)) { Mc.notify("Больше настроек — в лаунчере Hit Launcher"); return true; }
         if (page == Page.MODULES && in(mx, my, ix - 2, py + 7, 12, 14)) { query = query == null ? "" : null; scroll = 0; return true; }
         if (page == Page.MODULES && query == null) {
             int tx = px + 34;

@@ -22,9 +22,9 @@ public final class TitleGui {
     private void draw(Gx g, int mx, int my) {
         w = Math.round(g.w() / K); h = Math.round(g.h() / K);
         // логотип
-        String name = "MogLauncher"; float k = 2.2f;
+        String name = Brand.NAME; float k = 2.2f;
         int tw = (int) (g.width(name) * k), lx = w / 2 - (tw + 22) / 2, ly = by() - 50;
-        g.image("textures/gui/logo.png", lx, ly + 1, 16, 16, 0, 0, 64, 64, 64, 64);
+        Brand.flame(g, lx, ly - 1, 18, 0x8B5CF6, 1f);
         g.textBig(name, lx + 22, ly + 2, 0xFFFFFFFF, k);
         // кнопки
         String[] lab = { "Одиночная игра", "Сетевая игра", "Визуалы" };
@@ -52,7 +52,7 @@ public final class TitleGui {
         // косметика (справа сверху)
         String cs = "Косметика"; int cw = g.width(cs) + 26; boolean ch = in(mx, my, w - cw - 6, 6, cw, 18);
         g.round(w - cw - 6, 6, cw, 18, ch ? ACC_H : ACC); Icons.draw(g, "shirt", w - cw, 11, 0xFFFFFFFF); g.text(cs, w - cw + 12, 11, 0xFFFFFFFF);
-        g.text("MogLauncher " + version, 8, h - 14, 0x80FFFFFF);
+        g.text(Brand.NAME + " " + version, 8, h - 14, 0x80FFFFFF);
     }
 
     public Act click(double mx0, double my0) {

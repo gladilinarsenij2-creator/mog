@@ -84,7 +84,7 @@ public final class MogHud {
             class_640 e = mc.method_1562().method_2871(mc.field_1724.method_5667());
             if (e != null) ping = e.method_2959();
         }
-        String a = "MogLauncher", sep = "  /  ";
+        String a = dev.mog.client.core.Brand.NAME, sep = "  /  ";
         var wm = dev.mog.client.core.Modules.get("watermark");
         StringBuilder sb = new StringBuilder();
         boolean music = dev.mog.client.core.Bridge.connected && dev.mog.client.core.Bridge.musicHas && dev.mog.client.core.Modules.on("launcher_music") && dev.mog.client.core.Modules.get("launcher_music").s("hud").bool;
@@ -101,7 +101,7 @@ public final class MogHud {
         m.translate(pp[0], pp[1]);
         m.scale(S, S);
         Ui.round(g, x, y, w + 4, h, 0xE0111116);
-        Ui.crown(g, x + 5, y + 4, 1);
+        dev.mog.client.core.Brand.flame(new dev.mog.client.core.Gx(g), x + 4, y + 3, 10, 0x8B5CF6, 1f);
         int tx = x + 16;
         g.method_51439(tr, dev.mog.client.core.Gx.c(a), tx, y + 4, 0xFFE9DDFF, false); tx += tr.method_27525(dev.mog.client.core.Gx.c(a));
         g.method_51439(tr, dev.mog.client.core.Gx.c(sep), tx, y + 4, 0xFF7C6A9E, false); tx += tr.method_27525(dev.mog.client.core.Gx.c(sep));
