@@ -1,0 +1,9 @@
+com.mojang.blaze3d.platform.InputConstants
+com.mojang.blaze3d.platform.InputConstants$Type
+com.mojang.blaze3d.platform.InputConstants$Key
+com.mojang.blaze3d.platform.Window
+net.minecraft.client.KeyMapping
+net.minecraft.client.gui.screens.options.OptionsScreen
+com.mojang.blaze3d.vertex.PoseStack
+net.minecraft.client.MouseHandler
+net.minecraft.client.KeyboardHandler

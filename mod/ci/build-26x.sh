@@ -30,4 +30,5 @@ else
 fi
 # сигнатуры нужных классов — чтобы чинить код без доступа к игре
 for c in $(cat $M/ci/javap-$MC.txt 2>/dev/null); do javap -p -cp "$CP" "$c" >> "$OUT/javap-$MC.txt" 2>&1; done
+unzip -l client.jar | awk "{print \$4}" | grep -i "hand\|input\|sdl\|keyboard\|Mouse" > "$OUT/classes-$MC.txt"; ls libs > "$OUT/libs-$MC.txt"
 true
