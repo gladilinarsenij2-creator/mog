@@ -76,6 +76,7 @@ public class MogClient implements ClientModInitializer {
             while (emoteKey.method_1436()) if (mc.field_1755 == null && dev.mog.client.core.Modules.on("emotes")) mc.method_1507(new MogEmoteScreen());
             MogBinds.tick(mc);
             MogCosmetics.tick(mc);
+            MogSkinApply.tick(mc);
             dev.mog.client.core.SkinShare.tick(MogMarkers.mogUsers, MogSettings.friends);
             MogMarkers.scanBossBars();
             MogMarkers.scanStructures();
@@ -113,7 +114,7 @@ public class MogClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(MogWorld::fx);
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.class_1007<?> r)
-                { helper.register(new MogSkinLayer((net.minecraft.class_3883) r)); helper.register(new MogCosmeticLayer((net.minecraft.class_3883) r)); }
+                { helper.register(new MogCosmeticLayer((net.minecraft.class_3883) r)); }
         });
         // запоминаем, кого ударили — для квадрата-хитбокса
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
