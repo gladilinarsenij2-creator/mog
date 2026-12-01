@@ -1,0 +1,4 @@
+Note: /home/runner/work/mog/mog/mod/mogmod26/src/dev/mog/client/MogClient.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+exit 0
+2026-12-01_07.09.20.png
