@@ -48,7 +48,7 @@ public final class MogSelfTest {
                 c.sendCommand("tp @s ~ ~ ~ 0 0");
                 c.sendCommand("summon zombie ~ ~ ~3 {NoAI:1b,Rotation:[180f,0f]}");
                 mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-                MogSettings.inventory = true; MogSettings.teammates = true;
+                MogSettings.inventory = true; MogSettings.teammates = true; dev.mog.client.core.Modules.get("target_ring").s("players").bool = false;
             } else if (stage == 3 && t == 30) {
                 net.minecraft.client.Screenshot.grab(mc, false); // HUD с предметами
             } else if (stage == 3 && t > 50) {
