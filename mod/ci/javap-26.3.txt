@@ -1,10 +1,1 @@
-net.minecraft.client.player.FirstPersonHandsAndItems
-net.minecraft.client.input.MouseButtonInfo
-net.minecraft.client.renderer.entity.ItemEntityRenderer
-net.minecraft.client.renderer.entity.state.ItemEntityRenderState
-net.minecraft.client.renderer.item.ItemStackRenderState
-net.minecraft.client.gui.Hud
-net.minecraft.client.model.player.PlayerModel
-net.minecraft.client.gui.components.BossHealthOverlay
-net.minecraft.client.multiplayer.PlayerInfo
-net.minecraft.world.entity.player.PlayerSkin
+

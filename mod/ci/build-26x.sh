@@ -19,9 +19,9 @@ M=$GITHUB_WORKSPACE/mod
 mkdir -p stubs && javac -nowarn -d stubs $(find $M/mogstubs -name "*.java")
 CP="client.jar:fapi_x:stubs:$(ls libs/*.jar | paste -sd:)"
 rm -rf out && mkdir out
-SRC=$(find $M/mogmod26/src $M/mogcommon $M/mog26core -name "*.java")
+SRC=$(find $M/mogmod263/src $M/mogcommon $M/mog263core -name "*.java")
 if javac -nowarn -encoding UTF-8 --release 25 -proc:none -Xmaxerrs 500 -cp "$CP" -d out $SRC >> "$LOG" 2>&1; then
-  cp -r $M/mogmod26/res/* out/ && rm -rf out/org
+  cp -r $M/mogmod263/res/* out/ && rm -rf out/org
   sed -i "s/\"minecraft\": \"[^\"]*\"/\"minecraft\": \"$MC\"/" out/fabric.mod.json
   (cd out && zip -qr "$OUT/moglauncher-client-$MC.jar" .)
   echo "OK" >> "$LOG"
