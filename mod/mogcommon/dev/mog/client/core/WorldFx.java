@@ -291,7 +291,8 @@ public final class WorldFx {
             // гарь на земле и обломки — лежат 15 секунд, в конце тают
             double fade = Math.min(1, (KEEP - e) / 2.0);
             int sa = (int) (200 * fade);
-            ring(out, tx, ty + 0.02, tz, 0, 1.9, argb(sa, 0x1E1714), argb(0, 0x3A2A1E), 40);
+            ring(out, tx, ty + 0.02, tz, 0, 2.2, argb(sa, 0x1A1411), argb(sa / 2, 0x2E241C), 40);
+            ring(out, tx, ty + 0.015, tz, 2.2, 3.6, argb(sa / 2, 0x2E241C), argb(0, 0x4A3A2A), 48);
             java.util.Random rnd = new java.util.Random((long) k[3] * 31);
             for (int i = 0; i < 12; i++) {
                 double an = rnd.nextDouble() * Math.PI * 2, d = 0.6 + rnd.nextDouble() * 2.4;
