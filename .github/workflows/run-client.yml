@@ -1,0 +1,23 @@
+name: run-client
+on:
+  push:
+    branches: [ci-run]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq jq zip unzip xvfb libgl1-mesa-dri libglu1-mesa mesa-utils >/dev/null
+      - run: bash mod/ci/run-client.sh "${RUN_MC:-26.2}" "${RUN_MOD:-mogmod26}" "${RUN_CORE:-mog26core}" "$RUNNER_TEMP/res"
+        env: { RUN_MC: '26.2', RUN_MOD: mogmod26, RUN_CORE: mog26core }
+      - name: publish
+        run: |
+          cd "$RUNNER_TEMP/res"
+          git init -q -b run-out && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${GITHUB_SHA::7}"
+          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" run-out
