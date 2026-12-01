@@ -34,7 +34,11 @@ public final class MogSelfTest {
                 var c = mc.getConnection();
                 for (String g : new String[] { "minecraft:player_head", "minecraft:chest 3", "minecraft:grass_block 64", "minecraft:diamond_sword", "minecraft:totem_of_undying", "minecraft:ender_chest", "minecraft:netherite_chestplate", "minecraft:golden_apple 5", "minecraft:oak_stairs 16" })
                     c.sendCommand("give @s " + g);
-            } else if (stage == 3 && t > 40) {
+                c.sendCommand("gamemode survival");
+                MogSettings.inventory = true; MogSettings.teammates = true;
+            } else if (stage == 3 && t == 30) {
+                net.minecraft.client.Screenshot.grab(mc, false); // HUD с предметами
+            } else if (stage == 3 && t > 50) {
                 stage = 4; t = 0;
                 mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
                 mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
