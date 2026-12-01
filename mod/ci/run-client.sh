@@ -40,7 +40,7 @@ QP=""
 if [ "${RUN_SERVER:-0}" = "1" ]; then
   echo "selftest=server" > game/config/moglauncher-selftest.txt
   mkdir -p srv; dl "$(jq -r .downloads.server.url ver.json)" srv/server.jar
-  (cd srv && echo "eula=true" > eula.txt && printf 'online-mode=false\nserver-port=25565\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > server.properties)
+  (cd srv && echo "eula=true" > eula.txt && printf 'online-mode=false\nwhite-list=false\nenforce-whitelist=false\nserver-port=25565\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > server.properties)
   (cd srv && java -Xmx1G -jar server.jar nogui > "$OUT/server-$MC.txt" 2>&1 &)
   for i in $(seq 1 90); do grep -q "Done (" "$OUT/server-$MC.txt" 2>/dev/null && break; sleep 2; done
   echo "сервер: $(grep -c 'Done (' $OUT/server-$MC.txt)" >> "$LOG"
