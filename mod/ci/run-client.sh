@@ -25,7 +25,7 @@ mkdir out; javac -nowarn -encoding UTF-8 --release 25 -proc:none -cp "$CP" -d ou
 cp -r $M/$MODDIR/res/* out/ && rm -rf out/org; (cd out && zip -qr ../game/mods/moglauncher.jar .); fi
 # доп. моды из Modrinth (как ставит лаунчер), чтобы ловить конфликты
 for slug in ${EXTRA_MODS:-}; do
-  u=$(curl -sSfL "https://api.modrinth.com/v2/project/$slug/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22$MC%22%5D" | jq -r '.[0].files[0].url // empty')
+  u=$(curl -sSfL "https://api.modrinth.com/v2/project/$slug/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22$MC%22%5D" | jq -r '([.[] | select(.version_type=="release")][0] // .[0]).files[0].url // empty')
   [ -n "$u" ] && dl "$u" "game/mods/$slug.jar" && echo "мод $slug" >> "$LOG" || echo "нет мода $slug под $MC" >> "$LOG"
 done
 # своя тест-настройка: сразу в мир
