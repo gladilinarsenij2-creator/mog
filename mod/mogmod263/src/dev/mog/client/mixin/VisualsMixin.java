@@ -10,9 +10,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Чистый экран: без тряски камеры при уроне. */
-@Mixin(GameRenderer.class)
+@Mixin(value = GameRenderer.class, remap = false)
 public class VisualsMixin {
-    @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(remap = false, method = "bobHurt", at = @At("HEAD"), cancellable = true, require = 0)
     private void mog$noHurtCam(CameraRenderState cam, PoseStack ps, CallbackInfo ci) {
         if (Modules.on("render_tweaks") && Modules.get("render_tweaks").s("hurtcam").bool) ci.cancel();
     }

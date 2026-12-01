@@ -64,9 +64,33 @@ public final class Features {
         }
     }
 
+    private static double savedMusic = -1, savedHostile = -1, savedNeutral = -1;
+    private static boolean pauseWas, nextWas;
+    /** Музыка Minecraft и звуки мобов (меню правого Shift → Утилиты → Звуки игры). */
+    private static void sounds() {
+        Module m = Modules.get("sounds");
+        boolean on = m != null && m.on();
+        boolean muteMusic = on && (!m.s("mc_music").bool || (m.s("auto").bool && Bridge.musicPlaying));
+        boolean muteMobs = on && !m.s("mobs").bool;
+        if (muteMusic) { if (savedMusic < 0) savedMusic = Math.max(0.01, Mc.volume("music")); Mc.setVolume("music", 0); }
+        else if (savedMusic >= 0) { Mc.setVolume("music", savedMusic); savedMusic = -1; }
+        if (muteMobs) {
+            if (savedHostile < 0) { savedHostile = Math.max(0.01, Mc.volume("hostile")); savedNeutral = Math.max(0.01, Mc.volume("neutral")); }
+            Mc.setVolume("hostile", 0); Mc.setVolume("neutral", 0);
+        } else if (savedHostile >= 0) { Mc.setVolume("hostile", savedHostile); Mc.setVolume("neutral", savedNeutral); savedHostile = savedNeutral = -1; }
+        // управление музыкой лаунчера из игры
+        if (Modules.on("launcher_music") && Bridge.connected) {
+            boolean p = Mc.keyDown(284), n = Mc.keyDown(267); // Pause, Page Down
+            if (p && !pauseWas) Bridge.command("toggle");
+            if (n && !nextWas) Bridge.command("next");
+            pauseWas = p; nextWas = n;
+        }
+    }
+
     public static void tick() {
         if (Mc.inGame() && Modules.on("armor_notifier")) armorNotifier();
         if (!Mc.inGame()) return;
+        sounds();
         chatSize();
         Emotes.tick();
         long now = System.currentTimeMillis();
@@ -148,10 +172,26 @@ public final class Features {
         if (Modules.on("keystrokes")) keystrokes(g);
         if (Modules.on("players_near")) playersNear(g);
         if (Modules.on("hotkeys")) hotkeys(g);
+        if (Modules.on("launcher_music") && Modules.get("launcher_music").s("hud").bool && Bridge.musicPlaying && !Bridge.musicTitle.isEmpty()) {
+            String t = "♪ " + Bridge.musicTitle; if (g.width(t) > 180) t = t.substring(0, Math.min(t.length(), 34)) + "…";
+            int tw = g.width(t) + 12; g.round(w - tw - 6, h - 22, tw, 14, BG); g.text(t, w - tw, h - 19, TEXT);
+        }
+        voiceHud(g, w, h);
         if (toast != null && System.currentTimeMillis() < toastUntil) {
             int tw = g.width(toast) + 16; g.round(cx - tw / 2, 34, tw, 16, 0xE0121218); g.fill(cx - tw / 2 + 4, 49, cx + tw / 2 - 4, 50, ACC);
             g.text(toast, cx - tw / 2 + 8, 38, TEXT);
         }
+    }
+
+    /** Кто сейчас говорит в голосовом чате. */
+    private static void voiceHud(Gx g, int w, int h) {
+        Module v = Modules.get("voice");
+        if (v == null || !v.on()) return;
+        int y = 40;
+        if (!Bridge.connected) { String s = "Голос: открой лаунчер MogLauncher"; g.textS(s, 6, y, 0xFFF87171); return; }
+        boolean me = !v.s("ptt").bool || (Mc.keyDown(Modules.pttKey()) && Mc.screenFree());
+        if (me) { String s = "🎤 Ты говоришь"; int tw = g.width(s) + 10; g.round(4, y, tw, 13, 0xE0166534); g.text(s, 9, y + 3, TEXT); y += 15; }
+        for (String n : Bridge.speaking) { String s = "🔊 " + n; int tw = g.width(s) + 10; g.round(4, y, tw, 13, BG); g.text(s, 9, y + 3, TEXT); y += 15; if (y > 120) break; }
     }
 
     private static void box(Gx g, int x, int y, int w, int h, String title) {

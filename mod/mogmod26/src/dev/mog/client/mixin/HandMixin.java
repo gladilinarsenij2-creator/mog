@@ -14,9 +14,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Своя рука: сдвиг и размер руки с предметом. */
-@Mixin(ItemInHandRenderer.class)
+@Mixin(value = ItemInHandRenderer.class, remap = false)
 public class HandMixin {
-    @Inject(method = "submitArmWithItem", at = @At("HEAD"), require = 0)
+    @Inject(remap = false, method = "submitArmWithItem", at = @At("HEAD"), require = 0)
     private void mog$handIn(AbstractClientPlayer p, float a, float b, InteractionHand hand, float c, ItemStack st, float d, PoseStack ps, SubmitNodeCollector out, int light, CallbackInfo ci) {
         ps.pushPose();
         if (!Modules.on("custom_hand")) return;
@@ -25,7 +25,7 @@ public class HandMixin {
         ps.translate(side * (float) m.s("x").num, (float) m.s("y").num, (float) m.s("z").num);
         float k = (float) m.s("scale").num; ps.scale(k, k, k);
     }
-    @Inject(method = "submitArmWithItem", at = @At("RETURN"), require = 0)
+    @Inject(remap = false, method = "submitArmWithItem", at = @At("RETURN"), require = 0)
     private void mog$handOut(AbstractClientPlayer p, float a, float b, InteractionHand hand, float c, ItemStack st, float d, PoseStack ps, SubmitNodeCollector out, int light, CallbackInfo ci) {
         ps.popPose();
     }

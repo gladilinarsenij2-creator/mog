@@ -124,6 +124,18 @@ public final class Modules {
         // ---------- Utilities ----------
         m("recorder", "Запись игры", U, false, "F8 — начать / остановить запись видео (Xbox Game Bar в Windows). Видео — в папке «Видео → Клипы»").bind(() -> Rec.on, Rec::toggle);
         get("recorder").key = 297;
+        m("sounds", "Звуки игры", U, true, "Музыка Minecraft выключена (чтобы играла твоя музыка из лаунчера). Звуки мобов — включаешь и выключаешь тут. ПКМ — настройки")
+            .add(Setting.bool("mc_music", "Музыка Minecraft", false))
+            .add(Setting.bool("mobs", "Звуки мобов", true))
+            .add(Setting.bool("auto", "Глушить музыку MC, когда играет лаунчер", true));
+        m("launcher_music", "Музыка лаунчера", U, true, "Показывает, что играет в лаунчере (вкладка «Музыка»). Пауза — Pause/Break, следующий трек — Page Down")
+            .add(Setting.bool("hud", "Название трека на экране", true));
+        m("voice", "Голосовой чат", U, false, "Голос между игроками с MogLauncher (остальные не слышат). Лаунчер должен быть открыт. Говорить — зажать кнопку рации (по умолчанию B). ПКМ — настройки")
+            .add(Setting.mode("mode", "Кого слышать", 0, "Рядом + команда", "Только команда"))
+            .add(Setting.bool("ptt", "Говорить по кнопке (рация)", true))
+            .add(Setting.mode("key", "Кнопка рации", 0, "B", "G", "Z", "X", "Left Alt", "Caps Lock", "Мышь 4", "Мышь 5"))
+            .add(Setting.num("radius", "Слышно на (блоков)", 32, 8, 64, 4))
+            .add(Setting.num("volume", "Громкость", 1, 0, 2, 0.1));
         m("emotes", "Анимации", U, true, "M — меню анимаций (танец «Я тебя могну» и другие). Движение — отмена")
             .add(Setting.bool("music", "Музыка", true))
             .add(Setting.num("volume", "Громкость", 0.8, 0.1, 1, 0.1))
@@ -216,6 +228,9 @@ public final class Modules {
 
     // ---------------- клавиши ----------------
     public static int zoomKey = 67; // C
+    private static final int[] PTT = { 66, 71, 90, 88, 342, 280, 1003, 1004 };
+    /** Кнопка рации для голосового чата (код GLFW). */
+    public static int pttKey() { Module v = get("voice"); return v == null ? 66 : PTT[Math.max(0, Math.min(PTT.length - 1, v.s("key").mode))]; }
     private static final Map<Integer, Boolean> was = new HashMap<>();
     /** Клавиши-переключатели модулей (только когда не открыт экран). */
     public static void tickKeys(boolean free) {

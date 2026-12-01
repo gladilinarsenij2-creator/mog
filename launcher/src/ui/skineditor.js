@@ -45,7 +45,15 @@
       mog: { skin: '#c8956d', hair: '#2b1a10', eye: '#7c3aed', shirt: '#6d28d9', shirt2: '#8b5cf6', pants: '#1e1b4b', shoes: '#111827' },
       hoodie: { skin: '#e0ac69', hair: '#4a2c17', eye: '#2563eb', shirt: '#111827', shirt2: '#374151', pants: '#3f3f46', shoes: '#f4f4f5' },
       red: { skin: '#f1c27d', hair: '#7c2d12', eye: '#16a34a', shirt: '#b91c1c', shirt2: '#ef4444', pants: '#1f2937', shoes: '#78350f' },
-      blank: { skin: '#c8956d', hair: '#c8956d', eye: '#c8956d', shirt: '#9ca3af', shirt2: '#9ca3af', pants: '#6b7280', shoes: '#6b7280' }
+      blank: { skin: '#c8956d', hair: '#c8956d', eye: '#c8956d', shirt: '#9ca3af', shirt2: '#9ca3af', pants: '#6b7280', shoes: '#6b7280' },
+      ninja: { skin: '#e0ac69', hair: '#111111', eye: '#dc2626', shirt: '#18181b', shirt2: '#dc2626', pants: '#18181b', shoes: '#0a0a0a' },
+      knight: { skin: '#c8956d', hair: '#3b2416', eye: '#1d4ed8', shirt: '#9ca3af', shirt2: '#facc15', pants: '#6b7280', shoes: '#374151' },
+      robot: { skin: '#94a3b8', hair: '#64748b', eye: '#22d3ee', shirt: '#475569', shirt2: '#22d3ee', pants: '#334155', shoes: '#1e293b' },
+      astro: { skin: '#f1c27d', hair: '#e5e7eb', eye: '#0ea5e9', shirt: '#f8fafc', shirt2: '#f97316', pants: '#e2e8f0', shoes: '#94a3b8' },
+      pirate: { skin: '#d6a77a', hair: '#1f2937', eye: '#111827', shirt: '#f5f5f4', shirt2: '#b91c1c', pants: '#1e3a8a', shoes: '#451a03' },
+      gamer: { skin: '#e0ac69', hair: '#7c3aed', eye: '#10b981', shirt: '#0f172a', shirt2: '#22c55e', pants: '#1e293b', shoes: '#e11d48' },
+      zombie: { skin: '#4d7c0f', hair: '#365314', eye: '#111111', shirt: '#0e7490', shirt2: '#155e75', pants: '#3730a3', shoes: '#1e1b4b' },
+      king: { skin: '#c8956d', hair: '#78350f', eye: '#7c3aed', shirt: '#7e22ce', shirt2: '#fde047', pants: '#3b0764', shoes: '#1e1b4b' }
     }[t] || {};
     // голова
     box(x, 0, 0, 8, 8, 8, P.skin, P.hair, P.skin);
@@ -64,6 +72,16 @@
     // ноги
     box(x, 0, 16, 4, 12, 4, P.pants, P.pants, P.shoes); rows(x, 0, 16, 4, 12, 4, 9, 3, P.shoes);
     box(x, 16, 48, 4, 12, 4, P.pants, P.pants, P.shoes); rows(x, 16, 48, 4, 12, 4, 9, 3, P.shoes);
+    // детали второго слоя для готовых скинов
+    const hat = (col) => { x.fillStyle = col; x.fillRect(40, 0, 16, 8); x.fillRect(32, 8, 32, 3); };
+    if (t === 'ninja') { x.fillStyle = '#18181b'; x.fillRect(32, 8, 32, 8); x.fillRect(40, 0, 16, 8); x.clearRect(41, 11, 6, 2); x.fillStyle = '#dc2626'; x.fillRect(32, 9, 32, 1); }
+    if (t === 'knight') { x.fillStyle = '#9ca3af'; x.fillRect(32, 8, 32, 8); x.fillRect(40, 0, 16, 8); x.clearRect(41, 12, 6, 1); x.fillStyle = '#facc15'; x.fillRect(43, 8, 2, 8); x.fillStyle = '#d1d5db'; x.fillRect(20, 36, 8, 12); x.fillStyle = '#facc15'; x.fillRect(23, 38, 2, 8); x.fillRect(21, 40, 6, 2); }
+    if (t === 'robot') { x.fillStyle = '#22d3ee'; x.fillRect(9, 11, 6, 2); x.fillStyle = '#0f172a'; x.fillRect(10, 14, 4, 1); x.fillStyle = '#64748b'; x.fillRect(19, 21, 10, 1); x.fillRect(22, 24, 4, 4); x.fillStyle = '#22d3ee'; x.fillRect(23, 25, 2, 2); }
+    if (t === 'astro') { x.fillStyle = '#f8fafc'; x.fillRect(32, 8, 32, 8); x.fillRect(40, 0, 16, 8); x.fillStyle = 'rgba(14,165,233,.55)'; x.fillRect(41, 9, 6, 5); x.fillStyle = '#f97316'; x.fillRect(20, 36, 3, 3); }
+    if (t === 'pirate') { hat('#111827'); x.fillStyle = '#facc15'; x.fillRect(43, 8, 2, 2); x.fillStyle = '#111827'; x.fillRect(9, 11, 3, 3); x.fillStyle = '#b91c1c'; x.fillRect(20, 20, 8, 2); }
+    if (t === 'gamer') { x.fillStyle = '#111827'; x.fillRect(32, 10, 8, 4); x.fillRect(48, 10, 8, 4); x.fillRect(40, 0, 8, 2); x.fillStyle = '#22c55e'; x.fillRect(33, 11, 2, 2); x.fillRect(53, 11, 2, 2); x.fillStyle = '#22c55e'; x.fillRect(21, 22, 6, 3); }
+    if (t === 'zombie') { x.fillStyle = '#365314'; x.fillRect(9, 15, 2, 1); x.fillRect(13, 9, 2, 1); x.fillStyle = '#7f1d1d'; x.fillRect(11, 14, 3, 1); }
+    if (t === 'king') { x.fillStyle = '#fde047'; x.fillRect(40, 0, 8, 8); x.fillRect(32, 8, 32, 2); x.fillRect(40, 6, 1, 1); for (let i = 0; i < 32; i += 3) x.fillRect(32 + i, 7, 1, 1); x.fillStyle = '#ef4444'; x.fillRect(43, 8, 2, 1); x.fillStyle = '#fde047'; x.fillRect(16, 32, 24, 1); }
     if (t === 'hoodie') { // капюшон и шнурки — во втором слое
       x.fillStyle = '#111827'; x.fillRect(40, 0, 8, 8); x.fillRect(32, 8, 8, 8); x.fillRect(48, 8, 8, 8); x.fillRect(56, 8, 8, 8);
       x.fillRect(40, 8, 8, 1); x.fillRect(40, 9, 1, 7); x.fillRect(47, 9, 1, 7);
@@ -216,6 +234,16 @@
   function pushUndo() { const h = undo.pop(); if (h) { redo.push(g.getImageData(0, 0, 64, 64)); g.putImageData(h, 0, 0); refresh(); } }
   function pushRedo() { const h = redo.pop(); if (h) { undo.push(g.getImageData(0, 0, 64, 64)); g.putImageData(h, 0, 0); refresh(); } }
 
+  // превью спереди для галереи
+  function front(c) {
+    const o = document.createElement('canvas'); o.width = 16; o.height = 32; const x = o.getContext('2d');
+    const cp = (sx, sy, w, h, dx, dy) => x.drawImage(c, sx, sy, w, h, dx, dy, w, h);
+    cp(8, 8, 8, 8, 4, 0); cp(40, 8, 8, 8, 4, 0); cp(20, 20, 8, 12, 4, 8); cp(20, 36, 8, 12, 4, 8);
+    cp(44, 20, 4, 12, 0, 8); cp(36, 52, 4, 12, 12, 8); cp(4, 20, 4, 12, 4, 20); cp(20, 52, 4, 12, 8, 20);
+    return o.toDataURL();
+  }
+  const GALLERY = [['mog', 'Мог'], ['king', 'Король'], ['ninja', 'Ниндзя'], ['knight', 'Рыцарь'], ['robot', 'Робот'], ['astro', 'Космонавт'], ['pirate', 'Пират'], ['gamer', 'Геймер'], ['zombie', 'Зомби'], ['hoodie', 'Худи'], ['red', 'Красный'], ['blank', 'Чистый']];
+
   window.initSkinEditor = async function () {
     if (viewer) { viewer.renderPaused = false; return; }
     map = $('#seCanvas'); map.width = map.height = 384; mg = map.getContext('2d');
@@ -267,6 +295,7 @@
     $('#seColor').oninput = (e) => (color = e.target.value);
     $('#seColor').onchange = (e) => setColor(e.target.value);
     document.querySelectorAll('.se-pal [data-secol]').forEach((b) => (b.onclick = () => { setColor(b.dataset.secol); if (tool === 'pick' || tool === 'eraser') setTool('pen'); }));
+    $('#seGallery').innerHTML = GALLERY.map(([id, n]) => `<button data-setpl="${id}" title="${n}"><img src="${front(makeTemplate(id))}" alt=""><span>${n}</span></button>`).join('');
     document.querySelectorAll('[data-setpl]').forEach((b) => (b.onclick = () => fromTemplate(b.dataset.setpl)));
     $('#seUndo').onclick = pushUndo; $('#seRedo').onclick = pushRedo;
     $('#seView').onclick = () => { viewer.controls.reset(); };

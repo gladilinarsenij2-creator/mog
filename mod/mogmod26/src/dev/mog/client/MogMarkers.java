@@ -264,6 +264,10 @@ public final class MogMarkers {
         else if (text.contains(TAG + "R")) { final String w = who; list.removeIf(o -> !o.event && o.label.equals(w)); }
         m = COSM.matcher(text);
         if (m.find()) MogCosmetics.receive(who, m.group(1), m.group(2), m.group(3));
+        int ti = text.indexOf(TAG + "T ");
+        if (ti >= 0) dev.mog.client.core.Squad.receive(who, text.substring(ti + TAG.length() + 2).trim());
+        int vi = text.indexOf(TAG + "V ");
+        if (vi >= 0) dev.mog.client.core.Bridge.voiceIn(who, text.substring(vi + TAG.length() + 2).trim());
         m = SKIN.matcher(text);
         if (m.find()) dev.mog.client.core.SkinShare.receive(who, m.group(1), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), m.group(4));
         return true;
@@ -306,10 +310,10 @@ public final class MogMarkers {
             }
             if (!off || m.event) {
                 String label = m.label, sub = dist + " м";
-                int lw = font.width(label), sw = font.width(sub);
+                int lw = font.width(dev.mog.client.core.Gx.c(label)), sw = font.width(dev.mog.client.core.Gx.c(sub));
                 Ui.round(g, px - lw / 2 - 4, py - 20, lw + 8, 12, 0xB0100A1E);
-                g.text(font, label, px - lw / 2, py - 18, m.event ? 0xFFFDE68A : 0xFFE9DDFF, false);
-                g.text(font, sub, px - sw / 2, py + 9, 0xFFFFFFFF, true);
+                g.text(font, dev.mog.client.core.Gx.c(label), px - lw / 2, py - 18, m.event ? 0xFFFDE68A : 0xFFE9DDFF, false);
+                g.text(font, dev.mog.client.core.Gx.c(sub), px - sw / 2, py + 9, 0xFFFFFFFF, true);
             }
         }
     }

@@ -15,7 +15,7 @@ public final class PulseGui {
     static final int PANEL = 0xF2111116, ROW_ON = 0xFF19181F, TXT = 0xFFE9E7F2, TXT_OFF = 0xFF4B4958, DIM = 0xFF6F6C80,
         ACC = 0xFF7C5CFF, TRACK_OFF = 0xFF25242D, KNOB_OFF = 0xFF55536A, POP = 0xFF16151C, LINE = 0x14FFFFFF;
 
-    public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS }
+    public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, HELP }
     private static Page page = Page.MODULES;
     private static Module.Cat cat = Module.Cat.VISUALS;
     private static double scroll;
@@ -41,7 +41,7 @@ public final class PulseGui {
             if (room >= 8) px = room / 2; else { pw = Math.max(300, w - 176); px = 4; }
         }
     }
-    private static final int DOCK_N = 7;
+    private static final int DOCK_N = 9;
     private int dockX() { return px + pw / 2 - (12 + DOCK_N * 25) / 2; }
     private int dockY() { return py + ph + 6; }
     private int hintY() { return Math.min(dockY() + 29, h - 10); }
@@ -70,6 +70,8 @@ public final class PulseGui {
             case BINDS -> binds(g, mx, my);
             case COSMETICS -> cosmetics(g, mx, my);
             case ACCOUNTS -> accounts(g, mx, my);
+            case TEAM -> team(g, mx, my);
+            case HELP -> help(g, mx, my);
         }
         dock(g, mx, my);
         if ((bindFor != null || zoomBind) && page == Page.MODULES) bindPopup(g);
@@ -91,7 +93,7 @@ public final class PulseGui {
                 tx += g.width(c.title) + 14;
             }
         } else {
-            String t = switch (page) { case MARKS -> "Метки"; case EVENTS -> "Текущие ивенты"; case CONFIGS -> "Конфигурации"; case BINDS -> "Кейбинд менеджер"; case COSMETICS -> "Косметика"; case ACCOUNTS -> "Аккаунты"; default -> ""; };
+            String t = switch (page) { case MARKS -> "Метки"; case EVENTS -> "Текущие ивенты"; case CONFIGS -> "Конфигурации"; case BINDS -> "Кейбинд менеджер"; case COSMETICS -> "Косметика"; case ACCOUNTS -> "Аккаунты"; case TEAM -> "Команда и голос"; case HELP -> "Помощь"; default -> ""; };
             g.text(t, tx, py + 12, TXT);
             if (page == Page.CONFIGS) {
                 String chip = Modules.activeConfig;
@@ -230,8 +232,8 @@ public final class PulseGui {
         return out;
     }
 
-    private static final String[] DOCK_IC = { "sliders", "pin", "calendar", "gear", "key", "shirt", "user" };
-    private static final String[] DOCK_TIP = { "Модули", "Метки", "Ивенты", "Конфигурации", "Кейбинд менеджер", "Косметика", "Аккаунты" };
+    private static final String[] DOCK_IC = { "sliders", "pin", "calendar", "gear", "key", "shirt", "user", "users", "list" };
+    private static final String[] DOCK_TIP = { "Модули", "Метки", "Ивенты", "Конфигурации", "Кейбинд менеджер", "Косметика", "Аккаунты", "Команда и голос", "Помощь: что как включать" };
     private void dock(Gx g, int mx, int my) {
         int x = dockX(), y = dockY();
         g.round(x, y, 12 + DOCK_N * 25, 24, PANEL);
@@ -410,6 +412,167 @@ public final class PulseGui {
         }
     }
 
+    // ---------------- Команда и голос ----------------
+    private static String teamName = null; private static boolean inviting;
+    private void button(Gx g, int x, int y, int bw, String t, boolean primary, int mx, int my) {
+        boolean hov = in(mx, my, x, y, bw, 15);
+        g.round(x, y, bw, 15, primary ? (hov ? 0xFF7C4DFF : ACC) : (hov ? 0xFF2A2933 : 0xFF1F1E27));
+        g.text(t, x + bw / 2 - g.width(t) / 2, y + 4, primary ? 0xFFFFFFFF : TXT);
+    }
+    private void team(Gx g, int mx, int my) {
+        int top = contentTop(), x = px + 8, rw = pw - 16, colL = 200, rx = x + colL + 10, rww = rw - colL - 10;
+        String me = SkinShare.host == null ? "" : SkinShare.host.me();
+        Module v = Modules.get("voice");
+        // левая колонка: команда
+        g.round(x, top, colL, contentBottom() - top, ROW_ON);
+        if (!Squad.inSquad()) {
+            g.text("Ты пока не в команде", x + 8, top + 8, TXT);
+            g.text("Команда = свой чат и голос", x + 8, top + 20, DIM);
+            button(g, x + 8, top + 34, colL - 16, "Создать команду", true, mx, my);
+            int y = top + 58;
+            if (!Squad.invites.isEmpty()) g.text("Приглашения:", x + 8, y, TXT);
+            y += 12;
+            for (var e : Squad.invites.entrySet()) {
+                if (y > contentBottom() - 20) break;
+                g.text(e.getKey() + " → «" + e.getValue() + "»", x + 8, y + 3, TXT);
+                button(g, x + colL - 84, y, 38, "Да", true, mx, my); button(g, x + colL - 44, y, 38, "Нет", false, mx, my);
+                y += 18;
+            }
+        } else {
+            g.text("Команда «" + Squad.name + "»", x + 8, top + 8, TXT);
+            g.text(Squad.members.size() + " в команде", x + 8, top + 20, DIM);
+            int y = top + 34;
+            for (String m : Squad.members) {
+                if (y > contentBottom() - 44) break;
+                boolean talk = Bridge.speaking.contains(m);
+                g.round(x + 6, y, colL - 12, 15, talk ? 0xFF14532D : 0xFF1C1B23);
+                g.text((m.equals(Squad.leader) ? "★ " : "") + m + (m.equals(me) ? " (ты)" : ""), x + 11, y + 4, TXT);
+                if (talk) g.text("говорит", x + colL - 50, y + 4, 0xFF4ADE80);
+                y += 17;
+            }
+            button(g, x + 8, contentBottom() - 38, colL - 16, "Позвать игрока", true, mx, my);
+            button(g, x + 8, contentBottom() - 20, colL - 16, "Выйти из команды", false, mx, my);
+        }
+        // правая колонка: голос и чат
+        int y = top;
+        g.text("Голосовой чат", rx, y + 2, TXT);
+        boolean von = v != null && v.on();
+        toggle(g, rx + rww - 22, y + 1, von);
+        y += 14;
+        String st = !von ? "Выключен — нажми переключатель" : !Bridge.connected ? "Открой лаунчер MogLauncher (он передаёт голос)" : !Bridge.voiceReady ? "Лаунчер включает микрофон…" : "Работает";
+        g.text(st, rx, y, von && Bridge.connected && Bridge.voiceReady ? 0xFF4ADE80 : DIM);
+        y += 12;
+        if (v != null) {
+            g.text("Кого слышать: " + v.s("mode").modeName(), rx, y, DIM); y += 10;
+            g.text(v.s("ptt").bool ? "Говорить: зажми " + v.s("key").modeName() : "Говорить: всегда (микрофон открыт)", rx, y, DIM); y += 10;
+            g.text("Настройки: Модули → Утилиты → Голосовой чат (ПКМ)", rx, y, 0xFF5B5870); y += 16;
+        }
+        g.text("Командный чат", rx, y, TXT); y += 12;
+        g.text("Пиши в обычный чат с @ в начале:", rx, y, DIM); y += 10;
+        g.text("@идём на ивент — увидит только команда", rx, y, 0xFFC4B5FD); y += 14;
+        for (String[] l : Squad.log) {
+            if (y > contentBottom() - 10) break;
+            String t = l[0] + ": " + l[1]; if (g.width(t) > rww) t = t.substring(0, Math.min(t.length(), 40)) + "…";
+            g.text(t, rx, y, TXT); y += 10;
+        }
+        // окна поверх
+        if (teamName != null) {
+            int bw = 210, bx = w / 2 - bw / 2, by = py + ph / 2 - 30;
+            g.fill(px, py, px + pw, py + ph, 0x99000000);
+            g.round(bx, by, bw, 64, POP);
+            g.text("Название команды", bx + 10, by + 8, TXT);
+            g.round(bx + 10, by + 22, bw - 20, 16, 0xFF1F1E27);
+            g.text(teamName + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : ""), bx + 15, by + 26, TXT);
+            g.text("Enter — создать, Esc — отмена", bx + 10, by + 46, DIM);
+        }
+        if (inviting) {
+            List<String> on = new ArrayList<>(); if (SkinShare.host != null) for (String n : SkinShare.host.online()) if (!n.equalsIgnoreCase(me) && !Squad.isMember(n)) on.add(n);
+            int bw = 240, bh = Math.min(ph - 20, 30 + Math.max(1, on.size()) * 14), bx = w / 2 - bw / 2, by = py + 10;
+            g.fill(px, py, px + pw, py + ph, 0x99000000);
+            g.round(bx, by, bw, bh, POP);
+            g.text("Кого позвать? (лучше — у кого MogLauncher)", bx + 8, by + 6, TXT);
+            if (on.isEmpty()) g.text("Никого нет онлайн", bx + 8, by + 20, DIM);
+            for (int i = 0; i < on.size(); i++) {
+                int yy = by + 20 + i * 14; if (yy > by + bh - 12) break;
+                boolean hov = in(mx, my, bx + 4, yy - 2, bw - 8, 13);
+                if (hov) g.round(bx + 4, yy - 2, bw - 8, 13, 0xFF2A2933);
+                boolean mog = dev.mog.client.MogMarkers.isMogUser(on.get(i));
+                g.text(on.get(i) + (mog ? "  · MogLauncher" : ""), bx + 10, yy + 1, mog ? 0xFFC4B5FD : TXT);
+            }
+        }
+        String hint = "Команда: свой чат (@текст) и голос  ·  ★ — лидер  ·  ПКМ по игроку (лидер) — убрать";
+        g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
+    }
+    private void teamClick(double mx, double my, int button) {
+        int top = contentTop(), x = px + 8, rw = pw - 16, colL = 200, rx = x + colL + 10, rww = rw - colL - 10;
+        String me = SkinShare.host == null ? "" : SkinShare.host.me();
+        if (teamName != null) { teamName = null; return; }
+        if (inviting) {
+            List<String> on = new ArrayList<>(); if (SkinShare.host != null) for (String n : SkinShare.host.online()) if (!n.equalsIgnoreCase(me) && !Squad.isMember(n)) on.add(n);
+            int bw = 240, bx = w / 2 - bw / 2, by = py + 10;
+            for (int i = 0; i < on.size(); i++) { int yy = by + 20 + i * 14; if (in(mx, my, bx + 4, yy - 2, bw - 8, 13)) { Squad.invite(on.get(i)); break; } }
+            inviting = false; return;
+        }
+        if (in(mx, my, rx + rww - 22, top + 1, 20, 10)) { Module v = Modules.get("voice"); if (v != null) { v.toggle(); Modules.save(); } return; }
+        if (!Squad.inSquad()) {
+            if (in(mx, my, x + 8, top + 34, colL - 16, 15)) { teamName = ""; return; }
+            int y = top + 70;
+            for (String k : new ArrayList<>(Squad.invites.keySet())) {
+                if (in(mx, my, x + colL - 84, y, 38, 15)) { Squad.accept(k); return; }
+                if (in(mx, my, x + colL - 44, y, 38, 15)) { Squad.decline(k); return; }
+                y += 18;
+            }
+        } else {
+            if (in(mx, my, x + 8, contentBottom() - 38, colL - 16, 15)) { inviting = true; return; }
+            if (in(mx, my, x + 8, contentBottom() - 20, colL - 16, 15)) { Squad.leave(); return; }
+            int y = top + 34;
+            for (String m : new ArrayList<>(Squad.members)) { if (button == 1 && in(mx, my, x + 6, y, colL - 12, 15) && !m.equals(me)) { Squad.kick(m); return; } y += 17; }
+        }
+    }
+
+    // ---------------- Помощь ----------------
+    private static final String[][] HELP = {
+        { "Как открыть меню", "Правый Shift — это меню. Внизу вкладки: Модули, Метки, Ивенты, Конфиги, Кнопки, Косметика, Аккаунты, Команда, Помощь." },
+        { "Модули", "Сверху категории (Визуалы, HUD, Утилиты…). ЛКМ по модулю — вкл/выкл. ПКМ — его настройки справа. Значок клавиши — назначить кнопку. Лупа — поиск по названию." },
+        { "Музыка", "В лаунчере вкладка «Музыка»: поиск по названию, топы, фонк, радио. Включи трек и заходи в игру — музыка играет в фоне, музыка Minecraft сама выключится. В игре: Pause — пауза, Page Down — следующий трек." },
+        { "Звуки мобов", "Модули → Утилиты → «Звуки игры» → ПКМ: галочка «Звуки мобов». Там же можно вернуть музыку Minecraft." },
+        { "Команда", "Вкладка «Команда» (значок людей) → «Создать команду» → «Позвать игрока». Друг увидит приглашение у себя в этой же вкладке и нажмёт «Да». Работает только у игроков с MogLauncher." },
+        { "Командный чат", "Пиши в обычный чат, начиная с @ — например «@идём на ивент». Это увидят только люди из команды, остальные — нет." },
+        { "Голосовой чат", "Модули → Утилиты → «Голосовой чат» (или переключатель во вкладке «Команда»). Лаунчер должен быть открыт — он берёт микрофон. Говорить — зажми B (кнопку меняешь в настройках модуля). Слышат только игроки с MogLauncher: рядом с тобой и вся команда." },
+        { "Эмоции", "M — колесо анимаций (танец «Я тебя могну» и другие). Любое движение — отмена." },
+        { "Метки", "Колёсико мыши — метка для друзей там, куда смотришь. Метки аирдропов и ивентов ставятся сами из чата и боссбара. Метки построек — Модули → Визуалы → «Метки построек»." },
+        { "Скин", "Свой скин рисуется в лаунчере во вкладке «Скин». В игре его видят игроки с MogLauncher (F5 — посмотреть на себя)." },
+        { "Запись", "F8 — начать/остановить запись видео (Xbox Game Bar). Видео — в папке «Видео → Клипы»." },
+        { "HUD", "Модули → HUD: что показывать на экране. «Редактор HUD» — расставить плашки мышкой. «Размер HUD» — мельче/крупнее." },
+    };
+    private void help(Gx g, int mx, int my) {
+        int top = contentTop(), bottom = contentBottom(), x = px + 10, rw = pw - 20;
+        // разбиваем текст на строки по ширине
+        List<String[]> lines = new ArrayList<>();
+        for (String[] h : HELP) {
+            lines.add(new String[] { h[0], "T" });
+            StringBuilder cur = new StringBuilder();
+            for (String word : h[1].split(" ")) {
+                if (g.width(cur + " " + word) > rw - 6) { lines.add(new String[] { cur.toString(), "B" }); cur = new StringBuilder(); }
+                if (cur.length() > 0) cur.append(' '); cur.append(word);
+            }
+            if (cur.length() > 0) lines.add(new String[] { cur.toString(), "B" });
+            lines.add(new String[] { "", "S" });
+        }
+        int total = 0; for (String[] l : lines) total += l[1].equals("T") ? 12 : l[1].equals("S") ? 5 : 10;
+        scroll2 = Math.max(0, Math.min(scroll2, Math.max(0, total - (bottom - top))));
+        g.scissor(px, top, px + pw, bottom);
+        int y = top - (int) scroll2;
+        for (String[] l : lines) {
+            if (l[1].equals("T")) { g.round(x, y + 1, 2, 8, ACC); g.text(l[0], x + 6, y + 1, TXT); y += 12; }
+            else if (l[1].equals("S")) y += 5;
+            else { g.text(l[0], x + 6, y, DIM); y += 10; }
+        }
+        g.unscissor();
+        String hint = "Колёсико — листать  ·  Правый Shift или Esc — закрыть";
+        g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
+    }
+
     // ---------------- Метки ----------------
     private void marks(Gx g, int mx, int my) {
         List<Waypoints.Wp> list = Waypoints.here();
@@ -506,7 +669,7 @@ public final class PulseGui {
         }
         // нижняя панель
         int dx = dockX(), dy = dockY();
-        for (int i = 0; i < DOCK_N; i++) if (in(mx, my, dx + 6 + i * 25, dy + 3, 20, 18)) { page = Page.values()[i]; settingsFor = null; scroll = 0; scroll2 = 0; editCmd = -1; bindCmd = -1; newNick = null; return true; }
+        for (int i = 0; i < DOCK_N; i++) if (in(mx, my, dx + 6 + i * 25, dy + 3, 20, 18)) { page = Page.values()[i]; settingsFor = null; scroll = 0; scroll2 = 0; editCmd = -1; bindCmd = -1; newNick = null; teamName = null; inviting = false; return true; }
         // шапка
         int ix = px + pw - 58;
         if (in(mx, my, ix + 14, py + 7, 12, 14)) { Mc.notify("Больше настроек — в лаунчере MogLauncher"); return true; }
@@ -535,6 +698,7 @@ public final class PulseGui {
             case BINDS -> bindsClick(mx, my, button);
             case COSMETICS -> cosmeticsClick(mx, my);
             case ACCOUNTS -> accountsClick(mx, my, button);
+            case TEAM -> teamClick(mx, my, button);
             default -> {}
         }
         return true;
@@ -630,6 +794,13 @@ public final class PulseGui {
 
     /** Возвращает true, если клавишу обработали. */
     public boolean key(int key) {
+        if (teamName != null) {
+            if (key == 256) teamName = null;
+            else if (key == 259 && !teamName.isEmpty()) teamName = teamName.substring(0, teamName.length() - 1);
+            else if (key == 257 || key == 335) { Squad.create(teamName); teamName = null; }
+            return true;
+        }
+        if (inviting && key == 256) { inviting = false; return true; }
         if (newNick != null) {
             if (key == 256) newNick = null;
             else if (key == 259 && !newNick.isEmpty()) newNick = newNick.substring(0, newNick.length() - 1);
@@ -662,11 +833,12 @@ public final class PulseGui {
         return false;
     }
     public boolean chr(String s) {
+        if (teamName != null) { if (teamName.length() < 20) teamName += s; return true; }
         if (newNick != null) { if (newNick.length() < 16) newNick += s; return true; }
         if (editCmd >= 0) { String t = dev.mog.client.MogBinds.text(editCmd); if (t.length() < 100) dev.mog.client.MogBinds.setText(editCmd, t + s); return true; }
         if (renaming && selWp != null) { if (selWp.name.length() < 24) selWp.name += s; return true; }
         if (query != null && page == Page.MODULES) { if (query.length() < 20) { query += s; scroll = 0; } return true; }
         return false;
     }
-    public void closed() { if (editCmd >= 0) dev.mog.client.MogBinds.save(); bindFor = null; zoomBind = false; bindCmd = -1; editCmd = -1; newNick = null; renaming = false; dragging = null; Modules.save(); }
+    public void closed() { if (editCmd >= 0) dev.mog.client.MogBinds.save(); bindFor = null; zoomBind = false; bindCmd = -1; editCmd = -1; newNick = null; teamName = null; inviting = false; renaming = false; dragging = null; Modules.save(); }
 }

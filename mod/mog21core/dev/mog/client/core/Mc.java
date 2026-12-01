@@ -225,6 +225,20 @@ public final class Mc {
     }
     public static boolean inNether() { try { return mc().field_1687.method_27983().method_29177().method_12832().equals("the_nether"); } catch (Throwable t) { return false; } }
 
+
+    private static net.minecraft.class_3419 src(String k) {
+        return switch (k) { case "music" -> net.minecraft.class_3419.field_15253; case "hostile" -> net.minecraft.class_3419.field_15251; case "neutral" -> net.minecraft.class_3419.field_15254; case "records" -> net.minecraft.class_3419.field_15247; default -> net.minecraft.class_3419.field_15250; };
+    }
+    public static double volume(String k) { return mc().field_1690.method_45578(src(k)).method_41753(); }
+    public static void setVolume(String k, double v) { var o = mc().field_1690.method_45578(src(k)); if (Math.abs(o.method_41753() - v) > 1e-4) o.method_41748(v); }
+    public static void chatLocal(String s) { mc().field_1705.method_1743().method_1812(net.minecraft.class_2561.method_43470(s)); }
+    public static java.util.List<Object[]> playersPos(double r) {
+        java.util.List<Object[]> out = new java.util.ArrayList<>(); var me = mc().field_1724; if (me == null || mc().field_1687 == null) return out;
+        for (var p : mc().field_1687.method_18456()) if (p != me && p.method_5739(me) <= r) out.add(new Object[] { p.method_5820(), p.method_23317(), p.method_23318() + p.method_5751(), p.method_23321() });
+        return out;
+    }
+    public static double[] eye() { var p = mc().field_1724; return new double[] { p.method_23317(), p.method_23318() + p.method_5751(), p.method_23321(), p.method_36454(), p.method_36455() }; }
+
     /** Тексты боссбаров. */
     public static java.util.List<String> bossBars() {
         java.util.List<String> out = new java.util.ArrayList<>();

@@ -12,9 +12,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Буква M в Tab у игроков с MogLauncher. */
-@Mixin(PlayerTabOverlay.class)
+@Mixin(value = PlayerTabOverlay.class, remap = false)
 public class TabMixin {
-    @Inject(method = "getNameForDisplay", at = @At("RETURN"), cancellable = true, require = 0)
+    @Inject(remap = false, method = "getNameForDisplay", at = @At("RETURN"), cancellable = true, require = 0)
     private void mog$badge(PlayerInfo info, CallbackInfoReturnable<Component> cir) {
         try {
         Component base = cir.getReturnValue();

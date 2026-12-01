@@ -14,6 +14,8 @@ const { checkMods, analyzeCrash, moveOff } = require('./src/launcher/modcheck');
 const net = require('./src/launcher/net');
 const updater = require('./src/launcher/updater');
 const mods = require('./src/launcher/mods');
+const bridge = require('./src/launcher/bridge');
+const music = require('./src/launcher/music');
 net.patchRequest(() => net.isMirror()); // игра качается с зеркала, если Mojang недоступен
 
 // Папка игры: %APPDATA%/.moglauncher
@@ -55,12 +57,19 @@ function createWindow() {
     width: 1400, height: 840, minWidth: 1180, minHeight: 720,
     frame: false, backgroundColor: '#0d0820', show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
   win.loadFile(path.join(__dirname, 'src', 'ui', 'index.html'));
   win.once('ready-to-show', () => win.show());
 }
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  createWindow();
+  // мост к моду в игре: музыка и голос
+  bridge.start((data) => send('bridge:sync', data)).catch(() => {});
+  // микрофон для голосового чата — разрешаем только своему окну
+  const { session } = require('electron');
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'audioCapture'));
+});
 app.on('window-all-closed', () => app.quit());
 
 const LOG = path.join(ROOT, 'launcher.log');
@@ -265,6 +274,13 @@ function encodeSkin(rgba) {
   return zlib.deflateSync(buf, { level: 9 }).toString('base64url');
 }
 ipcMain.handle('skin:get', () => db.skin || null);
+// ---------- музыка ----------
+ipcMain.handle('music:search', (_e, q) => music.search(String(q || '').slice(0, 80)));
+ipcMain.handle('music:radio', (_e, q) => music.radio({ q: String(q || '').slice(0, 80) }));
+ipcMain.handle('music:chart', (_e, id) => music.chart(String(id)));
+// ---------- мост с игрой ----------
+ipcMain.on('bridge:state', (_e, s) => bridge.setState(s));
+ipcMain.on('bridge:send', (_e, to, body) => bridge.queue(String(to), String(body).slice(0, 220)));
 ipcMain.handle('skin:save', (_e, d) => {
   if (!d) { db.skin = null; save(db); return { ok: true }; }
   if (SKIN_BAN.test(String(d.name || ''))) return { blocked: 'Название запрещено: политики и 18+ нельзя.' };
@@ -437,6 +453,7 @@ async function doLaunch(opts = {}, attempt = 0) {
     try {
       fs.mkdirSync(path.join(gameDir, 'config'), { recursive: true });
       fs.writeFileSync(path.join(gameDir, 'config', 'moglauncher-friends.txt'), db.friends.map((f) => f.name).join('\n'));
+      try { fs.writeFileSync(path.join(gameDir, 'config', 'moglauncher-bridge.txt'), bridge.fileText()); } catch {}
       const skinFile = path.join(gameDir, 'config', 'moglauncher-skin.txt');
       if (db.skin && db.skin.code) fs.writeFileSync(skinFile, db.skin.code); else fs.rmSync(skinFile, { force: true });
     } catch {}

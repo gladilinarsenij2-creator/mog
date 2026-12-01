@@ -38,6 +38,8 @@ function go(page) {
   if (page === 'crosshair') loadCrosshair();
   if (page === 'cosmetics') loadCosmetics();
   if (page === 'skin' && window.initSkinEditor) initSkinEditor();
+  if (page === 'music' && window.initMusic) initMusic();
+  if (page === 'voice' && window.initVoice) initVoice();
   pause3d();
 }
 // 3D-персонажи рисуются только когда их видно — иначе лаунчер зря грузит видеокарту

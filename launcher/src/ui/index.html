@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' data: blob: https://mc-heads.net https://cdn.modrinth.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'" />
+        content="default-src 'self'; img-src 'self' data: blob: https: http:; media-src 'self' blob: https: http:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'" />
   <title>MogLauncher</title>
   <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="styles.css" />
@@ -26,6 +26,8 @@
         <button class="nav" data-page="versions"><i data-ico="cube"></i>Версии</button>
         <button class="nav" data-page="mods"><i data-ico="puzzle"></i>Моды</button>
         <button class="nav" data-page="visuals"><i data-ico="spark"></i>Визуалы</button>
+        <button class="nav" data-page="music"><i data-ico="music"></i>Музыка</button>
+        <button class="nav" data-page="voice"><i data-ico="mic"></i>Голос</button>
         <button class="nav" data-page="skin" data-tip="Свой скин"><i data-ico="user"></i>Скин</button>
         <button class="nav" data-page="cosmetics"><i data-ico="crownico"></i>Косметика</button>
         <button class="nav" data-page="crosshair"><i data-ico="target"></i>Прицел</button>
@@ -237,6 +239,52 @@
       </section>
 
       <!-- КОСМЕТИКА -->
+      <section class="page" id="page-music">
+        <h2>Музыка <small>— играет и в лаунчере, и в игре (музыка Minecraft выключается сама)</small></h2>
+        <div class="mu-search">
+          <i data-ico="search"></i><input id="muQuery" placeholder="Название трека, артист или радиостанция…" />
+          <div class="seg" id="muSrc"><button data-src="track" class="on">Треки</button><button data-src="radio">Радио</button></div>
+        </div>
+        <div class="mu-chips" id="muChips">
+          <button data-chart="ru">🇷🇺 Топ России</button><button data-chart="world">🌍 Топ мира</button><button data-chart="phonk">🔥 Фонк</button>
+          <button data-chart="rap">🎤 Рэп</button><button data-chart="pop">✨ Поп</button><button data-chart="edm">🎧 Электроника</button>
+          <button data-chart="hits">📻 Хиты радио</button><button data-chart="lofi">☕ Lo-fi</button><button data-chart="rock">🎸 Рок</button>
+          <button data-chart="fav">♥ Избранное</button>
+        </div>
+        <div class="mu-title" id="muTitle">Выбери подборку или найди трек</div>
+        <div class="mu-list" id="muList"></div>
+        <p class="hint mu-note">Треки — из Audius (их выкладывают сами авторы, бесплатно и легально). «Топ России» и «Хиты радио» — живые популярные радиостанции. В игре: Pause — пауза, Page Down — следующий.</p>
+      </section>
+      <section class="page" id="page-voice">
+        <h2>Голосовой чат <small>— слышат только игроки с MogLauncher</small></h2>
+        <div class="vo-grid">
+          <div class="panel">
+            <h3>Как включить</h3>
+            <ol class="vo-steps">
+              <li>Зайди в игру через MogLauncher (лаунчер не закрывай — он передаёт голос).</li>
+              <li>В игре: <b>Правый Shift</b> → вкладка <b>Команда</b> (значок людей) → переключатель «Голосовой чат». Или: Модули → Утилиты → «Голосовой чат».</li>
+              <li>Говорить — <b>зажми B</b> (как рация). Кнопку и режим меняешь там же: ПКМ по модулю.</li>
+              <li>Слышно игроков с MogLauncher <b>рядом с тобой</b> и всю свою <b>команду</b> — где бы они ни были на сервере.</li>
+            </ol>
+            <h3>Команда</h3>
+            <ol class="vo-steps">
+              <li>Правый Shift → Команда → «Создать команду» → «Позвать игрока».</li>
+              <li>Друг видит приглашение там же и жмёт «Да».</li>
+              <li>Командный чат: пиши в обычный чат с <b>@</b> в начале, например <code>@идём на ивент</code>.</li>
+            </ol>
+          </div>
+          <div class="panel">
+            <h3>Микрофон</h3>
+            <select id="voMic"></select>
+            <div class="vo-meter"><i id="voLevel"></i></div>
+            <label class="switch-row"><span>Шумоподавление<small>Убирает фон и клавиатуру</small></span><input type="checkbox" id="voNoise" checked /><i class="switch"></i></label>
+            <div class="vo-gain"><span>Громкость микрофона <small id="voGainVal">100%</small></span><input type="range" id="voGain" min="0" max="200" value="100" /></div>
+            <h3>Сейчас</h3>
+            <div id="voStatus" class="vo-status">Игра не запущена</div>
+            <div id="voPeers" class="vo-peers"></div>
+          </div>
+        </div>
+      </section>
       <section class="page" id="page-skin">
         <h2>Свой скин <small>— рисуй прямо на персонаже, в игре его видят игроки с MogLauncher</small></h2>
         <div class="se2">
@@ -270,8 +318,8 @@
             <div class="se-pal"><button data-secol="#000000" style="background:#000000"></button><button data-secol="#ffffff" style="background:#ffffff"></button><button data-secol="#1f2937" style="background:#1f2937"></button><button data-secol="#6b7280" style="background:#6b7280"></button><button data-secol="#8b5cf6" style="background:#8b5cf6"></button><button data-secol="#6d28d9" style="background:#6d28d9"></button><button data-secol="#ec4899" style="background:#ec4899"></button><button data-secol="#ef4444" style="background:#ef4444"></button><button data-secol="#f97316" style="background:#f97316"></button><button data-secol="#facc15" style="background:#facc15"></button><button data-secol="#22c55e" style="background:#22c55e"></button><button data-secol="#15803d" style="background:#15803d"></button><button data-secol="#06b6d4" style="background:#06b6d4"></button><button data-secol="#3b82f6" style="background:#3b82f6"></button><button data-secol="#1e3a8a" style="background:#1e3a8a"></button><button data-secol="#78350f" style="background:#78350f"></button><button data-secol="#c8956d" style="background:#c8956d"></button><button data-secol="#e0ac69" style="background:#e0ac69"></button><button data-secol="#8d5524" style="background:#8d5524"></button><button data-secol="#f1c27d" style="background:#f1c27d"></button></div>
             <div class="se2-lbl">Развёртка (тоже можно рисовать)</div>
             <canvas id="seCanvas"></canvas>
-            <div class="se2-lbl">Начать с шаблона</div>
-            <div class="se2-row wrap"><button data-setpl="mog">Мог</button><button data-setpl="hoodie">Худи</button><button data-setpl="red">Красный</button><button data-setpl="blank">Чистый</button></div>
+            <div class="se2-lbl">Готовые скины (клик — взять и дорисовать)</div>
+            <div class="se2-gallery" id="seGallery"></div>
             <input id="seName" maxlength="24" placeholder="Название скина" />
             <button class="btn" id="seSave">Надеть скин</button>
             <div class="se2-row wrap">
@@ -285,6 +333,7 @@
       </section>
       <section class="page" id="page-cosmetics">
         <h2 class="page-title">Косметика <small class="hint">— бесплатно</small></h2>
+        <div class="cos-skins"><b>Готовые скины</b><span>Король, ниндзя, рыцарь, робот, космонавт, пират, геймер, зомби — бери и дорисовывай</span><button class="btn" data-goto="skin">Открыть скины</button></div>
         <div class="cos-wrap">
           <div class="panel cos-preview">
             <canvas id="cos3d" title="Покрути мышкой"></canvas>
@@ -478,11 +527,22 @@
   </div>
 
   <div id="toast"></div>
+  <div class="player" id="player" hidden>
+    <img id="plArt" alt="" />
+    <div class="pl-info"><b id="plTitle">—</b><small id="plArtist"></small></div>
+    <div class="pl-ctrl"><button id="plPrev" title="Назад">⏮</button><button id="plPlay" class="pl-main" title="Пауза">⏸</button><button id="plNext" title="Дальше">⏭</button></div>
+    <div class="pl-bar"><span id="plCur">0:00</span><input type="range" id="plSeek" min="0" max="1000" value="0" /><span id="plDur">0:00</span></div>
+    <button id="plFav" title="В избранное">♡</button>
+    <input type="range" id="plVol" min="0" max="100" value="70" title="Громкость" />
+  </div>
+  <audio id="audio" preload="none"></audio>
   <script src="vendor/skinview3d.bundle.js"></script>
   <script src="pixel.js"></script>
   <script src="icons.js"></script>
   <script src="app.js"></script>
   <script src="skineditor.js"></script>
+  <script src="music.js"></script>
+  <script src="voice.js"></script>
   <script src="ai-kb.js"></script>
   <script src="assistant.js"></script>
 </body>

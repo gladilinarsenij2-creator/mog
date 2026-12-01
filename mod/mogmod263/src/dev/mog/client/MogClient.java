@@ -56,13 +56,19 @@ public class MogClient implements ClientModInitializer {
             MogMarkers.onServerMessage(t);
             return true;
         });
+        // сообщение с @ в начале — в командный чат MogLauncher, а не всем
+        net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(msg -> {
+            if (msg.startsWith("@") && dev.mog.client.core.Squad.inSquad()) { dev.mog.client.core.Squad.chat(msg.substring(1)); return false; }
+            return true;
+        });
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_CHAT.register((msg, signed, sender, params, time) -> {
             String t = msg.getString();
             if (t.contains(MogMarkers.TAG)) return !MogMarkers.onTagged(t, sender != null ? sender.name() : null);
             return true;
         });
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { MogMarkers.clear(); MogCosmetics.reset(); dev.mog.client.core.SkinShare.reset(); });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { MogMarkers.clear(); MogCosmetics.reset(); dev.mog.client.core.SkinShare.reset(); dev.mog.client.core.Squad.reset(); });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, c) -> dev.mog.client.core.SkinShare.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()));
+        dev.mog.client.core.Bridge.configDir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
         dev.mog.client.core.SkinShare.host = new dev.mog.client.core.SkinShare.Host() {
             public void sendMsg(String to, String text) { var c = net.minecraft.client.Minecraft.getInstance().getConnection(); if (c != null) c.sendCommand("msg " + to + " " + text); }
             public java.util.List<String> online() { var c = net.minecraft.client.Minecraft.getInstance().getConnection(); java.util.List<String> l = new java.util.ArrayList<>(); if (c != null) for (var i : c.getOnlinePlayers()) l.add(i.getProfile().name()); return l; }
@@ -84,9 +90,11 @@ public class MogClient implements ClientModInitializer {
             MogBinds.tick(mc);
             MogCosmetics.tick(mc);
             MogSkinApply.tick(mc);
+            MogSelfTest.tick(mc);
             dev.mog.client.core.SkinShare.tick(MogMarkers.mogUsers, MogSettings.friends);
             MogMarkers.scanBossBars();
             MogMarkers.scanStructures();
+            dev.mog.client.core.Bridge.tick(MogMarkers.mogUsers);
             dev.mog.client.core.Features.tick();
             if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen ps && ps.showsPauseMenu()) mc.gui.setScreen(new MogPauseScreen());
             if (mc.player != null) dev.mog.client.core.Modules.tickKeys(mc.gui.screen() == null);
