@@ -269,6 +269,7 @@ public final class Mc {
 
     // ---- «призрак» убитого: копия, которую видно только тебе (убегает, в неё бьёт шахед) ----
     private static int ghostIds = -2000000;
+    public static final java.util.Set<Object> hidden = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     public static Object ghost(Object victim) {
         try {
             var lvl = mc().level; Entity v = (Entity) victim, g;
@@ -280,7 +281,7 @@ public final class Mc {
                 for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) try { l.setItemSlot(slot, lv.getItemBySlot(slot).copy()); } catch (Throwable ignored) {}
             }
             lvl.addEntity(g);
-            v.setInvisible(true);
+            v.setInvisible(true); hidden.add(v);
             return g;
         } catch (Throwable t) { System.out.println("[MOG] призрак не создан: " + t); t.printStackTrace(System.out); return null; }
     }

@@ -14,7 +14,8 @@
     "ItemFlatMixin",
     "EmoteMixin",
     "EffectsMixin",
-    "LoadMixin"
+    "LoadMixin",
+    "PoofMixin"
   ],
   "injectors": {
     "defaultRequire": 0

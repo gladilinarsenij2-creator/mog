@@ -96,6 +96,7 @@ public final class WorldFx {
     // ---------- сборка кадра ----------
     /** Все квады кадра; cx,cy,cz — позиция камеры. */
     public static List<Quad> build(double cx, double cy, double cz) {
+        try { Features.killCheck(); } catch (Throwable ignored) {}
         List<Quad> out = new ArrayList<>();
         if (!Mc.inGame()) return out;
         long now = System.currentTimeMillis();

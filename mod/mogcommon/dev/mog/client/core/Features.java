@@ -95,20 +95,7 @@ public final class Features {
         chatSize();
         Emotes.tick();
         long now = System.currentTimeMillis();
-        // цель умерла сразу после удара — эффект убийства
-        if (lastTarget != null) {
-            if (!Mc.alive(lastTarget) && now - lastHitAt < 3000) {
-                System.out.println("[MOG] убийство: " + Mc.entityName(lastTarget));
-                Module ke = Modules.get("kill_effect");
-                boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;
-                if (ke.on() && who) {
-                    double[] pos = lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget);
-                    if (ke.s("type").mode == 0 && ke.s("flee").bool) flee(lastTarget, pos); else killEffect(pos);
-                }
-                lastTarget = null;
-            } else if (now - lastHitAt > 8000) lastTarget = null;
-            else lastTargetPos = Mc.entityPos(lastTarget);
-        }
+        killCheck();
         // круги при прыжке
         boolean ground = Mc.onGround();
         if (groundWas && !ground && Mc.yVel() > 0.2 && Modules.on("jump_circles")) { double[] p = Mc.myPos(); WorldFx.onJump(p[0], p[1], p[2]); }
@@ -150,24 +137,44 @@ public final class Features {
         if (now - comboAt > 2500) combo = 0;
     }
 
+    /** Цель умерла после удара — запускаем эффект. Вызывается и каждый кадр, чтобы смерть не успела мелькнуть. */
+    public static void killCheck() {
+        if (!Mc.inGame()) return;
+        long now = System.currentTimeMillis();
+        if (lastTarget != null) {
+            if (!Mc.alive(lastTarget) && now - lastHitAt < 3000) {
+                System.out.println("[MOG] убийство: " + Mc.entityName(lastTarget));
+                Module ke = Modules.get("kill_effect");
+                boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;
+                if (ke.on() && who) {
+                    double[] pos = lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget);
+                    if (ke.s("type").mode == 0 && ke.s("flee").bool) flee(lastTarget, pos); else killEffect(pos);
+                }
+                lastTarget = null;
+            } else if (now - lastHitAt > 8000) lastTarget = null;
+            else lastTargetPos = Mc.entityPos(lastTarget);
+        }
+    }
+
     // убитый «вскакивает» и бежит от тебя, шахед догоняет его
+    private static final double WALK = 0.9, WALK_SPEED = 2.2; // моб «как ни в чём не бывало» уходит, потом прилетает шахед
     private static final java.util.List<Object[]> fleeing = new java.util.ArrayList<>(); // ghost, start, x,y,z, dx,dz, yaw
     private static void flee(Object victim, double[] p) {
         Object g = Mc.ghost(victim);
         double[] me = Mc.myPos(); double dx = p[0] - me[0], dz = p[2] - me[2], l = Math.max(0.01, Math.hypot(dx, dz)); dx /= l; dz /= l;
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        double run = 4.5 * WorldFx.DIVE; // столько пробежит до удара
+        double run = WALK_SPEED * (WALK + WorldFx.DIVE); // столько пройдёт до удара
         double ex = p[0] + dx * run, ez = p[2] + dz * run;
-        WorldFx.onKill(ex, p[1], ez, 0, Math.atan2(-dz, -dx)); // шахед заходит сзади-сверху по ходу бега
+        WorldFx.onKill(ex, p[1], ez, (long) (WALK * 1000), Math.atan2(-dz, -dx)); // шахед заходит сзади-сверху по ходу движения
         if (g != null) fleeing.add(new Object[] { g, System.currentTimeMillis(), p[0], p[1], p[2], dx, dz, yaw });
     }
     static void fleeTick() {
         long now = System.currentTimeMillis();
         for (java.util.Iterator<Object[]> it = fleeing.iterator(); it.hasNext(); ) {
             Object[] f = it.next(); double t = (now - (Long) f[1]) / 1000.0;
-            if (t >= WorldFx.DIVE) { Mc.ghostRemove(f[0]); it.remove(); continue; }
-            double d = 4.5 * t;
-            Mc.ghostMove(f[0], (Double) f[2] + (Double) f[5] * d, (Double) f[3] + Math.abs(Math.sin(t * 12)) * 0.08, (Double) f[4] + (Double) f[6] * d, (Float) f[7], 1f);
+            if (t >= WALK + WorldFx.DIVE) { Mc.ghostRemove(f[0]); it.remove(); continue; }
+            double d = WALK_SPEED * t;
+            Mc.ghostMove(f[0], (Double) f[2] + (Double) f[5] * d, (Double) f[3], (Double) f[4] + (Double) f[6] * d, (Float) f[7], 0.6f);
         }
     }
 
