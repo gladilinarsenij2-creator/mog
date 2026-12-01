@@ -31,7 +31,7 @@ done
 # своя тест-настройка: сразу в мир
 # тестовый ресурспак с «большим» предметом (как кастомные головы на серверах)
 R=game/resourcepacks/mogtest; mkdir -p $R/assets/mogtest/items $R/assets/mogtest/models/item
-echo '{"pack":{"pack_format":80,"min_format":[1,0],"max_format":[999,0],"description":"mogtest"}}' > $R/pack.mcmeta
+echo '{"pack":{"pack_format":80,"min_format":[65,0],"max_format":[999,0],"description":"mogtest"}}' > $R/pack.mcmeta
 echo '{"model":{"type":"minecraft:model","model":"mogtest:item/big"}}' > $R/assets/mogtest/items/big.json
 echo '{"parent":"minecraft:block/cube_all","textures":{"all":"minecraft:block/emerald_block"},"display":{"gui":{"rotation":[30,225,0],"scale":[1.3,1.3,1.3]}}}' > $R/assets/mogtest/models/item/big.json
 printf 'resourcePacks:["vanilla","file/mogtest"]\ntutorialStep:none\n' > game/options.txt
