@@ -14,6 +14,7 @@ jobs:
         include:
           - { mc: '26.2', mod: mogmod26, core: mog26core }
           - { mc: '26.3', mod: mogmod263, core: mog263core }
+          - { mc: '1.21.11', mod: mogmod, core: mog21core }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

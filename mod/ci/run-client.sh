@@ -20,13 +20,14 @@ dl "$FAPI" game/mods/fabric-api.jar; mkdir -p fapi_x; (cd fapi_x && unzip -qo ..
 # собираем мод
 M=$GITHUB_WORKSPACE/mod; mkdir -p stubs && javac -nowarn -d stubs $(find $M/mogstubs -name "*.java")
 CP="client.jar:fapi_x:stubs:$(ls libs/*.jar | paste -sd:)"
+if [ -f "$M/ci/jars/moglauncher-client-$MC.jar" ]; then cp "$M/ci/jars/moglauncher-client-$MC.jar" game/mods/moglauncher.jar; else
 mkdir out; javac -nowarn -encoding UTF-8 --release 25 -proc:none -cp "$CP" -d out $(find $M/$MODDIR/src $M/mogcommon $M/$CORE -name "*.java") >> "$LOG" 2>&1 || { echo "COMPILE FAIL" >> "$LOG"; exit 0; }
-cp -r $M/$MODDIR/res/* out/ && rm -rf out/org; (cd out && zip -qr ../game/mods/moglauncher.jar .)
+cp -r $M/$MODDIR/res/* out/ && rm -rf out/org; (cd out && zip -qr ../game/mods/moglauncher.jar .); fi
 # своя тест-настройка: сразу в мир
 mkdir -p game/config; echo "selftest=1" > game/config/moglauncher-selftest.txt
 RCP="$(ls libs/*.jar | paste -sd:):client.jar"
 export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5
-timeout 330 xvfb-run -a -s "-screen 0 1280x720x24" java -Xmx2G -Dfabric.gameJarPath=client.jar -Dmixin.debug.verbose=true -Dmixin.debug.countInjections=true \
+timeout ${RUN_TIMEOUT:-330} xvfb-run -a -s "-screen 0 1280x720x24" java -Xmx2G -Dfabric.gameJarPath=client.jar -Dmixin.debug.verbose=true -Dmixin.debug.countInjections=true \
   -cp "$RCP" $MAIN --gameDir game --assetsDir assets --assetIndex x --version $MC --accessToken 0 --username MogTest --uuid 00000000-0000-0000-0000-000000000001 --userType legacy \
   >> "$OUT/stdout-$MC.txt" 2>&1
 echo "exit $?" >> "$LOG"
