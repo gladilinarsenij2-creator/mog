@@ -10,9 +10,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Плащ MogLauncher (и элитры того же цвета) у игроков, выбравших косметику. */
-@Mixin(AbstractClientPlayer.class)
+@Mixin(value = AbstractClientPlayer.class, remap = false)
 public class SkinMixin {
-    @Inject(method = "getSkin", at = @At("RETURN"), cancellable = true, require = 0)
+    @Inject(remap = false, method = "getSkin", at = @At("RETURN"), cancellable = true, require = 0)
     private void mog$cape(CallbackInfoReturnable<PlayerSkin> cir) {
         try {
         PlayerSkin s = cir.getReturnValue();

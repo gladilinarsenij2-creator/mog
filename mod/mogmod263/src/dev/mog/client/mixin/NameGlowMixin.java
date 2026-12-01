@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Подсветка друзей и тиммейтов контуром. */
-@Mixin(Minecraft.class)
+@Mixin(value = Minecraft.class, remap = false)
 public class NameGlowMixin {
-    @Inject(method = "shouldEntityAppearGlowing", at = @At("RETURN"), cancellable = true, require = 0)
+    @Inject(remap = false, method = "shouldEntityAppearGlowing", at = @At("RETURN"), cancellable = true, require = 0)
     private void mog$glow(Entity e, CallbackInfoReturnable<Boolean> cir) {
         if (!Modules.on("body_glow") || !(e instanceof Player p)) return;
         Minecraft mc = (Minecraft) (Object) this;

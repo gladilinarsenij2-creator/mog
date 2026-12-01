@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Выкинутые предметы лежат на земле плашмя и не крутятся/не прыгают. */
-@Mixin(ItemEntityRenderer.class)
+@Mixin(value = ItemEntityRenderer.class, remap = false)
 public class ItemFlatMixin {
     private static final RandomSource MOG_RND = RandomSource.create();
-    @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(remap = false, method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("HEAD"), cancellable = true, require = 0)
     private void mog$flat(ItemEntityRenderState s, PoseStack ps, SubmitNodeCollector c, CameraRenderState cam, CallbackInfo ci) {
         if (!dev.mog.client.core.Modules.on("flat_items")) return;
         try {
