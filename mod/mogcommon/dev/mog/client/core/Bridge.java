@@ -1,0 +1,100 @@
+package dev.mog.client.core;
+
+import com.google.gson.*;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.file.*;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/**
+ * Связь игры с лаунчером MogLauncher на этом же компьютере (127.0.0.1): музыка, голосовой чат.
+ * Лаунчер пишет порт в config/moglauncher-bridge.txt. Ничего не уходит в интернет.
+ */
+public final class Bridge {
+    private Bridge() {}
+    private static HttpClient http;
+    private static String url, token;
+    private static volatile String payload;
+    private static volatile boolean busy;
+    private static long next, nextFile;
+    public static volatile boolean connected, musicPlaying;
+    public static volatile String musicTitle = "";
+    public static volatile Set<String> speaking = Set.of();
+    public static volatile boolean voiceReady;
+    private static final ConcurrentLinkedQueue<String[]> inbox = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<String> cmds = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<String[]> outbox = new ConcurrentLinkedQueue<>();
+    public static Path configDir;
+
+    /** Голосовое служебное сообщение от игрока — передаём лаунчеру. */
+    public static void voiceIn(String who, String body) { inbox.add(new String[] { who, body }); while (inbox.size() > 200) inbox.poll(); }
+    public static void command(String c) { cmds.add(c); }
+
+    /** Каждый тик игры. */
+    public static void tick(Set<String> mogUsers) {
+        long now = System.currentTimeMillis();
+        // отправка того, что попросил лаунчер (сигналы голоса)
+        String[] o;
+        while ((o = outbox.poll()) != null) SkinShare.send(o[0], "[MOG]V " + o[1], true);
+        if (now >= nextFile) { nextFile = now + 5000; readFile(); }
+        if (url == null || busy || now < next) return;
+        next = now + 200;
+        JsonObject j = new JsonObject();
+        boolean in = Mc.inGame();
+        j.addProperty("inGame", in);
+        if (in) {
+            j.addProperty("me", SkinShare.host != null ? SkinShare.host.me() : "");
+            j.addProperty("server", Mc.serverId());
+            double[] e = Mc.eye(); JsonArray p = new JsonArray(); for (double d : e) p.add(d); j.add("pos", p);
+            JsonArray sq = new JsonArray(); for (String s : Squad.members) sq.add(s); j.add("squad", sq);
+            JsonArray mu = new JsonArray(); for (String s : mogUsers) mu.add(s); j.add("mog", mu);
+            JsonArray near = new JsonArray();
+            for (Object[] pl : Mc.playersPos(96)) { JsonArray a = new JsonArray(); a.add((String) pl[0]); a.add((double) pl[1]); a.add((double) pl[2]); a.add((double) pl[3]); near.add(a); }
+            j.add("near", near);
+            if (SkinShare.host != null) { JsonArray on = new JsonArray(); for (String s : SkinShare.host.online()) on.add(s); j.add("online", on); }
+        }
+        Module v = Modules.get("voice");
+        j.addProperty("voiceOn", v != null && v.on());
+        if (v != null) {
+            j.addProperty("voiceMode", v.s("mode").mode);          // 0 — рядом + команда, 1 — только команда
+            j.addProperty("ptt", v.s("ptt").bool);
+            j.addProperty("talk", !v.s("ptt").bool || (Mc.keyDown(Modules.pttKey()) && Mc.screenFree()));
+            j.addProperty("radius", v.s("radius").num);
+            j.addProperty("volume", v.s("volume").num);
+        }
+        JsonArray ib = new JsonArray(); String[] m; while ((m = inbox.poll()) != null) { JsonArray a = new JsonArray(); a.add(m[0]); a.add(m[1]); ib.add(a); }
+        j.add("inbox", ib);
+        JsonArray cm = new JsonArray(); String c; while ((c = cmds.poll()) != null) cm.add(c); j.add("cmd", cm);
+        payload = j.toString();
+        busy = true;
+        Thread t = new Thread(Bridge::send, "mog-bridge"); t.setDaemon(true); t.start();
+    }
+
+    private static void readFile() {
+        try {
+            if (configDir == null) return;
+            Path f = configDir.resolve("moglauncher-bridge.txt");
+            if (!Files.exists(f)) { url = null; connected = false; return; }
+            String[] s = Files.readString(f).trim().split("\\s+");
+            url = "http://127.0.0.1:" + Integer.parseInt(s[0]) + "/sync"; token = s.length > 1 ? s[1] : "";
+            if (http == null) http = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(600)).build();
+        } catch (Exception e) { url = null; }
+    }
+
+    private static void send() {
+        try {
+            HttpRequest rq = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMillis(900)).header("X-Mog", token)
+                .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
+            HttpResponse<String> r = http.send(rq, HttpResponse.BodyHandlers.ofString());
+            JsonObject j = JsonParser.parseString(r.body()).getAsJsonObject();
+            connected = true;
+            if (j.has("music")) { JsonObject mu = j.getAsJsonObject("music"); musicPlaying = mu.get("playing").getAsBoolean(); musicTitle = mu.has("title") ? mu.get("title").getAsString() : ""; }
+            if (j.has("out")) for (JsonElement e : j.getAsJsonArray("out")) { JsonArray a = e.getAsJsonArray(); outbox.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString() }); }
+            if (j.has("speaking")) { Set<String> s = new HashSet<>(); for (JsonElement e : j.getAsJsonArray("speaking")) s.add(e.getAsString().toLowerCase(Locale.ROOT)); speaking = s; }
+            voiceReady = j.has("voiceReady") && j.get("voiceReady").getAsBoolean();
+        } catch (Exception e) { connected = false; musicPlaying = false; }
+        finally { busy = false; }
+    }
+}

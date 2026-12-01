@@ -227,6 +227,22 @@ public final class Mc {
     }
     public static boolean inNether() { try { return mc().level.dimension().identifier().getPath().equals("the_nether"); } catch (Throwable t) { return false; } }
 
+
+    // ---------- звук и чат (для музыки лаунчера, команды) ----------
+    private static net.minecraft.sounds.SoundSource src(String k) {
+        return switch (k) { case "music" -> net.minecraft.sounds.SoundSource.MUSIC; case "hostile" -> net.minecraft.sounds.SoundSource.HOSTILE; case "neutral" -> net.minecraft.sounds.SoundSource.NEUTRAL; case "records" -> net.minecraft.sounds.SoundSource.RECORDS; default -> net.minecraft.sounds.SoundSource.MASTER; };
+    }
+    public static double volume(String k) { return mc().options.getSoundSourceOptionInstance(src(k)).get(); }
+    public static void setVolume(String k, double v) { var o = mc().options.getSoundSourceOptionInstance(src(k)); if (Math.abs(o.get() - v) > 1e-4) o.set(v); }
+    public static void chatLocal(String s) { mc().gui.hud.getChat().addClientSystemMessage(net.minecraft.network.chat.Component.literal(s)); }
+    /** Игроки рядом с координатами: ник, x, y, z. */
+    public static java.util.List<Object[]> playersPos(double r) {
+        java.util.List<Object[]> out = new java.util.ArrayList<>(); var me = mc().player; if (me == null || mc().level == null) return out;
+        for (var p : mc().level.players()) if (p != me && p.distanceTo(me) <= r) out.add(new Object[] { p.getScoreboardName(), p.getX(), p.getY() + p.getEyeHeight(), p.getZ() });
+        return out;
+    }
+    public static double[] eye() { var p = mc().player; return new double[] { p.getX(), p.getY() + p.getEyeHeight(), p.getZ(), p.getYRot(), p.getXRot() }; }
+
     /** Тексты боссбаров (там серверы часто пишут ивенты: «Аирдроп | x: … z: …»). */
     public static java.util.List<String> bossBars() {
         java.util.List<String> out = new java.util.ArrayList<>();

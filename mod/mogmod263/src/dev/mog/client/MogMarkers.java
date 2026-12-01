@@ -264,6 +264,10 @@ public final class MogMarkers {
         else if (text.contains(TAG + "R")) { final String w = who; list.removeIf(o -> !o.event && o.label.equals(w)); }
         m = COSM.matcher(text);
         if (m.find()) MogCosmetics.receive(who, m.group(1), m.group(2), m.group(3));
+        int ti = text.indexOf(TAG + "T ");
+        if (ti >= 0) dev.mog.client.core.Squad.receive(who, text.substring(ti + TAG.length() + 2).trim());
+        int vi = text.indexOf(TAG + "V ");
+        if (vi >= 0) dev.mog.client.core.Bridge.voiceIn(who, text.substring(vi + TAG.length() + 2).trim());
         m = SKIN.matcher(text);
         if (m.find()) dev.mog.client.core.SkinShare.receive(who, m.group(1), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), m.group(4));
         return true;

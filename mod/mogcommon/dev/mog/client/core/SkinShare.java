@@ -75,6 +75,14 @@ public final class SkinShare {
         if (!sentTo.contains(who.toLowerCase(Locale.ROOT))) sendTo(who);
     }
 
+    /** Общая очередь служебных /msg (скин, команда, голос) — одна на всё, чтобы сервер не посчитал спамом. */
+    public static void send(String to, String text, boolean urgent) {
+        String[] m = { to, text };
+        if (urgent) queue.addFirst(m); else queue.add(m);
+        while (queue.size() > 120) queue.pollLast();
+    }
+    public static int queued() { return queue.size(); }
+
     /** Поставить в очередь отправку своего скина игроку. */
     public static void sendTo(String who) {
         if (mine == null) return;
@@ -93,7 +101,7 @@ public final class SkinShare {
         if (!queue.isEmpty() && now >= nextSend) {
             String[] m = queue.poll();
             try { host.sendMsg(m[0], m[1]); } catch (Throwable ignored) {}
-            nextSend = now + 1200;
+            nextSend = now + (queue.size() > 6 ? 900 : 700);
         }
         if (mine != null && queue.isEmpty() && now >= nextScan) {
             nextScan = now + 3000;
