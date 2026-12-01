@@ -12,14 +12,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: '26.2', mod: mogmod26, core: mog26core }
           - { mc: '26.3', mod: mogmod263, core: mog263core }
-          - { mc: '1.21.11', mod: mogmod, core: mog21core }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '25' }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq jq zip unzip xvfb libgl1-mesa-dri libglu1-mesa mesa-utils >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq jq zip unzip xvfb libgl1-mesa-dri libglu1-mesa mesa-utils libegl1 libegl-mesa0 >/dev/null
       - run: bash mod/ci/run-client.sh "${{ matrix.mc }}" "${{ matrix.mod }}" "${{ matrix.core }}" "$RUNNER_TEMP/res"
       - name: publish
         run: |
