@@ -1,4 +1,4 @@
-// Голосовой чат MogLauncher: напрямую между компьютерами игроков (WebRTC), без своего сервера.
+// Голосовой чат Hit Launcher: напрямую между компьютерами игроков (WebRTC), без своего сервера.
 // Договариваются через игру: мод передаёт короткие сообщения /msg «[MOG]V …». Слышат только игроки с MogLauncher.
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -176,13 +176,13 @@
   function setStatus(t) { $('#voStatus').textContent = t; }
   function renderPeers() {
     const rows = [...peers.entries()].map(([w, p]) => `<div class="vo-peer ${levelOf(p.analyser) > 0.04 ? 'talk' : ''}"><b>${w}</b><small>${{ connected: 'на связи', connecting: 'соединяюсь…', new: 'соединяюсь…', failed: 'не получилось (сеть)', disconnected: 'обрыв' }[p.pc.connectionState] || p.pc.connectionState}</small></div>`);
-    $('#voPeers').innerHTML = rows.join('') || '<p class="hint">Пока никого. Рядом должны быть игроки с MogLauncher или твоя команда.</p>';
+    $('#voPeers').innerHTML = rows.join('') || '<p class="hint">Пока никого. Рядом должны быть игроки с Hit Launcher или твоя команда.</p>';
   }
   setInterval(() => {
     const speaking = [...peers.entries()].filter(([, p]) => levelOf(p.analyser) > 0.04).map(([w]) => w);
     const ml = levelOf(micAnalyser);
     $('#voLevel').style.width = Math.min(100, ml * 400) + '%';
-    if (Date.now() - lastGame > 3000) { game = null; setStatus('Игра не запущена (или в ней нет мода MogLauncher)'); for (const k of [...peers.keys()]) drop(k); }
+    if (Date.now() - lastGame > 3000) { game = null; setStatus('Игра не запущена (или в ней нет мода Hit Launcher)'); for (const k of [...peers.keys()]) drop(k); }
     else if (!game.voiceOn) setStatus('В игре голосовой чат выключен: Правый Shift → Команда → переключатель');
     else setStatus(micTrack ? (game.talk ? '🎤 Ты говоришь' : `Готово. Говорить — зажми кнопку рации в игре`) : 'Включаю микрофон…');
     if (document.querySelector('#page-voice.active')) renderPeers();

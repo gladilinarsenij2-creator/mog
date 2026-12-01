@@ -166,7 +166,7 @@ function writeCrosshairFile(file, c) {
   if (c.length == null || isNaN(c.length)) { c.length = 2.5; c.thickness = 0.5; c.gap = -1.5; }
   const h = (v) => (v | 0).toString(16).padStart(2, '0').toUpperCase();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, ['# MogLauncher crosshair (CS2)', 'enabled=' + c.enabled, 'cs_style=' + c.style, 'cs_length=' + c.length, 'cs_thickness=' + c.thickness,
+  fs.writeFileSync(file, ['# Hit Launcher crosshair (CS2)', 'enabled=' + c.enabled, 'cs_style=' + c.style, 'cs_length=' + c.length, 'cs_thickness=' + c.thickness,
     'cs_gap=' + c.gap, 'outline=' + c.outline, 'cs_outline=' + c.outlineThk, 'cs_dot=' + c.dot, 'cs_t=' + c.tStyle, 'cs_alpha=' + c.alpha,
     'color=FF' + h(c.red) + h(c.green) + h(c.blue)].join('\n') + '\n');
 }
@@ -193,7 +193,7 @@ function syncCosmetic(v) {
     const f = cosFile(v); let mt = 0; try { mt = fs.statSync(f).mtimeMs; } catch {}
     if (!mt || (db.settings.cosmeticStamp || 0) > mt) {
       fs.mkdirSync(path.dirname(f), { recursive: true });
-      fs.writeFileSync(f, `# MogLauncher cosmetics\ncape=${db.settings.cosmetic.cape}\nhat=${db.settings.cosmetic.hat}\nback=${db.settings.cosmetic.back || 'none'}\n`);
+      fs.writeFileSync(f, `# Hit Launcher cosmetics\ncape=${db.settings.cosmetic.cape}\nhat=${db.settings.cosmetic.hat}\nback=${db.settings.cosmetic.back || 'none'}\n`);
     }
   } catch {}
 }
@@ -322,7 +322,7 @@ async function importBundle(file) {
   return true;
 }
 ipcMain.handle('bundle:import', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Выбери готовую сборку MogLauncher', filters: [{ name: 'Готовая сборка', extensions: ['zip'] }], properties: ['openFile'] });
+  const r = await dialog.showOpenDialog(win, { title: 'Выбери готовую сборку Hit Launcher', filters: [{ name: 'Готовая сборка', extensions: ['zip'] }], properties: ['openFile'] });
   if (r.canceled || !r.filePaths[0]) return false;
   return importBundle(r.filePaths[0]);
 });
@@ -441,7 +441,7 @@ async function doLaunch(opts = {}, attempt = 0) {
     const gameDir = path.join(ROOT, 'instances', v.id);
     fs.mkdirSync(gameDir, { recursive: true });
 
-    status('Готовлю меню MogLauncher…', 0);
+    status('Готовлю меню Hit Launcher…', 0);
     prepareInstance(gameDir, v, db.servers, path.join(__dirname, 'src', 'assets'));
     if (v.loader === 'fabric') { syncCrosshair(v); syncCosmetic(v); }
     // бинды: клавиша → команда. Что поменяли позже (лаунчер или «Кейбинд менеджер» в игре), то и главное
@@ -449,7 +449,7 @@ async function doLaunch(opts = {}, attempt = 0) {
       const bf = path.join(gameDir, 'config', 'moglauncher-binds.txt'); let mt = 0; try { mt = fs.statSync(bf).mtimeMs; } catch {}
       if (!mt || (db.bindsStamp || 0) > mt) {
         fs.mkdirSync(path.join(gameDir, 'config'), { recursive: true });
-        fs.writeFileSync(bf, '# MogLauncher binds: код=команда\n' + (db.binds || []).filter((b) => b.text && b.code != null).map((b) => `${b.code}=${b.text.replace(/[\r\n]/g, ' ')}`).join('\n') + '\n');
+        fs.writeFileSync(bf, '# Hit Launcher binds: код=команда\n' + (db.binds || []).filter((b) => b.text && b.code != null).map((b) => `${b.code}=${b.text.replace(/[\r\n]/g, ' ')}`).join('\n') + '\n');
       }
       // аккаунты для смены прямо в игре (как в Pulse)
       const af = path.join(gameDir, 'config', 'moglauncher-accounts.txt'); let have = [];

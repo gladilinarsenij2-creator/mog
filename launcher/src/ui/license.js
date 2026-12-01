@@ -11,7 +11,7 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
   function gate(expired) {
-    const g = el(`<div id="licGate"><div class="lic-box"><h2>🔒 MogLauncher</h2><p>${expired ? 'Срок ключа закончился. Введи новый ключ.' : 'Введи ключ доступа, чтобы войти.'}</p>
+    const g = el(`<div id="licGate"><div class="lic-box"><h2>🔒 Hit Launcher</h2><p>${expired ? 'Срок ключа закончился. Введи новый ключ.' : 'Введи ключ доступа, чтобы войти.'}</p>
       <input id="licKey" placeholder="MOG-XXXXXX-XXXXXX-…" spellcheck="false"/><button id="licGo" style="width:100%">Войти</button><div class="lic-err" id="licErr"></div>
       <button class="ghost" id="licAdmin">Я админ — выбрать файл ключа</button></div></div>`);
     document.body.appendChild(g);

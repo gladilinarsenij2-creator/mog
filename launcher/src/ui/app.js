@@ -73,7 +73,7 @@ function renderVersions() {
   const dur = (m) => (m >= 60 ? Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин' : (m || 0) + ' мин');
   $('#versionGrid').innerHTML = state.versions.map((v) => { const p = (state.play || {})[v.id] || {}; return `
     <div class="vcard pv ${v.id === state.selected ? 'sel' : ''}">
-      <div class="pv-head"><img src="${versionIcon(v)}" alt=""><div><h3>${esc(v.title)}</h3><span class="pv-tag">${v.loader === 'fabric' ? 'Fabric ' + v.mc : 'Vanilla ' + v.mc}</span>${v.visuals ? '<span class="pv-tag acc">✦ MogLauncher</span>' : ''}</div></div>
+      <div class="pv-head"><img src="${versionIcon(v)}" alt=""><div><h3>${esc(v.title)}</h3><span class="pv-tag">${v.loader === 'fabric' ? 'Fabric ' + v.mc : 'Vanilla ' + v.mc}</span>${v.visuals ? '<span class="pv-tag acc">✦ Hit Launcher</span>' : ''}</div></div>
       <ul class="pv-info"><li>🕒 ${ago(p.last)}</li><li>▶ Время в игре: ${dur(p.total)}</li><li>🧩 ${(state.modCounts || {})[v.id] || 0} модов</li></ul>
       <button class="btn" data-v="${v.id}">${v.id === state.selected ? '▶ Играть' : 'Выбрать'}</button>${v.custom ? `<button class="btn ghost" data-vdel="${v.id}">Удалить</button>` : ''}
     </div>`; }).join('');
@@ -350,14 +350,14 @@ async function refreshServers() {
 
 // ---------- новости ----------
 const NEWS = [
-  { title: 'MogLauncher 1.8: меню как в Pulse', text: 'Новое меню на правый Shift: вкладки Visuals, HUD, Utilities, настройки по ПКМ, клавиши через «···», метки, ивенты и конфиги. Новые функции: Target HUD, эффекты, Keystrokes, тотемы, откаты, таймер TNT, круги при прыжке, частицы, эффект убийства, зум, авто-спринт и другие. Меню паузы тоже как в Pulse.', date: '29.11.2026' },
-  { title: 'Бесплатная косметика', text: 'Плащи и корона или нимб над головой — бесплатно. Выбирай во вкладке «Косметика» или в игре через правый Shift. Видят друзья с MogLauncher на одном сервере.', date: '28.11.2026' },
+  { title: 'Hit Launcher 1.8: меню как в Pulse', text: 'Новое меню на правый Shift: вкладки Visuals, HUD, Utilities, настройки по ПКМ, клавиши через «···», метки, ивенты и конфиги. Новые функции: Target HUD, эффекты, Keystrokes, тотемы, откаты, таймер TNT, круги при прыжке, частицы, эффект убийства, зум, авто-спринт и другие. Меню паузы тоже как в Pulse.', date: '29.11.2026' },
+  { title: 'Бесплатная косметика', text: 'Плащи и корона или нимб над головой — бесплатно. Выбирай во вкладке «Косметика» или в игре через правый Shift. Видят друзья с Hit Launcher на одном сервере.', date: '28.11.2026' },
   { title: 'Бинды и ровный прицел', text: 'Вкладка «Бинды»: клавиша или кнопка мыши сразу пишет команду — /home, /spawn, /tpaccept и любые свои. Прицел теперь рисуется в точных пикселях экрана — ровно по центру и симметрично.', date: '28.11.2026' },
-  { title: 'Метки ивентов и метки для друзей', text: 'Сервер написал в чат ивент с координатами — в игре сама появится метка с подписью и исчезнет, когда ивент закончится. Колёсико мыши ставит метку, её видят друзья с MogLauncher. В Tab у игроков с MogLauncher буква M.', date: '28.11.2026' },
+  { title: 'Метки ивентов и метки для друзей', text: 'Сервер написал в чат ивент с координатами — в игре сама появится метка с подписью и исчезнет, когда ивент закончится. Колёсико мыши ставит метку, её видят друзья с MogLauncher. В Tab у игроков с Hit Launcher буква M.', date: '28.11.2026' },
   { title: 'Друзья по ID', text: 'У каждого игрока есть свой ID (MOG-…). Скопируй его в блоке «Друзья», отправь другу и добавь его ID у себя — так вы появитесь друг у друга.', date: '28.11.2026' },
   { title: 'Тиммейты и меню на правый Shift', text: 'В игре слева видно здоровье, броню и оружие тиммейтов. Клавиша V показывает снаряжение игрока под прицелом.', date: '28.11.2026' },
   { title: 'Каталог модов', text: 'Ищи и ставь моды с Modrinth в один клик — лаунчер сам докачает нужные библиотеки и уберёт неподходящие.', date: '28.11.2026' },
-  { title: 'Добро пожаловать в MogLauncher!', text: 'Свой лаунчер с Fabric, шейдерами и визуалами для PvP, офлайн-никами и друзьями.', date: '27.11.2026' }
+  { title: 'Добро пожаловать в Hit Launcher!', text: 'Свой лаунчер с Fabric, шейдерами и визуалами для PvP, офлайн-никами и друзьями.', date: '27.11.2026' }
 ];
 function newsHtml(n, i) {
   return `<canvas data-news="${i}" width="200" height="110"></canvas>
@@ -576,7 +576,7 @@ function bindCrosshair() {
 }
 
 // ---------- косметика ----------
-const CAPES = [['none', 'Нет'], ['moglauncher', 'MogLauncher'], ['galaxy', 'Галактика'], ['flame', 'Пламя'], ['ice', 'Лёд'], ['emerald', 'Изумруд'], ['sunset', 'Закат']];
+const CAPES = [['none', 'Нет'], ['moglauncher', 'Hit Launcher'], ['galaxy', 'Галактика'], ['flame', 'Пламя'], ['ice', 'Лёд'], ['emerald', 'Изумруд'], ['sunset', 'Закат']];
 const HATS = [['none', 'Нет'], ['crown3d', 'Корона'], ['halo3d', 'Нимб'], ['horns', 'Рожки'], ['cat_ears', 'Ушки'], ['china_hat', 'China Hat']];
 const BACKS = [['none', 'Нет'], ['angel_wings', 'Крылья ангела'], ['dragon_wings', 'Крылья дракона']];
 let cos = { cape: 'moglauncher', hat: 'none', back: 'none' }, cosViewer = null;

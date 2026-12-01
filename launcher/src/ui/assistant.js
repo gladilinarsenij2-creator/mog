@@ -1,4 +1,4 @@
-// Помощник MogLauncher: понимает просьбы на русском, настраивает лаунчер и собирает сборки.
+// Помощник Hit Launcher: понимает просьбы на русском, настраивает лаунчер и собирает сборки.
 // Работает целиком в лаунчере (правила, без серверов). Читы не ставит.
 (() => {
   const log = () => $('#aiLog');
@@ -226,7 +226,7 @@
     $('#aiChips').innerHTML = chips.map((c) => `<button data-ai="${esc(c)}">${esc(c)}</button>`).join('');
     $('#aiForm').onsubmit = (e) => { e.preventDefault(); const v = $('#aiText').value; $('#aiText').value = ''; send(v); };
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-ai]'); if (b) send(b.dataset.ai); });
-    say(`Привет${state.account ? ', <b>' + esc(state.account.name) + '</b>' : ''}! Я помощник MogLauncher 🤖\nМогу собрать сборку под PvP (только честные моды), поставить мод, настроить память, прицел, косметику и бинды. Напиши, что нужно, или нажми подсказку снизу.`);
+    say(`Привет${state.account ? ', <b>' + esc(state.account.name) + '</b>' : ''}! Я помощник Hit Launcher 🤖\nМогу собрать сборку под PvP (только честные моды), поставить мод, настроить память, прицел, косметику и бинды. Напиши, что нужно, или нажми подсказку снизу.`);
     renderPacks();
   };
   if (state) window.initAssistant();
