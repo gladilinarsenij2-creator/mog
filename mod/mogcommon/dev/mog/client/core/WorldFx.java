@@ -189,8 +189,10 @@ public final class WorldFx {
     private static final List<double[]> kills = new ArrayList<>(); // x,y,z,start,yaw,boomDone
     public static int killCount() { return kills.size(); }
     public static void onKill(double x, double y, double z) { onKill(x, y, z, 0); }
-    public static void onKill(double x, double y, double z, long delayMs) {
-        kills.add(new double[] { x, y, z, System.currentTimeMillis() + delayMs, Math.random() * Math.PI * 2, 0 });
+    public static void onKill(double x, double y, double z, long delayMs) { onKill(x, y, z, delayMs, Math.random() * Math.PI * 2); }
+    /** yaw — откуда заходит дрон (направление «назад» от точки удара). */
+    public static void onKill(double x, double y, double z, long delayMs, double yaw) {
+        kills.add(new double[] { x, y, z, System.currentTimeMillis() + delayMs, yaw, 0 });
         if (kills.size() > 4) kills.remove(0);
     }
     /** Коробка, повёрнутая на yaw, центр (x,y,z), размеры по осям (вдоль полёта, вверх, вбок). */
@@ -227,7 +229,7 @@ public final class WorldFx {
         });
     }
     // ---------- эффект убийства: дрон-камикадзе пикирует на цель и взрывается; обломки лежат 15 секунд ----------
-    private static final double DIVE = 1.1, KEEP = 15.0;
+    public static final double DIVE = 1.1, KEEP = 15.0;
     private static void killFx(List<Quad> out, double cx, double cy, double cz, long now) {
         for (java.util.Iterator<double[]> it = kills.iterator(); it.hasNext(); ) {
             double[] k = it.next();

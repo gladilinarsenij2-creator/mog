@@ -257,4 +257,8 @@ public final class Mc {
         return out;
     }
     public static Object lookedAt() { var e = mc().field_1692; return e instanceof net.minecraft.class_1309 ? e : null; }
+
+    public static Object ghost(Object victim) { return null; }
+    public static void ghostMove(Object g, double x, double y, double z, float yaw, float speed) {}
+    public static void ghostRemove(Object g) {}
 }

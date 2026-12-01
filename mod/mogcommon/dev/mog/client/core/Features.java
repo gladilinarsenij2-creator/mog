@@ -91,6 +91,7 @@ public final class Features {
         if (Mc.inGame() && Modules.on("armor_notifier")) armorNotifier();
         if (!Mc.inGame()) return;
         sounds();
+        fleeTick();
         chatSize();
         Emotes.tick();
         long now = System.currentTimeMillis();
@@ -100,7 +101,10 @@ public final class Features {
                 System.out.println("[MOG] убийство: " + Mc.entityName(lastTarget));
                 Module ke = Modules.get("kill_effect");
                 boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;
-                if (ke.on() && who) killEffect(lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget));
+                if (ke.on() && who) {
+                    double[] pos = lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget);
+                    if (ke.s("type").mode == 0 && ke.s("flee").bool) flee(lastTarget, pos); else killEffect(pos);
+                }
                 lastTarget = null;
             } else if (now - lastHitAt > 8000) lastTarget = null;
             else lastTargetPos = Mc.entityPos(lastTarget);
@@ -144,6 +148,27 @@ public final class Features {
         while (!lClicks.isEmpty() && now - lClicks.peek() > 1000) lClicks.poll();
         while (!rClicks.isEmpty() && now - rClicks.peek() > 1000) rClicks.poll();
         if (now - comboAt > 2500) combo = 0;
+    }
+
+    // убитый «вскакивает» и бежит от тебя, шахед догоняет его
+    private static final java.util.List<Object[]> fleeing = new java.util.ArrayList<>(); // ghost, start, x,y,z, dx,dz, yaw
+    private static void flee(Object victim, double[] p) {
+        Object g = Mc.ghost(victim);
+        double[] me = Mc.myPos(); double dx = p[0] - me[0], dz = p[2] - me[2], l = Math.max(0.01, Math.hypot(dx, dz)); dx /= l; dz /= l;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        double run = 4.5 * WorldFx.DIVE; // столько пробежит до удара
+        double ex = p[0] + dx * run, ez = p[2] + dz * run;
+        WorldFx.onKill(ex, p[1], ez, 0, Math.atan2(-dz, -dx)); // шахед заходит сзади-сверху по ходу бега
+        if (g != null) fleeing.add(new Object[] { g, System.currentTimeMillis(), p[0], p[1], p[2], dx, dz, yaw });
+    }
+    static void fleeTick() {
+        long now = System.currentTimeMillis();
+        for (java.util.Iterator<Object[]> it = fleeing.iterator(); it.hasNext(); ) {
+            Object[] f = it.next(); double t = (now - (Long) f[1]) / 1000.0;
+            if (t >= WorldFx.DIVE) { Mc.ghostRemove(f[0]); it.remove(); continue; }
+            double d = 4.5 * t;
+            Mc.ghostMove(f[0], (Double) f[2] + (Double) f[5] * d, (Double) f[3] + Math.abs(Math.sin(t * 12)) * 0.08, (Double) f[4] + (Double) f[6] * d, (Float) f[7], 1f);
+        }
     }
 
     private static void killEffect(double[] p) {

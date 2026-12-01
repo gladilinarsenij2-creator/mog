@@ -261,4 +261,27 @@ public final class Mc {
         return out;
     }
     public static Object lookedAt() { var e = mc().crosshairPickEntity; return e instanceof net.minecraft.world.entity.LivingEntity ? e : null; }
+
+    // ---- «призрак» убитого: копия, которую видно только тебе (убегает, в неё бьёт шахед) ----
+    private static int ghostIds = -2000000;
+    public static Object ghost(Object victim) {
+        try {
+            var lvl = mc().level; Entity v = (Entity) victim, g;
+            if (v instanceof AbstractClientPlayer p) g = new net.minecraft.client.player.RemotePlayer(lvl, p.getGameProfile());
+            else { g = v.getType().create(lvl, net.minecraft.world.entity.EntitySpawnReason.LOAD); if (g == null) return null; if (g instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true); }
+            g.setId(ghostIds--);
+            g.snapTo(v.getX(), v.getY(), v.getZ(), v.getYRot(), 0);
+            if (g instanceof net.minecraft.world.entity.LivingEntity l && v instanceof net.minecraft.world.entity.LivingEntity lv) {
+                for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) try { l.setItemSlot(slot, lv.getItemBySlot(slot).copy()); } catch (Throwable ignored) {}
+            }
+            lvl.addEntity(g);
+            v.setInvisible(true);
+            return g;
+        } catch (Throwable t) { return null; }
+    }
+    public static void ghostMove(Object g, double x, double y, double z, float yaw, float speed) {
+        Entity e = (Entity) g; e.setOldPosAndRot(); e.setPos(x, y, z); e.setYRot(yaw);
+        if (e instanceof net.minecraft.world.entity.LivingEntity l) { l.yBodyRotO = l.yBodyRot; l.yHeadRotO = l.yHeadRot; l.yBodyRot = yaw; l.yHeadRot = yaw; l.walkAnimation.update(speed, 0.4f, 1f); }
+    }
+    public static void ghostRemove(Object g) { try { Entity e = (Entity) g; mc().level.removeEntity(e.getId(), Entity.RemovalReason.DISCARDED); } catch (Throwable ignored) {} }
 }

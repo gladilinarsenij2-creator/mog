@@ -75,6 +75,7 @@ public final class Modules {
             .add(Setting.num("height", "Высота дрона", 9, 5, 20, 1))
             .add(Setting.num("plane_size", "Размер дрона", 1, 0.5, 2, 0.1))
             .add(Setting.bool("boom_particles", "Частицы взрыва", true))
+            .add(Setting.bool("flee", "Убитый убегает от шахеда", true))
             .add(Setting.bool("players", "Для игроков", true))
             .add(Setting.bool("mobs", "Для мобов", true))
             .add(Setting.bool("animals", "Для животных", false))
