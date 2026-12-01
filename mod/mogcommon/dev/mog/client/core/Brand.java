@@ -40,4 +40,28 @@ public final class Brand {
             fillF(g, px - 0.9f, py - 0.9f, px + 0.9f, py + 0.9f, (ca << 24) | 0xFFFFFF);
         }
     }
+
+    /** Скруглённая «таблетка» (радиус = половина высоты). */
+    public static void pill(Gx g, int x, int y, int w, int h, int c) {
+        int old = RoundRect.radius; RoundRect.radius = 64; try { g.round(x, y, w, h, c); } finally { RoundRect.radius = old; }
+    }
+    /** Островок как в Pulse: огонёк · голова · ник · пинг · FPS. draw=false — только посчитать ширину. */
+    public static int island(Gx g, boolean draw, Object player, String nick, int ping, int fps, String time) {
+        final int H = 16, PAD = 7, GAP = 7;
+        int w = PAD + 10 + GAP + 9 + 4 + g.width(nick);
+        if (ping >= 0) w += GAP + g.width(ping + " ms");
+        if (fps >= 0) w += GAP + g.width(fps + " FPS");
+        if (time != null) w += GAP + g.width(time);
+        w += PAD;
+        if (!draw) return w;
+        pill(g, 0, 0, w, H, 0xD8181722);
+        int x = PAD;
+        flame(g, x, 3, 10, 0x8B5CF6, 1f); x += 10 + GAP;
+        try { g.face(player, x, 4, 8); } catch (Throwable ignored) {} x += 9 + 4;
+        g.text(nick, x, 4, 0xFFFFFFFF); x += g.width(nick);
+        if (ping >= 0) { x += GAP; String n = String.valueOf(ping); g.text(n, x, 4, 0xFFFFFFFF); g.text(" ms", x + g.width(n), 4, 0xFF9C98AE); x += g.width(n + " ms"); }
+        if (fps >= 0) { x += GAP; String n = String.valueOf(fps); g.text(n, x, 4, 0xFFFFFFFF); g.text(" FPS", x + g.width(n), 4, 0xFF9C98AE); x += g.width(n + " FPS"); }
+        if (time != null) { x += GAP; g.text(time, x, 4, 0xFFFFFFFF); }
+        return w;
+    }
 }

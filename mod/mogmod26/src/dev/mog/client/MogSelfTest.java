@@ -45,6 +45,9 @@ public final class MogSelfTest {
                 c.sendCommand("item replace entity @s inventory.0 with " + big);
                 c.sendCommand("item replace entity @s inventory.5 with minecraft:player_head");
                 c.sendCommand("gamemode survival");
+                c.sendCommand("tp @s ~ ~ ~ 0 0");
+                c.sendCommand("summon zombie ~ ~ ~3 {NoAI:1b,Rotation:[180f,0f]}");
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
                 MogSettings.inventory = true; MogSettings.teammates = true;
             } else if (stage == 3 && t == 30) {
                 net.minecraft.client.Screenshot.grab(mc, false); // HUD с предметами

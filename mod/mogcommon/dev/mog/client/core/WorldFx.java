@@ -129,25 +129,26 @@ public final class WorldFx {
         double[] u = norm(cross(d, new double[] { 0, 1, 0 })); if (u == null) u = new double[] { 1, 0, 0 };
         double[] v = norm(cross(u, d));
         double R = Math.max(h, w) * 0.62 + 0.05; // охватывает всё тело
-        int col = m.s("color").mode == 1 ? hue(t * 0.25) : m.s("color").mode == 2 ? 0xFFFFFF : accent(t * 3);
+        int mode = m.s("color").mode;
+        int col = mode == 1 ? hue(t * 0.25) : mode == 2 ? 0xFFFFFF : mode == 3 ? accent(t * 3) : 0x6FB6FF;
         double hit = 1 - (now - lastHitAt) / 450.0;
         double pop = 1;
-        if (hit > 0) { col = mix(col, 0xFF3B4E, hit); pop = 1 + 0.12 * hit; }
-        R *= pop;
-        double th = 0.03 + 0.025 * m.s("width").num; // жирность
-        // тонкое полное кольцо + мягкое свечение
-        arc(out, x, y, z, u, v, R - th * 0.35, R + th * 0.35, 0, Math.PI * 2, argb(170, col), argb(170, col), 64);
-        arc(out, x, y, z, u, v, R + th * 0.35, R + th * 1.6, 0, Math.PI * 2, argb(90, col), argb(0, col), 64);
-        // 3 жирные дуги-«обозначения», крутятся
-        double rot = t * 1.6;
-        for (int i = 0; i < 3; i++) {
-            double a0 = rot + i * Math.PI * 2 / 3;
-            arc(out, x, y, z, u, v, R - th, R + th, a0, a0 + 1.15, argb(255, col), argb(255, col), 18);
-        }
-        // засечки-прицел на 4 сторонах
+        if (hit > 0) { col = mix(col, 0xFF3B4E, hit); pop = 0.88 + 0.12 * (1 - hit); }
+        R *= pop * 0.95;
+        double th = 0.045 + 0.02 * m.s("width").num;
+        // как в Pulse: 4 «уголка» по вершинам повёрнутого квадрата, медленно крутятся, мягкое свечение
+        double rot = t * 0.9 + Math.PI / 4, arm = R * 0.62;
         for (int i = 0; i < 4; i++) {
-            double a0 = i * Math.PI / 2 + Math.PI / 4 - rot * 0.5;
-            arc(out, x, y, z, u, v, R + th * 2.2, R + th * 4.2, a0 - 0.06, a0 + 0.06, argb(230, 0xFFFFFF), argb(230, 0xFFFFFF), 2);
+            double ca = rot + i * Math.PI / 2;
+            double[] C = { Math.cos(ca) * R, Math.sin(ca) * R };
+            for (int s2 = -1; s2 <= 1; s2 += 2) {
+                double na = ca + s2 * Math.PI / 2; // к соседней вершине
+                double[] N = { Math.cos(na) * R, Math.sin(na) * R };
+                double dx = N[0] - C[0], dy = N[1] - C[1], ln = Math.hypot(dx, dy);
+                double[] E2 = { C[0] + dx / ln * arm, C[1] + dy / ln * arm };
+                seg(out, x, y, z, u, v, C, E2, th * 3.2, argb(60, col), argb(0, col));
+                seg(out, x, y, z, u, v, C, E2, th, argb(235, col), argb(235, col));
+            }
         }
         if (m.s("marker").bool) {
             double bob = Math.sin(t * 3) * 0.06;
@@ -164,6 +165,20 @@ public final class WorldFx {
             quad(out, i0, i1, o1, o0, c0, c0, c1, c1);
             quad(out, o0, o1, i1, i0, c1, c1, c0, c0);
         }
+    }
+    /** Отрезок a→b шириной w в плоскости (u,v); края c1 (для свечения — прозрачные). */
+    private static void seg(List<Quad> out, double x, double y, double z, double[] u, double[] v, double[] a, double[] b, double w, int c0, int c1) {
+        double dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1e-6) return;
+        double nx = -dy / l * w / 2, ny = dx / l * w / 2, ex = dx / l * w / 2, ey = dy / l * w / 2;
+        double ax = a[0] - ex, ay = a[1] - ey, bx = b[0] + ex, by = b[1] + ey; // скруглённые «концы» продлеваем
+        double[] A0 = p2(x, y, z, u, v, ax, ay), B0 = p2(x, y, z, u, v, bx, by);
+        double[] A1 = p2(x, y, z, u, v, ax + nx, ay + ny), B1 = p2(x, y, z, u, v, bx + nx, by + ny);
+        double[] A2 = p2(x, y, z, u, v, ax - nx, ay - ny), B2 = p2(x, y, z, u, v, bx - nx, by - ny);
+        quad(out, A0, B0, B1, A1, c0, c0, c1, c1); quad(out, A1, B1, B0, A0, c1, c1, c0, c0);
+        quad(out, A0, B0, B2, A2, c0, c0, c1, c1); quad(out, A2, B2, B0, A0, c1, c1, c0, c0);
+    }
+    private static double[] p2(double x, double y, double z, double[] u, double[] v, double c, double s) {
+        return new double[] { x + u[0] * c + v[0] * s, y + u[1] * c + v[1] * s, z + u[2] * c + v[2] * s };
     }
     private static double[] pt(double x, double y, double z, double[] u, double[] v, double r, double a) {
         double c = Math.cos(a) * r, s = Math.sin(a) * r;

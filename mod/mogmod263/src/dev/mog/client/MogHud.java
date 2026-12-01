@@ -84,27 +84,18 @@ public final class MogHud {
             PlayerInfo e = mc.getConnection().getPlayerInfo(mc.player.getUUID());
             if (e != null) ping = e.getLatency();
         }
-        String a = dev.mog.client.core.Brand.NAME, sep = "  /  ";
         var wm = dev.mog.client.core.Modules.get("watermark");
-        StringBuilder sb = new StringBuilder();
         boolean music = dev.mog.client.core.Bridge.connected && dev.mog.client.core.Bridge.musicHas && dev.mog.client.core.Modules.on("launcher_music") && dev.mog.client.core.Modules.get("launcher_music").s("hud").bool;
-        if (wm.s("ping").bool && !music) sb.append(sep).append(ping).append(" ms");
-        if (wm.s("fps").bool && !music) sb.append(sep).append(mc.getFps()).append(" FPS");
-        if (wm.s("time").bool) sb.append(sep).append(java.time.LocalTime.now().withNano(0).toString().substring(0, 5));
-        String b = "", c = sb.toString(); sep = "";
-        int w = 12 + tr.width(dev.mog.client.core.Gx.c(a + sep + b + sep + c)) + 10, h = 16, x = 0, y = 0;
-        int[] pp = dev.mog.client.core.HudLayout.pos("watermark", Math.round((w + 4) * S), Math.round(h * S));
-        dev.mog.client.core.HudLayout.wmX = pp[0]; dev.mog.client.core.HudLayout.wmY = pp[1]; dev.mog.client.core.HudLayout.wmW = (w + 4) * S; dev.mog.client.core.HudLayout.wmH = h * S;
+        int pi = wm.s("ping").bool && !music ? ping : -1, fp = wm.s("fps").bool && !music ? mc.getFps() : -1;
+        String tm = wm.s("time").bool ? java.time.LocalTime.now().withNano(0).toString().substring(0, 5) : null;
+        var gx = new dev.mog.client.core.Gx(g);
+        String nick = mc.player.getName().getString();
+        int w = dev.mog.client.core.Brand.island(gx, false, mc.player, nick, pi, fp, tm), h = 16;
+        int[] pp = dev.mog.client.core.HudLayout.pos("watermark", Math.round(w * S), Math.round(h * S));
+        dev.mog.client.core.HudLayout.wmX = pp[0]; dev.mog.client.core.HudLayout.wmY = pp[1]; dev.mog.client.core.HudLayout.wmW = w * S; dev.mog.client.core.HudLayout.wmH = h * S;
         var m = g.pose();
         m.pushMatrix(); m.translate(pp[0], pp[1]); m.scale(S, S);
-        Ui.round(g, x, y, w + 4, h, 0xE0111116);
-        dev.mog.client.core.Brand.flame(new dev.mog.client.core.Gx(g), x + 4, y + 3, 10, 0x8B5CF6, 1f);
-        int tx = x + 16;
-        g.text(tr, dev.mog.client.core.Gx.c(a), tx, y + 4, 0xFFE9DDFF, false); tx += tr.width(dev.mog.client.core.Gx.c(a));
-        g.text(tr, dev.mog.client.core.Gx.c(sep), tx, y + 4, 0xFF7C6A9E, false); tx += tr.width(dev.mog.client.core.Gx.c(sep));
-        g.text(tr, dev.mog.client.core.Gx.c(b), tx, y + 4, 0xFFFFFFFF, false); tx += tr.width(dev.mog.client.core.Gx.c(b));
-        g.text(tr, dev.mog.client.core.Gx.c(sep), tx, y + 4, 0xFF7C6A9E, false); tx += tr.width(dev.mog.client.core.Gx.c(sep));
-        g.text(tr, dev.mog.client.core.Gx.c(c), tx, y + 4, 0xFFFFFFFF, false);
+        dev.mog.client.core.Brand.island(gx, true, mc.player, nick, pi, fp, tm);
         m.popMatrix();
     }
 
