@@ -19,6 +19,7 @@ public final class MogSelfTest {
         try {
             if (stage == 0 && mc.level == null && mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen || stage == 0 && t > 200 && mc.level == null) {
                 stage = 1; t = 0;
+                net.minecraft.client.Screenshot.grab(mc, false);
                 System.out.println("[MOGTEST] создаю мир");
                 var ls = new net.minecraft.world.level.LevelSettings("MogTest" + System.currentTimeMillis() % 10000, net.minecraft.world.level.GameType.CREATIVE,
                     net.minecraft.world.level.LevelSettings.DifficultySettings.DEFAULT, true, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
@@ -82,7 +83,9 @@ public final class MogSelfTest {
                 if (t == 30) net.minecraft.client.Screenshot.grab(mc, false);
                 if (t == 35) mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.TEAM));
                 if (t == 60) net.minecraft.client.Screenshot.grab(mc, false);
-                if (t > 70) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 72) mc.reloadResourcePacks();
+                if (t == 90) net.minecraft.client.Screenshot.grab(mc, false);
+                if (t > 140) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

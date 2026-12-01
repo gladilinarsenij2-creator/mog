@@ -14,7 +14,22 @@ public final class TitleGui {
 
     private static final float K = 1 / 1.5f; // меню в 1.5 раза меньше
     public void render(Gx g, int mx0, int my0) {
-        g.fill(0, 0, g.w(), g.h(), 0x7A141320);
+        int W = g.w(), H = g.h();
+        g.fill(0, 0, W, H, 0xA6100F16);
+        g.grad(0, 0, W, H / 3, 0x60000000, 0x00000000);
+        g.grad(0, H * 2 / 3, W, H, 0x00000000, 0x80000000);
+        // эффекты: медленно плывущие светящиеся точки
+        double t = System.currentTimeMillis() / 1000.0;
+        for (int i = 0; i < 46; i++) {
+            double sx = (Math.sin(i * 12.9898) * 43758.5453) % 1, sy = (Math.sin(i * 78.233) * 12345.678) % 1;
+            sx = Math.abs(sx); sy = Math.abs(sy);
+            double sp = 0.006 + (i % 7) * 0.002;
+            double x = (sx * W + Math.sin(t * 0.3 + i) * 12) % W, y = ((sy - t * sp) % 1 + 1) % 1 * H;
+            int a = (int) (40 + 60 * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.7)));
+            int col = (i % 3 == 0 ? 0x8B5CF6 : 0xFFFFFF) | (a << 24);
+            int r = i % 5 == 0 ? 2 : 1;
+            g.fill((int) x, (int) y, (int) x + r, (int) y + r, col);
+        }
         g.push(K);
         draw(g, (int) (mx0 / K), (int) (my0 / K));
         g.pop();
