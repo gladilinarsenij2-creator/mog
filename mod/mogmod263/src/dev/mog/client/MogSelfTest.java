@@ -76,6 +76,7 @@ public final class MogSelfTest {
             } else if (stage == 6 && t == 1) {
                 var c = mc.getConnection();
                 c.sendCommand("item replace entity @s hotbar.0 with minecraft:netherite_sword[minecraft:enchantments={\"minecraft:sharpness\":255}]");
+                c.sendCommand("kill @e[type=zombie]");
                 c.sendCommand("summon husk ^ ^ ^2.5 {NoAI:1b}");
                 mc.player.getInventory().setSelectedSlot(0);
             } else if (stage == 6 && t == 6) {
