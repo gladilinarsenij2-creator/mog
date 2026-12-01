@@ -11,10 +11,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Анимации (M): поза рук/ног своего персонажа. */
 @Mixin(net.minecraft.client.model.player.PlayerModel.class)
 public class EmoteMixin {
-    private static boolean mog$logged;
+    private static boolean mog$logged; private static int mog$calls;
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("RETURN"), require = 0)
     private void mog$emote(AvatarRenderState st, CallbackInfo ci) {
         try {
+            if (mog$calls++ < 3) System.out.println("[MOG] setupAnim id=" + st.id + " me=" + dev.mog.client.core.Mc.playerId() + " pose=" + (dev.mog.client.core.Emotes.pose() != null));
             if (!(st instanceof AvatarRenderState a) || a.id != dev.mog.client.core.Mc.playerId()) return;
             float[] p = dev.mog.client.core.Emotes.pose();
             if (p == null) return;

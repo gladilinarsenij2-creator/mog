@@ -46,15 +46,15 @@ public final class MogHud {
         m.pushMatrix(); m.translate(pp[0], pp[1]); m.scale(S, S);
         Ui.round(g, 0, 0, w, fullH, 0xE0111116);
         Ui.round(g, 7, 6, 3, 11, 0xFF7C5CFF);
-        g.method_51433(tr, "Тиммейты", 14, 7, 0xFFE9E7F2, false);
+        g.method_51439(tr, dev.mog.client.core.Gx.c("Тиммейты"), 14, 7, 0xFFE9E7F2, false);
         g.method_25294(7, 19, w - 7, 20, 0x18FFFFFF);
         int y = 22;
         for (var p : list) {
             net.minecraft.class_7532.method_52722(g, p.method_52814(), 6, y + 2, 12);
-            g.method_51433(tr, p.method_5820(), 22, y + 2, 0xFFFFFFFF, false);
+            g.method_51439(tr, dev.mog.client.core.Gx.c(p.method_5820()), 22, y + 2, 0xFFFFFFFF, false);
             float hp = p.method_6032() + p.method_6067(), max = Math.max(1f, p.method_6063());
             String hs = Math.round(hp) + "❤";
-            g.method_51433(tr, hs, w - 6 - tr.method_1727(hs), y + 2, hp / max > 0.5f ? 0xFF4ADE80 : hp / max > 0.25f ? 0xFFFACC15 : 0xFFF43F5E, false);
+            g.method_51439(tr, dev.mog.client.core.Gx.c(hs), w - 6 - tr.method_27525(dev.mog.client.core.Gx.c(hs)), y + 2, hp / max > 0.5f ? 0xFF4ADE80 : hp / max > 0.25f ? 0xFFFACC15 : 0xFFF43F5E, false);
             g.method_25294(22, y + 11, w - 6, y + 12, 0x40FFFFFF);
             g.method_25294(22, y + 11, 22 + Math.round((w - 28) * Math.min(1f, hp / max)), y + 12, 0xFFF43F5E);
             int bx = 22, by = y + 12;
@@ -91,7 +91,7 @@ public final class MogHud {
         if (wm.s("fps").bool) sb.append(sep).append(mc.method_47599()).append(" FPS");
         if (wm.s("time").bool) sb.append(sep).append(java.time.LocalTime.now().withNano(0).toString().substring(0, 5));
         String b = "", c = sb.toString(); sep = "";
-        int w = 12 + tr.method_1727(a + sep + b + sep + c) + 10;
+        int w = 12 + tr.method_27525(dev.mog.client.core.Gx.c(a + sep + b + sep + c)) + 10;
         int h = 16, x = 0, y = 0;
         int[] pp = dev.mog.client.core.HudLayout.pos("watermark", Math.round((w + 4) * S), Math.round(h * S));
         var m = g.method_51448();
@@ -101,11 +101,11 @@ public final class MogHud {
         Ui.round(g, x, y, w + 4, h, 0xE0111116);
         Ui.crown(g, x + 5, y + 4, 1);
         int tx = x + 16;
-        g.method_51433(tr, a, tx, y + 4, 0xFFE9DDFF, false); tx += tr.method_1727(a);
-        g.method_51433(tr, sep, tx, y + 4, 0xFF7C6A9E, false); tx += tr.method_1727(sep);
-        g.method_51433(tr, b, tx, y + 4, 0xFFFFFFFF, false); tx += tr.method_1727(b);
-        g.method_51433(tr, sep, tx, y + 4, 0xFF7C6A9E, false); tx += tr.method_1727(sep);
-        g.method_51433(tr, c, tx, y + 4, 0xFFFFFFFF, false);
+        g.method_51439(tr, dev.mog.client.core.Gx.c(a), tx, y + 4, 0xFFE9DDFF, false); tx += tr.method_27525(dev.mog.client.core.Gx.c(a));
+        g.method_51439(tr, dev.mog.client.core.Gx.c(sep), tx, y + 4, 0xFF7C6A9E, false); tx += tr.method_27525(dev.mog.client.core.Gx.c(sep));
+        g.method_51439(tr, dev.mog.client.core.Gx.c(b), tx, y + 4, 0xFFFFFFFF, false); tx += tr.method_27525(dev.mog.client.core.Gx.c(b));
+        g.method_51439(tr, dev.mog.client.core.Gx.c(sep), tx, y + 4, 0xFF7C6A9E, false); tx += tr.method_27525(dev.mog.client.core.Gx.c(sep));
+        g.method_51439(tr, dev.mog.client.core.Gx.c(c), tx, y + 4, 0xFFFFFFFF, false);
         m.popMatrix();
     }
 

@@ -46,15 +46,15 @@ public final class MogHud {
         m.pushMatrix(); m.translate(pp[0], pp[1]); m.scale(S, S);
         Ui.round(g, 0, 0, w, fullH, 0xE0111116);
         Ui.round(g, 7, 6, 3, 11, 0xFF7C5CFF);
-        g.text(tr, "Тиммейты", 14, 7, 0xFFE9E7F2, false);
+        g.text(tr, dev.mog.client.core.Gx.c("Тиммейты"), 14, 7, 0xFFE9E7F2, false);
         g.fill(7, 19, w - 7, 20, 0x18FFFFFF);
         int y = 22;
         for (var p : list) {
             net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, p.getSkin(), 6, y + 2, 12);
-            g.text(tr, p.getScoreboardName(), 22, y + 2, 0xFFFFFFFF, false);
+            g.text(tr, dev.mog.client.core.Gx.c(p.getScoreboardName()), 22, y + 2, 0xFFFFFFFF, false);
             float hp = p.getHealth() + p.getAbsorptionAmount(), max = Math.max(1f, p.getMaxHealth());
             String hs = Math.round(hp) + "❤";
-            g.text(tr, hs, w - 6 - tr.width(hs), y + 2, hp / max > 0.5f ? 0xFF4ADE80 : hp / max > 0.25f ? 0xFFFACC15 : 0xFFF43F5E, false);
+            g.text(tr, dev.mog.client.core.Gx.c(hs), w - 6 - tr.width(dev.mog.client.core.Gx.c(hs)), y + 2, hp / max > 0.5f ? 0xFF4ADE80 : hp / max > 0.25f ? 0xFFFACC15 : 0xFFF43F5E, false);
             int bx = 22, by = y + 12;
             g.fill(22, y + 11, w - 6, y + 12, 0x40FFFFFF);
             g.fill(22, y + 11, 22 + Math.round((w - 28) * Math.min(1f, hp / max)), y + 12, 0xFFF43F5E);
@@ -91,18 +91,18 @@ public final class MogHud {
         if (wm.s("fps").bool) sb.append(sep).append(mc.getFps()).append(" FPS");
         if (wm.s("time").bool) sb.append(sep).append(java.time.LocalTime.now().withNano(0).toString().substring(0, 5));
         String b = "", c = sb.toString(); sep = "";
-        int w = 12 + tr.width(a + sep + b + sep + c) + 10, h = 16, x = 0, y = 0;
+        int w = 12 + tr.width(dev.mog.client.core.Gx.c(a + sep + b + sep + c)) + 10, h = 16, x = 0, y = 0;
         int[] pp = dev.mog.client.core.HudLayout.pos("watermark", Math.round((w + 4) * S), Math.round(h * S));
         var m = g.pose();
         m.pushMatrix(); m.translate(pp[0], pp[1]); m.scale(S, S);
         Ui.round(g, x, y, w + 4, h, 0xE0111116);
         Ui.crown(g, x + 5, y + 4, 1);
         int tx = x + 16;
-        g.text(tr, a, tx, y + 4, 0xFFE9DDFF, false); tx += tr.width(a);
-        g.text(tr, sep, tx, y + 4, 0xFF7C6A9E, false); tx += tr.width(sep);
-        g.text(tr, b, tx, y + 4, 0xFFFFFFFF, false); tx += tr.width(b);
-        g.text(tr, sep, tx, y + 4, 0xFF7C6A9E, false); tx += tr.width(sep);
-        g.text(tr, c, tx, y + 4, 0xFFFFFFFF, false);
+        g.text(tr, dev.mog.client.core.Gx.c(a), tx, y + 4, 0xFFE9DDFF, false); tx += tr.width(dev.mog.client.core.Gx.c(a));
+        g.text(tr, dev.mog.client.core.Gx.c(sep), tx, y + 4, 0xFF7C6A9E, false); tx += tr.width(dev.mog.client.core.Gx.c(sep));
+        g.text(tr, dev.mog.client.core.Gx.c(b), tx, y + 4, 0xFFFFFFFF, false); tx += tr.width(dev.mog.client.core.Gx.c(b));
+        g.text(tr, dev.mog.client.core.Gx.c(sep), tx, y + 4, 0xFF7C6A9E, false); tx += tr.width(dev.mog.client.core.Gx.c(sep));
+        g.text(tr, dev.mog.client.core.Gx.c(c), tx, y + 4, 0xFFFFFFFF, false);
         m.popMatrix();
     }
 

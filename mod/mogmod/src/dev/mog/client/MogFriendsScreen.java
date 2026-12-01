@@ -59,7 +59,7 @@ public class MogFriendsScreen extends class_437 {
         super.method_25394(g, mouseX, mouseY, delta);
         int w = 240, x = this.field_22789 / 2 - w / 2, y = this.field_22790 / 2 - 70;
         Ui.crown(g, this.field_22789 / 2 - 64, y - 28, 2);
-        g.method_51433(this.field_22793, "Инвентарь друзей", this.field_22789 / 2 - 46, y - 25, 0xFFFFFFFF, true);
+        g.method_51439(this.field_22793, dev.mog.client.core.Gx.c("Инвентарь друзей"), this.field_22789 / 2 - 46, y - 25, 0xFFFFFFFF, true);
         int shown = Math.min(rows.size(), 7);
         for (int i = 0; i < shown; i++) class_7532.method_52722(g, rows.get(i).method_52810(), x, y + i * 22 + 1, 18);
         if (rows.isEmpty()) g.method_25300(this.field_22793, "Друзей и тиммейтов на сервере сейчас нет", this.field_22789 / 2, y + 4, 0xFF9C8FC0);

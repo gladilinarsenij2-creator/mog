@@ -59,7 +59,7 @@ public class MogFriendsScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
         int w = 240, x = width / 2 - w / 2, y = height / 2 - 70;
         Ui.crown(g, width / 2 - 64, y - 28, 2);
-        g.text(font, "Инвентарь друзей", width / 2 - 46, y - 25, 0xFFFFFFFF, true);
+        g.text(font, dev.mog.client.core.Gx.c("Инвентарь друзей"), width / 2 - 46, y - 25, 0xFFFFFFFF, true);
         int shown = Math.min(rows.size(), 7);
         for (int i = 0; i < shown; i++) PlayerFaceExtractor.extractRenderState(g, rows.get(i).getSkin(), x, y + i * 22 + 1, 18);
         if (rows.isEmpty()) g.centeredText(font, "Друзей и тиммейтов на сервере сейчас нет", width / 2, y + 4, 0xFF9C8FC0);

@@ -310,10 +310,10 @@ public final class MogMarkers {
             }
             if (!off || m.event) {
                 String label = m.label, sub = dist + " м";
-                int lw = font.width(label), sw = font.width(sub);
+                int lw = font.width(dev.mog.client.core.Gx.c(label)), sw = font.width(dev.mog.client.core.Gx.c(sub));
                 Ui.round(g, px - lw / 2 - 4, py - 20, lw + 8, 12, 0xB0100A1E);
-                g.text(font, label, px - lw / 2, py - 18, m.event ? 0xFFFDE68A : 0xFFE9DDFF, false);
-                g.text(font, sub, px - sw / 2, py + 9, 0xFFFFFFFF, true);
+                g.text(font, dev.mog.client.core.Gx.c(label), px - lw / 2, py - 18, m.event ? 0xFFFDE68A : 0xFFE9DDFF, false);
+                g.text(font, dev.mog.client.core.Gx.c(sub), px - sw / 2, py + 9, 0xFFFFFFFF, true);
             }
         }
     }

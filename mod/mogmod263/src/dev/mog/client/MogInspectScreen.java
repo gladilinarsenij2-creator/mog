@@ -28,11 +28,11 @@ public class MogInspectScreen extends Screen {
         Ui.round(g, x, y, w, h, 0xE0100A1E);
         g.fill(x + 2, y, x + w - 2, y + 2, 0xFFA855F7);
         PlayerFaceExtractor.extractRenderState(g, target.getSkin(), x + 10, y + 10, 24);
-        g.text(font, target.getScoreboardName(), x + 42, y + 12, 0xFFFFFFFF, true);
+        g.text(font, dev.mog.client.core.Gx.c(target.getScoreboardName()), x + 42, y + 12, 0xFFFFFFFF, true);
         float hp = target.getHealth(), max = Math.max(1f, target.getMaxHealth());
         String hpText = String.format("❤ %.1f / %.0f", hp + target.getAbsorptionAmount(), max);
-        g.text(font, hpText, x + 42, y + 24, 0xFFF87171, false);
-        g.text(font, String.format("%.1f бл.", target.distanceTo(minecraft.player)), x + w - 50, y + 12, 0xFF9C8FC0, false);
+        g.text(font, dev.mog.client.core.Gx.c(hpText), x + 42, y + 24, 0xFFF87171, false);
+        g.text(font, dev.mog.client.core.Gx.c(String.format("%.1f бл.", target.distanceTo(minecraft.player))), x + w - 50, y + 12, 0xFF9C8FC0, false);
         int ry = y + 44;
         for (int i = 0; i < SLOTS.length; i++) {
             ItemStack st = target.getItemBySlot(SLOTS[i]);
@@ -41,13 +41,13 @@ public class MogInspectScreen extends Screen {
             g.item(st, rx + 3, row + 3);
             g.itemDecorations(font, st, rx + 3, row + 3);
             String label = st.isEmpty() ? NAMES[i] + ": —" : st.getHoverName().getString();
-            if (font.width(label) > 90) label = font.plainSubstrByWidth(label, 86) + "…";
-            g.text(font, label, rx + 22, row + 4, st.isEmpty() ? 0xFF7C6A9E : 0xFFE9DDFF, false);
+            if (font.width(dev.mog.client.core.Gx.c(label)) > 90) label = font.plainSubstrByWidth(label, 86) + "…";
+            g.text(font, dev.mog.client.core.Gx.c(label), rx + 22, row + 4, st.isEmpty() ? 0xFF7C6A9E : 0xFFE9DDFF, false);
             if (!st.isEmpty() && st.isDamageableItem() && st.getMaxDamage() > 0) {
                 int left = st.getMaxDamage() - st.getDamageValue();
                 float k = (float) left / st.getMaxDamage();
                 int col = k > 0.6f ? 0xFF4ADE80 : k > 0.3f ? 0xFFFACC15 : 0xFFF43F5E;
-                g.text(font, left + "/" + st.getMaxDamage(), rx + 22, row + 13, col, false);
+                g.text(font, dev.mog.client.core.Gx.c(left + "/" + st.getMaxDamage()), rx + 22, row + 13, col, false);
             }
         }
         g.centeredText(font, "Сервер передаёт только броню и предметы в руках", width / 2, y + h - 16, 0xFF7C6A9E);

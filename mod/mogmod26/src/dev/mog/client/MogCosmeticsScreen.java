@@ -31,7 +31,7 @@ public class MogCosmeticsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
         Ui.crown(g, width / 2 - 50, height / 2 - 62, 2);
-        g.text(font, "Косметика", width / 2 - 32, height / 2 - 59, 0xFFFFFFFF, true);
+        g.text(font, dev.mog.client.core.Gx.c("Косметика"), width / 2 - 32, height / 2 - 59, 0xFFFFFFFF, true);
         g.centeredText(font, "Бесплатно. Видят друзья с MogLauncher на этом сервере. F5 — посмотреть на себя", width / 2, height / 2 + 88, 0xFF7C6A9E);
     }
 
