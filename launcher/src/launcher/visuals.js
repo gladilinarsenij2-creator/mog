@@ -161,13 +161,19 @@ async function installVisuals(gameDir, mc, onStatus, assetsDir, opts = {}) {
     fs.mkdirSync(offDir, { recursive: true });
     for (const f of fs.readdirSync(modsDir)) if (/^(immediatelyfast|moreculling)/i.test(f)) fs.renameSync(path.join(modsDir, f), path.join(offDir, f));
   } catch {}
+  // Iris для 26.3 пока несовместим с Sodium 0.9 — игра падает при запуске. Убираем, пока не выйдет совместимый.
+  const noIris = /^26\.3/.test(String(mc));
+  if (noIris) try {
+    fs.mkdirSync(offDir, { recursive: true });
+    for (const f of fs.readdirSync(modsDir)) if (/^iris/i.test(f)) fs.renameSync(path.join(modsDir, f), path.join(offDir, f));
+  } catch {}
   // мини-карту можно выключить в настройках лаунчера
   try {
     fs.mkdirSync(offDir, { recursive: true });
     if (opts.minimap === false) { for (const f of fs.readdirSync(modsDir)) if (/^xaeros?[-_]?minimap/i.test(f)) fs.renameSync(path.join(modsDir, f), path.join(offDir, f)); }
     else { for (const f of fs.readdirSync(offDir)) if (/^xaeros?[-_]?minimap/i.test(f)) fs.renameSync(path.join(offDir, f), path.join(modsDir, f)); }
   } catch {}
-  const queue = MODS.filter((m) => !(m.slug === 'xaeros-minimap' && opts.minimap === false)).filter((m) => !(m.modernOnly && legacy) && !(m.optional && skipOpt) && !state.done.includes(m.slug)).map((m) => ({ id: m.slug }));
+  const queue = MODS.filter((m) => !(m.slug === 'iris' && noIris)).filter((m) => !(m.slug === 'xaeros-minimap' && opts.minimap === false)).filter((m) => !(m.modernOnly && legacy) && !(m.optional && skipOpt) && !state.done.includes(m.slug)).map((m) => ({ id: m.slug }));
 
   let i = 0;
   while (queue.length) {

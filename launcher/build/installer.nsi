@@ -1,6 +1,6 @@
 Unicode true
 !define APP "Hit Launcher"
-!define VER "2.13.0"
+!define VER "2.14.0"
 Name "${APP}"
 OutFile "../dist/MogLauncher-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\MogLauncher"
@@ -12,7 +12,7 @@ SetCompressor /SOLID lzma
 !define MUI_UNICON "icon.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\MogLauncher.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Запустить MogLauncher"
+!define MUI_FINISHPAGE_RUN_TEXT "Запустить Hit Launcher"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -36,11 +36,13 @@ Section "MogLauncher"
   File "icon.ico"
   WriteRegStr HKCU "Software\MogLauncher" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Удалить MogLauncher.exe"
-  CreateShortcut "$DESKTOP\MogLauncher.lnk" "$INSTDIR\MogLauncher.exe" "" "$INSTDIR\icon.ico"
+  Delete "$DESKTOP\MogLauncher.lnk"
+  Delete "$SMPROGRAMS\MogLauncher\MogLauncher.lnk"
+  CreateShortcut "$DESKTOP\Hit Launcher.lnk" "$INSTDIR\MogLauncher.exe" "" "$INSTDIR\icon.ico"
   CreateDirectory "$SMPROGRAMS\MogLauncher"
-  CreateShortcut "$SMPROGRAMS\MogLauncher\MogLauncher.lnk" "$INSTDIR\MogLauncher.exe" "" "$INSTDIR\icon.ico"
+  CreateShortcut "$SMPROGRAMS\MogLauncher\Hit Launcher.lnk" "$INSTDIR\MogLauncher.exe" "" "$INSTDIR\icon.ico"
   CreateShortcut "$SMPROGRAMS\MogLauncher\Удалить MogLauncher.lnk" "$INSTDIR\Удалить MogLauncher.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MogLauncher" "DisplayName" "MogLauncher"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MogLauncher" "DisplayName" "Hit Launcher"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MogLauncher" "DisplayVersion" "${VER}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MogLauncher" "Publisher" "MogLauncher"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MogLauncher" "DisplayIcon" "$INSTDIR\icon.ico"
@@ -56,6 +58,7 @@ FunctionEnd
 Section "Uninstall"
   nsExec::Exec 'taskkill /IM MogLauncher.exe /F'
   Delete "$DESKTOP\MogLauncher.lnk"
+  Delete "$DESKTOP\Hit Launcher.lnk"
   RMDir /r "$SMPROGRAMS\MogLauncher"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MogLauncher"

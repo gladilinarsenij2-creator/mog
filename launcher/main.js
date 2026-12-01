@@ -285,8 +285,14 @@ ipcMain.handle('skin:save', (_e, d) => {
   if (!d) { db.skin = null; save(db); return { ok: true }; }
   if (SKIN_BAN.test(String(d.name || ''))) return { blocked: 'Название запрещено: политики и 18+ нельзя.' };
   if (!Array.isArray(d.rgba) || d.rgba.length !== 16384) throw new Error('скин должен быть 64×64');
-  const code = encodeSkin(d.rgba);
-  if (code.length > 6000) throw new Error('скин слишком пёстрый — сделай поменьше цветов');
+  // слишком много оттенков — аккуратно упрощаем цвета, пока скин не влезет (на глаз почти незаметно)
+  let px = d.rgba, code = encodeSkin(px);
+  for (const step of [4, 8, 12, 16, 24, 32, 48, 64]) {
+    if (code.length <= 6000) break;
+    px = d.rgba.map((v, i) => (i % 4 === 3 ? (v < 128 ? 0 : 255) : Math.min(255, Math.round(v / step) * step)));
+    code = encodeSkin(px);
+  }
+  if (code.length > 6000) throw new Error('скин слишком пёстрый — убери шум или мелкие узоры');
   db.skin = { name: String(d.name || '').slice(0, 24), png: String(d.png || '').slice(0, 200000), code };
   save(db);
   return { ok: true, size: code.length };
