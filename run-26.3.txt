@@ -1,0 +1,17 @@
+Note: /home/runner/work/mog/mog/mod/mogmod263/src/dev/mog/client/MogClient.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+мод sodium
+мод lithium
+мод entityculling
+мод ferrite-core
+мод dynamic-fps
+мод lambdynamiclights
+мод xaeros-minimap
+сервер: 1
+exit 0
+2026-12-01_08.49.46.png
+2026-12-01_08.49.47.png
+2026-12-01_08.49.50.png
+2026-12-01_08.49.53.png
+2026-12-01_08.49.56.png
+2026-12-01_08.49.57.png
