@@ -38,7 +38,7 @@ public final class MogSelfTest {
                 net.minecraft.client.Screenshot.grab(mc, false);
                 dev.mog.client.core.Emotes.stop();
                 var c = mc.getConnection();
-                for (String g : new String[] { "minecraft:player_head", "minecraft:chest 3", "minecraft:grass_block 64", "minecraft:diamond_sword", "minecraft:totem_of_undying", "minecraft:ender_chest", "minecraft:netherite_chestplate", "minecraft:golden_apple 5", "minecraft:oak_stairs 16" })
+                for (String g : new String[] { "minecraft:player_head", "minecraft:diamond_sword", "minecraft:golden_apple 5" })
                     c.sendCommand("give @s " + g);
                 String big = "minecraft:stone[minecraft:item_model=\"mogtest:big\"]";
                 c.sendCommand("item replace entity @s weapon.offhand with " + big);
