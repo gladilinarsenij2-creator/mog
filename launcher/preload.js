@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+  licStatus: () => ipcRenderer.invoke('lic:status'), licActivate: (k) => ipcRenderer.invoke('lic:activate', k), licLogout: () => ipcRenderer.invoke('lic:logout'),
+  licGen: (d, n) => ipcRenderer.invoke('lic:gen', d, n), licImportAdmin: () => ipcRenderer.invoke('lic:importAdmin'),
   getState: () => ipcRenderer.invoke('state:get'),
   setState: (patch) => ipcRenderer.invoke('state:set', patch),
   loginMicrosoft: () => ipcRenderer.invoke('auth:microsoft'),

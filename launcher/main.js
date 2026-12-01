@@ -409,7 +409,17 @@ ipcMain.handle('server:ping', async (_e, ip) => {
 
 // ---------- запуск игры ----------
 let running = false;
-ipcMain.handle('game:launch', async (_e, opts = {}) => doLaunch(opts, 0));
+let LIC = null; const lic = () => LIC || (LIC = require('./src/launcher/license')(app.getPath('userData')));
+ipcMain.handle('lic:status', () => lic().status());
+ipcMain.handle('lic:activate', (_e, k) => lic().activate(k));
+ipcMain.handle('lic:logout', () => lic().logout());
+ipcMain.handle('lic:gen', (_e, days, n) => { try { return { ok: true, keys: lic().generate(days, n) }; } catch (e) { return { ok: false, err: e.message }; } });
+ipcMain.handle('lic:importAdmin', async () => {
+  const r = await dialog.showOpenDialog({ title: 'Файл админ-ключа (mog-admin.key)', filters: [{ name: 'Ключ', extensions: ['key'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return lic().status();
+  fs.copyFileSync(r.filePaths[0], path.join(app.getPath('userData'), 'mog-admin.key')); return lic().status();
+});
+ipcMain.handle('game:launch', async (_e, opts = {}) => { if (!lic().status().ok) throw new Error('Нужен ключ доступа'); return doLaunch(opts, 0); });
 
 async function doLaunch(opts = {}, attempt = 0) {
   if (running) throw new Error('Игра уже запущена — закрой её, чтобы запустить заново');
