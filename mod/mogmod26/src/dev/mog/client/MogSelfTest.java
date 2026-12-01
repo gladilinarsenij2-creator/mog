@@ -34,6 +34,10 @@ public final class MogSelfTest {
                 var c = mc.getConnection();
                 for (String g : new String[] { "minecraft:player_head", "minecraft:chest 3", "minecraft:grass_block 64", "minecraft:diamond_sword", "minecraft:totem_of_undying", "minecraft:ender_chest", "minecraft:netherite_chestplate", "minecraft:golden_apple 5", "minecraft:oak_stairs 16" })
                     c.sendCommand("give @s " + g);
+                String big = "minecraft:stone[minecraft:item_model=\"mogtest:big\"]";
+                c.sendCommand("item replace entity @s weapon.offhand with " + big);
+                c.sendCommand("item replace entity @s inventory.0 with " + big);
+                c.sendCommand("item replace entity @s inventory.5 with minecraft:player_head");
                 c.sendCommand("gamemode survival");
                 MogSettings.inventory = true; MogSettings.teammates = true;
             } else if (stage == 3 && t == 30) {
