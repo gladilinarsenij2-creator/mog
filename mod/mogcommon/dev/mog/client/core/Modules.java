@@ -34,7 +34,7 @@ public final class Modules {
             .add(Setting.num("y", "Вверх-вниз", 0, -1, 1, 0.05))
             .add(Setting.num("z", "Ближе-дальше", 0, -1, 1, 0.05))
             .add(Setting.num("scale", "Размер", 1, 0.3, 1.5, 0.05));
-        m("self_nametag", "Свой ник", V, false, "Видно свой ник над головой при виде от третьего лица (F5)");
+        m("self_nametag", "Свой ник", V, true, "Видно свой ник над головой при виде от третьего лица (F5)");
         m("body_glow", "Подсветка друзей", V, false, "Контур вокруг друзей и тиммейтов — не перепутаешь своих в замесе");
         m("block_overlay", "Обводка блока", V, true, "Красивая обводка блока под прицелом").bind(() -> MogSettings.blockOutline, v -> MogSettings.blockOutline = v)
             .add(Setting.mode("color", "Цвет", 0, "Переливается", "Белый", "Радуга", "Голубой", "Красный"))
