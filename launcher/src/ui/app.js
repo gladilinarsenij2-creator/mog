@@ -141,6 +141,14 @@ function renderAccount() {
   $('#slotHead').src = head(name, 44);
   if (document.activeElement !== $('#nickInput')) $('#nickInput').value = name;
   $('#accBody').src = body(name, 220);
+  try {
+    if (!window.accViewer && window.skinview3d) {
+      window.accViewer = new skinview3d.SkinViewer({ canvas: $('#accSkin'), width: 190, height: 240 });
+      accViewer.zoom = 0.85; accViewer.fov = 40; accViewer.controls.enableZoom = false;
+      accViewer.animation = new skinview3d.IdleAnimation(); accViewer.playerObject.rotation.y = 0.4;
+    }
+    if (window.accViewer) api.skinGet().then((sk) => sk && sk.png ? accViewer.loadSkin(sk.png) : Promise.reject()).catch(() => accViewer.loadSkin('https://mc-heads.net/skin/' + encodeURIComponent(name)).catch(() => accViewer.loadSkin(defaultSkin())));
+  } catch {}
   $('#accTitle').textContent = a ? a.name : 'Не выполнен вход';
   $('#accType').textContent = a ? (a.type === 'microsoft' ? 'Аккаунт Microsoft — можно играть на любых серверах' : 'Офлайн — одиночная игра и серверы без лицензии') : 'Войди, чтобы играть';
   $('#logout').style.display = a && a.type === 'microsoft' ? '' : 'none';
@@ -313,6 +321,11 @@ function renderFriends() {
       ${loc ? `<button class="join" data-join="${esc(loc.ip)}">Зайти</button>` : ''}
       <button class="x" data-del-friend="${i}" title="Удалить">✕</button>
     </div>`).join('') || `<p class="hint" style="padding:8px 4px">${q ? 'Никого не нашлось' : 'Пока нет друзей — добавь первого по нику.'}</p>`;
+  const all = state.friends.map((f, i) => ({ f, i, loc: friendLocation(f.name) }));
+  if ($('#fCountAll')) { $('#fCountAll').textContent = all.length; $('#fCountOn').textContent = all.filter((x) => x.loc).length; }
+  if ($('#friendRows')) $('#friendRows').innerHTML = all.filter((x) => state.ftab !== 'on' || x.loc).map(({ f, i, loc }) => `<div class="fr2-row">
+      <img src="${head(f.name, 40)}" alt=""><span><b>${esc(f.name)}</b><small class="${loc ? 'on' : ''}">${loc ? 'Играет на ' + esc(loc.name) : 'Не в сети'}</small></span>
+      ${loc ? `<button class="btn" data-join="${esc(loc.ip)}">Зайти</button>` : ''}<button class="x" data-del-friend="${i}" title="Удалить">✕</button></div>`).join('') || `<p class="hint" style="padding:10px 4px">${state.ftab === 'on' ? 'Сейчас никого нет в сети' : 'Пока нет друзей — добавь первого справа.'}</p>`;
   $('#friendGrid').innerHTML = state.friends.map((f, i) => {
     const loc = friendLocation(f.name);
     return `<div class="fcard">
@@ -744,22 +757,29 @@ function bind() {
 
   $('#friendSearch').oninput = renderFriends;
   $('#myIdBtn').onclick = copyMyId; $('#myIdCopy2').onclick = copyMyId; $('#myIdCopy3').onclick = copyMyId;
+  $('#addFriend2').onsubmit = async (e) => { e.preventDefault(); if (await addFriendRaw($('#friendName2').value.trim())) $('#friendName2').value = ''; };
+  $$('[data-ftab]').forEach((b) => (b.onclick = () => { $$('[data-ftab]').forEach((x) => x.classList.toggle('active', x === b)); state.ftab = b.dataset.ftab; renderFriends(); }));
   $('#addFriend').onsubmit = async (e) => {
     e.preventDefault();
     const form = $('#addFriend');
     if (!form.classList.contains('open')) { form.classList.add('open'); $('#friendName').focus(); return; }
     const raw = $('#friendName').value.trim();
     if (!raw) { form.classList.remove('open'); return; }
+    if (await addFriendRaw(raw)) { $('#friendName').value = ''; form.classList.remove('open'); }
+  };
+  async function addFriendRaw(raw) {
+    if (!raw) return false;
     // можно вставить ID друга (MOG-…) или просто ник
     const n = raw.includes('-') ? idToNick(raw) : raw;
-    if (!n) return toast('Неверный ID — проверь, что скопирован целиком', true);
-    if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) return toast('Ник: 3–16 символов, латиница, цифры и _', true);
-    if (state.account && n.toLowerCase() === state.account.name.toLowerCase()) return toast('Это твой собственный ID', true);
-    if (state.friends.some((f) => f.name.toLowerCase() === n.toLowerCase())) return toast('Этот друг уже добавлен', true);
+    if (!n) { toast('Неверный код — проверь, что скопирован целиком', true); return false; }
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { toast('Ник: 3–16 символов, латиница, цифры и _', true); return false; }
+    if (state.account && n.toLowerCase() === state.account.name.toLowerCase()) { toast('Это твой собственный код', true); return false; }
+    if (state.friends.some((f) => f.name.toLowerCase() === n.toLowerCase())) { toast('Этот друг уже добавлен', true); return false; }
     state.friends.push({ name: n }); await api.setState({ friends: state.friends });
-    $('#friendName').value = ''; form.classList.remove('open'); renderFriends();
-    toast(`${n} добавлен в друзья. Чтобы он видел тебя, пусть добавит твой ID: ${state.account ? nickToId(state.account.name) : ''}`);
-  };
+    renderFriends();
+    toast(`${n} добавлен в друзья. Чтобы он видел тебя, пусть добавит твой код: ${state.account ? nickToId(state.account.name) : ''}`);
+    return true;
+  }
   $('#addServer').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('#serverName').value.trim() || $('#serverIp').value.trim();

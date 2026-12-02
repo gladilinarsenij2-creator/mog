@@ -200,13 +200,21 @@
 
       <!-- ДРУЗЬЯ -->
       <section class="page" id="page-friends">
-        <h2 class="page-title">Друзья</h2>
-        <div class="panel">
-          <div class="idcard"><span>Мой ID</span><b id="myIdPage">—</b><button class="btn ghost" id="myIdCopy3">Скопировать</button></div>
-          <p class="hint" style="margin-top:10px">Как добавиться: скопируй свой ID и отправь другу, а его ID вставь в «Добавить друга» на главной. Вы оба должны добавить друг друга. ID зависит от ника: сменишь ник — поменяется и ID.</p>
-          <p class="hint">Лаунчер проверяет твои серверы и показывает, где друг сейчас играет. В игре друзья считаются тиммейтами.</p>
+        <div class="fr2">
+          <div class="fr2-main">
+            <h3>Друзья</h3>
+            <div class="fr2-tabs"><button class="fr2-tab active" data-ftab="all">Друзья · <span id="fCountAll">0</span></button><button class="fr2-tab" data-ftab="on">В сети · <span id="fCountOn">0</span></button></div>
+            <div class="fr2-list" id="friendRows"></div>
+            <div class="friend-grid" id="friendGrid" hidden></div>
+          </div>
+          <div class="fr2-side">
+            <h4>Добавить друга</h4>
+            <form id="addFriend2" class="fr2-add"><label class="vsearch"><i data-ico="search"></i><input id="friendName2" placeholder="Ник или код дружбы" maxlength="40" /></label><button class="btn">Добавить</button></form>
+            <h4 style="margin-top:22px">Ваш код дружбы</h4>
+            <div class="fr2-code"><b id="myIdPage">—</b><button class="icon-btn" id="myIdCopy3" title="Скопировать"><i data-ico="copy"></i></button></div>
+            <p class="hint">Друг вводит этот код в поле «Добавить друга». Добавьте друг друга — и будете видеть, кто где играет.</p>
+          </div>
         </div>
-        <div class="friend-grid" id="friendGrid"></div>
       </section>
 
       <!-- ВИЗУАЛЫ -->
@@ -454,10 +462,12 @@
             <input type="range" id="ram" min="2" max="16" step="1" />
             <b id="ramVal" class="ram-val">4 ГБ</b>
           </div>
-          <div class="setting">
-            <span><b>После запуска игры</b><small>Что делать с окном лаунчера</small></span>
-            <div class="seg" id="afterLaunch">
-              <button data-val="stay">Оставить</button><button data-val="minimize">Свернуть</button><button data-val="hide">Скрыть</button>
+          <div class="setting col">
+            <span><b>Поведение лаунчера после запуска</b><small>Что делать с окном лаунчера, когда игра запустилась</small></span>
+            <div class="seg alcards" id="afterLaunch">
+              <button data-val="stay"><div class="alpic"><i class="w"><i class="bar"></i><img src="logo-w.png"></i></div><b>Оставить открытым</b><small>Лаунчер останется открыт после запуска игры</small></button>
+              <button data-val="minimize"><div class="alpic"><i class="tb"><img src="logo-w.png"></i></div><b>Свернуть</b><small>Лаунчер свернётся в панель задач</small></button>
+              <button data-val="hide"><div class="alpic"><i class="w ghost"><img src="logo-w.png"></i></div><b>Скрыть при игре</b><small>Скроется, а когда закроешь игру — появится</small></button>
             </div>
           </div>
           <div class="setting">
@@ -490,23 +500,39 @@
 
       <!-- АККАУНТ -->
       <section class="page" id="page-account">
-        <h2 class="page-title">Аккаунт</h2>
-        <div class="account-wrap">
-          <div class="panel account-card">
-            <img id="accBody" alt="" />
-            <div>
-              <h3 id="accTitle">Не выполнен вход</h3>
-              <p id="accType" class="hint">Войди, чтобы играть</p>
-              <div class="acc-actions"><button class="btn ghost" data-goto="skin"><i data-ico="brush"></i>Изменить скин</button><button class="btn ghost" data-goto="cosmetics"><i data-ico="spark"></i>Изменить косметику</button></div>
-              <button class="btn ms" id="msLogin">Войти через Microsoft</button>
-              <form class="row" id="offlineLogin">
-                <input id="offlineName" placeholder="Ник для офлайн-режима" maxlength="16" />
-                <button class="btn ghost">Офлайн</button>
+        <div class="acc2">
+          <div class="acc2-main">
+            <div class="acc2-hero">
+              <div class="acc2-body"><canvas id="accSkin"></canvas><img id="accBody" alt="" hidden /></div>
+              <div class="acc2-info">
+                <h3 id="accTitle">Не выполнен вход</h3>
+                <p id="accType" class="hint">Войди, чтобы играть</p>
+                <div class="acc2-btns">
+                  <button class="acc2-btn" data-goto="skin"><i data-ico="brush"></i>Изменить скин</button>
+                  <button class="acc2-btn" data-goto="cosmetics"><i data-ico="spark"></i>Изменить косметику</button>
+                  <button class="acc2-btn" id="myIdCopy2"><i data-ico="users"></i>Мой ID: <b id="myIdAcc">—</b></button>
+                  <button class="acc2-btn danger" id="logout"><i data-ico="logout"></i>Выйти</button>
+                </div>
+              </div>
+            </div>
+            <div class="acc2-skins">
+              <div class="acc2-skins-head"><span class="pill-tag">Скины</span><span class="hint">Твой скин видят все игроки с Hit Launcher.</span></div>
+              <div class="acc2-skin-grid">
+                <button class="acc2-skin add" data-goto="skin"><i data-ico="plus"></i><span>Создать свой скин</span></button>
+                <button class="acc2-skin add" data-goto="cosmetics"><i data-ico="spark"></i><span>Косметика</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="acc2-side">
+            <h3>Ваши аккаунты</h3>
+            <p class="hint">Переключайся между ними в один клик</p>
+            <div id="nickList" class="nick-list"></div>
+            <div class="acc2-add">
+              <form class="acc2-off" id="offlineLogin">
+                <input id="offlineName" placeholder="Ник для офлайн-аккаунта" maxlength="16" />
+                <button class="btn">Добавить</button>
               </form>
-              <button class="btn danger" id="logout">Выйти</button>
-              <div class="idcard"><span>Мой ID для друзей</span><b id="myIdAcc">—</b><button class="btn ghost" id="myIdCopy2">Скопировать</button></div>
-              <h3 style="margin-top:18px;font-size:18px">Аккаунты</h3>
-              <div id="nickList" class="nick-list"></div>
+              <button class="btn ms" id="msLogin">Войти через Microsoft</button>
             </div>
           </div>
         </div>
