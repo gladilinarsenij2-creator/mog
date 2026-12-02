@@ -135,7 +135,7 @@ public final class WorldFx {
         double hit = 1 - (now - lastHitAt) / 450.0;
         double pop = 1;
         if (hit > 0) { col = mix(col, 0xFF3B4E, hit); pop = 0.88 + 0.12 * (1 - hit); }
-        R *= pop * 0.92;
+        R *= pop * 0.8;
         double th = 0.09 + 0.03 * m.s("width").num;
         // как в Pulse: 4 «уголка» по вершинам повёрнутого квадрата, медленно крутятся, мягкое свечение
         double rot = t * 0.6 + Math.PI / 4, arm = R * 0.36;

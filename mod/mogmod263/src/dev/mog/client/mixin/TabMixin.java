@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Буква M в Tab у игроков с MogLauncher. */
+/** Огонёк Hit Launcher в Tab у игроков с MogLauncher. */
 @Mixin(value = PlayerTabOverlay.class, remap = false)
 public class TabMixin {
     @Inject(remap = false, method = "getNameForDisplay", at = @At("RETURN"), cancellable = true, require = 0)
@@ -20,7 +20,7 @@ public class TabMixin {
         Component base = cir.getReturnValue();
         if (!MogSettings.tabBadge || base == null || info == null || info.getProfile() == null || info.getProfile().name() == null) return;
         if (!MogMarkers.isMogUser(info.getProfile().name())) return;
-        cir.setReturnValue(Component.literal("M ").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD).append(base));
+        cir.setReturnValue(dev.mog.client.core.Gx.badge().append(base));
         } catch (Throwable ignored) {}
     }
 }

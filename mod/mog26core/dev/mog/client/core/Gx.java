@@ -20,6 +20,8 @@ public final class Gx {
     public void round(int x, int y, int w, int h, int c) { Ui.round(g, x, y, w, h, c); }
     /** Гладкий шрифт Inter (как в Pulse). */
     public static final net.minecraft.network.chat.Style UI = net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "ui")));
+    /** Огонёк Hit Launcher перед ником (в табе и над головой). */
+    public static net.minecraft.network.chat.MutableComponent badge() { return net.minecraft.network.chat.Component.literal("\uE001").withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "icons"))).withColor(0x9B6CFF)).append(net.minecraft.network.chat.Component.literal(" ").withStyle(net.minecraft.network.chat.Style.EMPTY)); }
     public static net.minecraft.network.chat.Component c(String s) { return net.minecraft.network.chat.Component.literal(s).withStyle(UI); }
     public void text(String s, int x, int y, int c) { g.text(f, c(s), x, y, c, false); }
     public void textS(String s, int x, int y, int c) { g.text(f, c(s), x, y, c, true); }

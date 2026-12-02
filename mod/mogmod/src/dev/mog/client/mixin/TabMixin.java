@@ -20,7 +20,7 @@ public class TabMixin {
         class_2561 base = cir.getReturnValue();
         if (!MogSettings.tabBadge || base == null || info == null || info.method_2966() == null || info.method_2966().name() == null) return;
         if (!MogMarkers.isMogUser(info.method_2966().name())) return;
-        cir.setReturnValue(class_2561.method_43470("M ").method_27695(class_124.field_1076, class_124.field_1067).method_10852(base));
+        cir.setReturnValue(dev.mog.client.core.Gx.badge().method_10852(base));
         } catch (Throwable ignored) {}
     }
 }

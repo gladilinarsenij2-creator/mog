@@ -25,7 +25,7 @@ public final class MogSettings {
     public static void load() {
         try (Reader r = Files.newBufferedReader(file())) {
             Properties p = new Properties(); p.load(r);
-            blockOutline = b(p, "blockOutline", true); targetBox = b(p, "targetBox2", false);
+            blockOutline = b(p, "blockOutline", true); targetBox = false; // квадрат-хитбокс убран
             watermark = b(p, "watermark", true); armor = b(p, "armor", true); inventory = b(p, "inventory", true); fullbright = b(p, "fullbright", true);
             teammates = b(p, "teammates", true);
             eventMarks = b(p, "eventMarks", true); pingMarks = b(p, "pingMarks", true); tabBadge = b(p, "tabBadge", true);
