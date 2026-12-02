@@ -19,7 +19,7 @@ public final class Gx {
     public void grad(int x1, int y1, int x2, int y2, int top, int bottom) { g.method_25296(x1, y1, x2, y2, top, bottom); }
     public void round(int x, int y, int w, int h, int c) { Ui.round(g, x, y, w, h, c); }
     public static final net.minecraft.class_2583 UI = net.minecraft.class_2583.field_24360.method_27704(new net.minecraft.class_11719.class_11721(net.minecraft.class_2960.method_60655("moglauncher", "ui")));
-    public static net.minecraft.class_5250 badge() { return net.minecraft.class_2561.method_43470("\uE001").method_27696(net.minecraft.class_2583.field_24360.method_27704(new net.minecraft.class_11719.class_11721(net.minecraft.class_2960.method_60655("moglauncher", "icons"))).method_36139(0x9B6CFF)).method_10852(net.minecraft.class_2561.method_43470(" ")); }
+    public static net.minecraft.class_5250 badge() { return net.minecraft.class_2561.method_43473().method_10852(net.minecraft.class_2561.method_43470("\uE001").method_27696(net.minecraft.class_2583.field_24360.method_27704(new net.minecraft.class_11719.class_11721(net.minecraft.class_2960.method_60655("moglauncher", "icons"))).method_36139(0x9B6CFF))).method_10852(net.minecraft.class_2561.method_43470(" ")); }
     public static net.minecraft.class_2561 c(String s) { return net.minecraft.class_2561.method_43470(s).method_27696(UI); }
     public void text(String s, int x, int y, int c) { g.method_51439(f, c(s), x, y, c, false); }
     public void textS(String s, int x, int y, int c) { g.method_51439(f, c(s), x, y, c, true); }
