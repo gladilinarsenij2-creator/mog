@@ -147,7 +147,7 @@ function renderAccount() {
       accViewer.zoom = 0.85; accViewer.fov = 40; accViewer.controls.enableZoom = false;
       accViewer.animation = new skinview3d.IdleAnimation(); accViewer.playerObject.rotation.y = 0.4;
     }
-    if (window.accViewer) api.skinGet().then((sk) => sk && sk.png ? accViewer.loadSkin(sk.png) : Promise.reject()).catch(() => accViewer.loadSkin('https://mc-heads.net/skin/' + encodeURIComponent(name)).catch(() => accViewer.loadSkin(defaultSkin())));
+    if (window.accViewer) api.skinGet().then((sk) => sk && sk.png ? accViewer.loadSkin(sk.png) : Promise.reject()).catch(() => accViewer.loadSkin(defaultSkin()));
   } catch {}
   $('#accTitle').textContent = a ? a.name : 'Не выполнен вход';
   $('#accType').textContent = a ? (a.type === 'microsoft' ? 'Аккаунт Microsoft — можно играть на любых серверах' : 'Офлайн — одиночная игра и серверы без лицензии') : 'Войди, чтобы играть';
@@ -186,23 +186,7 @@ function fillBell() {
 
 // ---------- 3D-скин: стандартный Steve ----------
 let skinViewer = null;
-function defaultSkin() {
-  // запасной скин, если нет интернета: простая фигура в фиолетовой гамме
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const box = (u, v, w, h, d, col, top) => {
-    g.fillStyle = top || col; g.fillRect(u + d, v, w, d); g.fillRect(u + d + w, v, w, d);
-    g.fillStyle = col; g.fillRect(u, v + d, d * 2 + w * 2, h);
-  };
-  box(0, 0, 8, 8, 8, '#c8956d', '#3b2416');
-  g.fillStyle = '#3b2416'; g.fillRect(8, 8, 8, 2);
-  g.fillStyle = '#493092'; g.fillRect(10, 12, 2, 1); g.fillRect(12 + 1, 12, 2, 1);
-  box(16, 16, 8, 12, 4, '#00a8a8');
-  box(40, 16, 4, 12, 4, '#00a8a8'); box(32, 48, 4, 12, 4, '#00a8a8');
-  g.fillStyle = '#c8956d'; g.fillRect(40, 26, 16, 6); g.fillRect(32, 58, 16, 6);
-  box(0, 16, 4, 12, 4, '#3b3aa6'); box(16, 48, 4, 12, 4, '#3b3aa6');
-  return c;
-}
+function defaultSkin() { return 'steve.png'; } // обычный Стив из Minecraft
 // Танец «Я тебя могну» — те же позы, что и в игре (анимация M). Поза: [п.рука x, z, л.рука x, z, п.нога x, л.нога x, присед, голова x]
 const MOG_POSES = {
   idle: [0, 0.05, 0, -0.05, 0, 0, 0, 0], guns: [-0.55, 0.95, -0.55, -0.95, 0, 0, 0, -0.1],
@@ -266,7 +250,7 @@ function initSkin() {
     skinViewer.animation = hitIntroAnimation();
     skinViewer.controls.enablePan = false;
     skinViewer.controls.enableZoom = false;
-    api.skinGet().then((sk) => sk && sk.png ? skinViewer.loadSkin(sk.png) : Promise.reject()).catch(() => skinViewer.loadSkin('https://mc-heads.net/skin/MHF_Steve', { model: 'default' }).catch(() => skinViewer.loadSkin(defaultSkin()))).finally(() => window.replayIntro());
+    api.skinGet().then((sk) => sk && sk.png ? skinViewer.loadSkin(sk.png) : Promise.reject()).catch(() => skinViewer.loadSkin(defaultSkin(), { model: 'default' })).finally(() => window.replayIntro());
     api.getCosmetic().then((c) => { cos = { ...cos, ...c }; applyCapeTo(skinViewer, cos.cape); }).catch(() => {});
   } catch (e) { console.warn('skin', e); }
 }
@@ -649,7 +633,7 @@ async function loadCosmetics() {
       cosViewer.animation = new skinview3d.WalkingAnimation(); cosViewer.animation.speed = 0.6;
       cosViewer.playerObject.rotation.y = Math.PI * 0.85; // спиной, чтобы был виден плащ
       cosViewer.controls.enableZoom = false;
-      cosViewer.loadSkin('https://mc-heads.net/skin/MHF_Steve').catch(() => cosViewer.loadSkin(defaultSkin()));
+      cosViewer.loadSkin(defaultSkin());
     } catch (e) { console.warn('cos', e); }
   }
   renderCosmetics();
