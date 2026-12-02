@@ -606,8 +606,8 @@ function bindCrosshair() {
 
 // ---------- косметика ----------
 const CAPES = [['none', 'Нет'], ['moglauncher', 'Hit Launcher'], ['galaxy', 'Галактика'], ['flame', 'Пламя'], ['ice', 'Лёд'], ['emerald', 'Изумруд'], ['sunset', 'Закат']];
-const HATS = [['none', 'Нет'], ['crown3d', 'Корона'], ['halo3d', 'Нимб'], ['horns', 'Рожки'], ['cat_ears', 'Ушки'], ['china_hat', 'China Hat']];
-const BACKS = [['none', 'Нет'], ['angel_wings', 'Крылья ангела'], ['dragon_wings', 'Крылья дракона']];
+const HATS = [['none', 'Нет'], ['crown3d', 'Корона'], ['halo3d', 'Нимб'], ['horns', 'Рожки'], ['cat_ears', 'Ушки'], ['china_hat', 'China Hat'], ['witch_hat', 'Шляпа ведьмы'], ['cowboy_hat', 'Ковбойская шляпа'], ['beanie', 'Шапка-бини'], ['mouse_ears', 'Мышиные ушки'], ['top_hat', 'Цилиндр']];
+const BACKS = [['none', 'Нет'], ['angel_wings', 'Крылья ангела'], ['dragon_wings', 'Крылья дракона'], ['bat_wings', 'Крылья летучей мыши'], ['demon_wings', 'Крылья демона'], ['butterfly_wings', 'Крылья бабочки'], ['katana', 'Катана за спиной'], ['backpack', 'Рюкзак']];
 let cos = { cape: 'moglauncher', hat: 'none', back: 'none' }, cosViewer = null;
 function capeUrl(id) { return id && id !== 'none' ? `capes/${id}.png` : null; }
 function applyCapeTo(viewer, id) { if (!viewer) return; const u = capeUrl(id); if (u) viewer.loadCape(u); else viewer.resetCape(); }
