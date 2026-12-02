@@ -29,10 +29,10 @@ public final class MogCosmetics {
 
     public static final String[] CAPES = { "none", "moglauncher", "galaxy", "flame", "ice", "emerald", "sunset" };
     public static final String[] CAPE_NAMES = { "Нет", "MogLauncher", "Галактика", "Пламя", "Лёд", "Изумруд", "Закат" };
-    public static final String[] HATS = { "none", "crown3d", "halo3d", "horns", "cat_ears", "china_hat" };
-    public static final String[] HAT_NAMES = { "Нет", "Корона", "Нимб", "Рожки", "Ушки", "Шляпа" };
-    public static final String[] BACKS = { "none", "angel_wings", "dragon_wings" };
-    public static final String[] BACK_NAMES = { "Нет", "Ангел", "Дракон" };
+    public static final String[] HATS = { "none", "crown3d", "halo3d", "horns", "cat_ears", "china_hat", "witch_hat", "cowboy_hat", "beanie", "mouse_ears", "top_hat" };
+    public static final String[] HAT_NAMES = { "Нет", "Корона", "Нимб", "Рожки", "Ушки", "Шляпа", "Ведьма", "Ковбой", "Бини", "Мышь", "Цилиндр" };
+    public static final String[] BACKS = { "none", "angel_wings", "dragon_wings", "bat_wings", "demon_wings", "butterfly_wings", "katana", "backpack" };
+    public static final String[] BACK_NAMES = { "Нет", "Ангел", "Дракон", "Летучая мышь", "Демон", "Бабочка", "Катана", "Рюкзак" };
 
     public static String myCape = "moglauncher", myHat = "none", myBack = "none";
     private static final Map<String, String[]> others = new HashMap<>();
