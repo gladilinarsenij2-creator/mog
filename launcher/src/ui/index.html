@@ -80,7 +80,6 @@
             <div class="nickpill homepill">
           <img id="pillCrown" alt="" />
           <input id="nickInput" maxlength="16" spellcheck="false" title="Нажми, чтобы сменить ник" />
-          <i class="dot"></i>
           <button class="icon-btn" data-goto="account" title="Аккаунт" data-ico="gear"></button>
         </div>
             <div class="skinbox"><canvas id="skin3d" title="Покрути мышкой"></canvas></div>
@@ -297,6 +296,19 @@
         </div>
       </section>
       <section class="page" id="page-skin">
+        <div class="sk3">
+          <div class="sk3-view"><canvas id="skUp3d"></canvas></div>
+          <div class="sk3-side">
+            <h3>Скин</h3>
+            <p class="hint">Загрузи свой скин — файл .png 64×64, как для Minecraft. Его увидят все игроки с Hit Launcher. Без скина ты — обычный Стив.</p>
+            <input type="file" id="skUpFile" accept="image/png" hidden />
+            <button class="btn sk3-btn" id="skUpBtn"><i data-ico="upload"></i>Загрузить скин</button>
+            <button class="btn ghost sk3-btn" id="skUpOff"><i data-ico="close"></i>Вернуть Стива</button>
+            <label class="sk3-model"><input type="checkbox" id="skUpSlim" /> Тонкие руки (Alex)</label>
+          </div>
+        </div>
+      </section>
+      <section class="page" id="page-skineditor" hidden>
         <h2>Свой скин <small>— рисуй прямо на персонаже, в игре его видят игроки с Hit Launcher</small></h2>
         <div class="se2">
           <div class="se2-tools">

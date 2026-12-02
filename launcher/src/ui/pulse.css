@@ -178,7 +178,7 @@ body.has-player .page{padding-bottom:76px}
 /* ник над персонажем, как в Pulse */
 .homepill { position: absolute !important; left: 50% !important; top: 18px; transform: translateX(-50%) !important; z-index: 3; display: flex !important; align-items: center; gap: 8px; height: 36px !important; padding: 0 8px 0 12px !important; background: rgba(23,22,30,.85) !important; backdrop-filter: blur(6px); }
 .homepill > img { position: static !important; width: 18px !important; height: 18px !important; filter: none !important; }
-.homepill input { position: static !important; width: auto !important; min-width: 60px; max-width: 170px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 15px !important; font-weight: 700; text-align: left; }
+.homepill input { position: static !important; min-width: 40px; max-width: 200px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 15px !important; font-weight: 700; text-align: left; }
 .homepill .dot { position: static !important; width: 7px; height: 7px; }
 .homepill .icon-btn { width: 26px !important; height: 26px !important; background: transparent !important; border: 0 !important; color: var(--muted); }
 .homepill .icon-btn svg { width: 15px; height: 15px; }
@@ -267,3 +267,17 @@ body.has-player .page{padding-bottom:76px}
 .alpic .tb img { width: 16px; height: 16px; padding: 2px; }
 .alcards { border-radius: 0 !important; overflow: visible !important; border: 0 !important; }
 .alcards button.on b { color: #fff; } .alcards button.on::after { content: "✓"; position: absolute; } .alcards button { position: relative; }
+
+/* плашка ника над персонажем — аккуратно, как в Pulse */
+.homepill { gap: 10px !important; padding: 0 6px 0 12px !important; height: 38px !important; border-radius: 12px !important; border: 1px solid rgba(255,255,255,.07) !important; }
+.homepill > img { width: 18px !important; height: 18px !important; }
+.homepill input { font-size: 15px !important; font-weight: 700 !important; }
+.homepill .icon-btn { width: 28px !important; height: 28px !important; }
+/* загрузка скина */
+.sk3 { display: grid; grid-template-columns: 1fr 320px; gap: 14px; height: 100%; }
+.sk3-view { border-radius: 16px; background: radial-gradient(70% 70% at 50% 40%, rgba(139,92,246,.28), transparent 70%), var(--panel); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; min-height: 460px; }
+.sk3-side { padding: 20px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.sk3-side h3 { margin: 0; font-size: 18px; } .sk3-side .hint { margin: 0 0 8px; line-height: 1.45; }
+.sk3-btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; } .sk3-btn i { width: 16px; height: 16px; display: inline-flex; }
+.sk3-model { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; margin-top: 4px; }
+.sk3-btn { width: 100%; }

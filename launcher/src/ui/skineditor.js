@@ -300,7 +300,7 @@
     $('#seUndo').onclick = pushUndo; $('#seRedo').onclick = pushRedo;
     $('#seView').onclick = () => { viewer.controls.reset(); };
     window.addEventListener('keydown', (e) => {
-      if (!document.getElementById('page-skin').classList.contains('active') || e.target.tagName === 'INPUT') return;
+      if (!document.getElementById('page-skineditor').classList.contains('active') || e.target.tagName === 'INPUT') return;
       if (e.ctrlKey && e.code === 'KeyZ') { e.preventDefault(); pushUndo(); }
       else if (e.ctrlKey && e.code === 'KeyY') { e.preventDefault(); pushRedo(); }
       else if (!e.ctrlKey) { const k = { KeyB: 'pen', KeyE: 'eraser', KeyG: 'fill', KeyI: 'pick', KeyD: 'dark', KeyL: 'light', KeyN: 'noise' }[e.code]; if (k) setTool(k); }

@@ -41,6 +41,7 @@ function go(page) {
   if (page === 'music' && window.initMusic) initMusic();
   if (page === 'voice' && window.initVoice) initVoice();
   if (page === 'home') window.replayIntro();
+  window.dispatchEvent(new CustomEvent('mog:page', { detail: page }));
   pause3d();
 }
 // 3D-персонажи рисуются только когда их видно — иначе лаунчер зря грузит видеокарту
@@ -49,7 +50,7 @@ function pause3d() {
   const hidden = document.hidden || gameRunning, cur = (document.querySelector('.page.active') || {}).id;
   try { if (skinViewer) skinViewer.renderPaused = hidden || cur !== 'page-home'; } catch {}
   try { if (cosViewer) cosViewer.renderPaused = hidden || cur !== 'page-cosmetics'; } catch {}
-  try { if (window.pauseSkinEditor) pauseSkinEditor(hidden || cur !== 'page-skin'); } catch {}
+  try { if (window.pauseSkinEditor) pauseSkinEditor(hidden || cur !== 'page-skineditor'); } catch {}
 }
 document.addEventListener('visibilitychange', pause3d);
 function closeDrops(except) { $$('.drop.open').forEach((d) => d !== except && d.classList.remove('open')); }
@@ -847,7 +848,7 @@ function bind() {
   setInterval(refreshServers, 60000); // раз в минуту проверяем, где друзья
 })();
 // ширина поля ника по тексту
-(() => { const i = document.getElementById('nickInput'); if (!i) return; const fit = () => { i.style.width = Math.max(4, i.value.length + 1) + 'ch'; }; i.addEventListener('input', fit); setInterval(fit, 1000); fit(); })();
+(() => { const i = document.getElementById('nickInput'); if (!i) return; const cv = document.createElement('canvas').getContext('2d'); const fit = () => { const cs = getComputedStyle(i); cv.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; i.style.setProperty('width', Math.ceil(cv.measureText(i.value || 'Ник').width + 4) + 'px', 'important'); }; i.addEventListener('input', fit); setInterval(fit, 1000); fit(); })();
 
 // панель «Сборки» как в Pulse
 (() => {
@@ -856,4 +857,34 @@ function bind() {
   document.getElementById('verFolder').onclick = () => api.openFolder();
   document.getElementById('verImport').onclick = () => document.getElementById('bundleImport').click();
   document.getElementById('verCreate').onclick = () => document.querySelector('#page-versions .catalog:not(.bundle)').scrollIntoView({ behavior: 'smooth' });
+})();
+
+// ---- загрузка скина (как в Pulse): превью с эффектом появления ----
+(() => {
+  let v = null;
+  const show = (src, slim) => { try {
+    if (!v) { v = new skinview3d.SkinViewer({ canvas: $('#skUp3d'), width: 380, height: 440 }); v.zoom = 0.8; v.fov = 40; v.controls.enableZoom = false; }
+    v.loadSkin(src, { model: slim ? 'slim' : 'default' }).finally(() => { v.animation = hitIntroAnimation(); });
+  } catch {} };
+  const refresh = () => api.skinGet().then((sk) => show(sk && sk.png ? sk.png : defaultSkin(), sk && sk.slim)).catch(() => show(defaultSkin()));
+  window.addEventListener('mog:page', (e) => { if (e.detail === 'skin') refresh(); });
+  $('#skUpBtn').onclick = () => $('#skUpFile').click();
+  $('#skUpFile').onchange = () => {
+    const f = $('#skUpFile').files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        if (img.width !== 64 || (img.height !== 64 && img.height !== 32)) return toast('Нужен скин 64×64 (как в Minecraft)', true);
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, 64, 64).data;
+        try { await api.skinSave({ name: f.name.replace(/\.png$/i, ''), png: c.toDataURL('image/png'), rgba: Array.from(d), slim: $('#skUpSlim').checked }); toast('Скин загружен — его видят игроки с Hit Launcher'); refresh(); try { skinViewer.loadSkin(c.toDataURL('image/png')); } catch {} }
+        catch (e) { toast('Не получилось: ' + (e.message || e), true); }
+        $('#skUpFile').value = '';
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  };
+  $('#skUpOff').onclick = async () => { await api.skinSave(null); toast('Теперь ты обычный Стив'); refresh(); };
 })();
