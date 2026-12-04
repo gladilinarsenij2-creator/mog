@@ -32,6 +32,20 @@ public final class Models {
     private static Model get(String id) {
         return cache.computeIfAbsent(id, k -> {
             Model m = new Model();
+            try (InputStream bin = Models.class.getResourceAsStream("/assets/moglauncher/models/" + k + ".mogb")) {
+                if (bin != null) {
+                    java.io.DataInputStream d = new java.io.DataInputStream(new java.io.BufferedInputStream(bin));
+                    d.readInt(); int n = d.readInt();
+                    for (int q = 0; q < n; q++) {
+                        int[] mt = new int[5]; mt[0] = d.readUnsignedByte();
+                        float[] v = new float[12];
+                        for (int i = 0; i < 12; i++) v[i] = d.readShort() / 2048f;
+                        for (int j = 0; j < 4; j++) mt[j + 1] = 0xFF000000 | (d.readUnsignedByte() << 16) | (d.readUnsignedByte() << 8) | d.readUnsignedByte();
+                        m.q.add(v); m.meta.add(mt);
+                    }
+                    return m;
+                }
+            } catch (Exception ignored) {}
             try (InputStream in = Models.class.getResourceAsStream("/assets/moglauncher/models/" + k + ".mogm")) {
                 if (in == null) return m;
                 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
