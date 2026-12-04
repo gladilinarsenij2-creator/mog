@@ -606,9 +606,11 @@ function bindCrosshair() {
 
 // ---------- косметика ----------
 const CAPES = [['none', 'Нет'], ['moglauncher', 'Hit Launcher'], ['galaxy', 'Галактика'], ['flame', 'Пламя'], ['ice', 'Лёд'], ['emerald', 'Изумруд'], ['sunset', 'Закат']];
-const HATS = [['none', 'Нет'], ['crown3d', 'Корона'], ['halo3d', 'Нимб'], ['horns', 'Рожки'], ['cat_ears', 'Ушки'], ['china_hat', 'China Hat'], ['witch_hat', 'Шляпа ведьмы'], ['cowboy_hat', 'Ковбойская шляпа'], ['beanie', 'Шапка-бини'], ['mouse_ears', 'Мышиные ушки'], ['top_hat', 'Цилиндр']];
-const BACKS = [['none', 'Нет'], ['angel_wings', 'Крылья ангела'], ['dragon_wings', 'Крылья дракона'], ['bat_wings', 'Крылья летучей мыши'], ['demon_wings', 'Крылья демона'], ['butterfly_wings', 'Крылья бабочки'], ['katana', 'Катана за спиной'], ['backpack', 'Рюкзак']];
-let cos = { cape: 'moglauncher', hat: 'none', back: 'none' }, cosViewer = null;
+const HATS = [['none', 'Нет'], ['crown3d', 'Корона'], ['halo3d', 'Нимб'], ['horns', 'Рожки'], ['cat_ears', 'Ушки'], ['china_hat', 'Шляпа'], ['witch_hat', 'Ведьма'], ['cowboy_hat', 'Ковбой'], ['beanie', 'Бини'], ['mouse_ears', 'Мышь'], ['top_hat', 'Цилиндр'], ['cap_red', 'Кепка красная'], ['cap_black', 'Кепка чёрная'], ['cap_white', 'Кепка белая'], ['cap_flame', 'Кепка с огоньком'], ['cap_back', 'Кепка назад'], ['cap_propeller', 'Кепка с пропеллером'], ['cap_frog', 'Кепка-лягушка'], ['cap_cat', 'Кепка-кошка'], ['crown_px', 'Корона с рубинами'], ['crown_sapphire', 'Корона с сапфирами'], ['crown_royal', 'Королевская корона'], ['crown_violet', 'Фиолетовая корона'], ['crown_dark', 'Тёмная корона'], ['crown_silver', 'Серебряная корона'], ['crown_ice', 'Ледяная корона'], ['crown_fire', 'Огненная корона'], ['headphones', 'Наушники'], ['hp_cyan', 'Наушники неон'], ['hp_white', 'Наушники белые'], ['hp_purple', 'Наушники фиолет'], ['hp_star', 'Наушники со звездой'], ['hp_red', 'Игровые красные'], ['hp_white_red', 'Игровые белые'], ['ears_black', 'Кошачьи ушки чёрные'], ['ears_white', 'Кошачьи ушки белые'], ['viking', 'Шлем викинга']];
+const BACKS = [['none', 'Нет'], ['angel_wings', 'Ангел'], ['dragon_wings', 'Дракон'], ['bat_wings', 'Летучая мышь'], ['demon_wings', 'Демон'], ['butterfly_wings', 'Бабочка'], ['katana', 'Катана'], ['backpack', 'Рюкзак'], ['wings_px', 'Ангельские крылья'], ['wings_black', 'Чёрные крылья'], ['wings_bat', 'Крылья мыши'], ['wings_dragon', 'Крылья дракона'], ['wings_ice', 'Ледяные крылья'], ['wings_fire', 'Огненные крылья'], ['wings_mech', 'Мех-крылья'], ['cape_void', 'Плащ бездны'], ['bp_black', 'Чёрный рюкзак'], ['bp_white', 'Белый рюкзак'], ['bp_red', 'Красный рюкзак'], ['bp_purple', 'Рюкзак с короной'], ['bp_gold', 'Чёрно-золотой рюкзак'], ['bp_lava', 'Лавовый рюкзак'], ['bp_medic', 'Аптечка'], ['bp_slime', 'Слайм-рюкзак'], ['bp_panda', 'Рюкзак-панда'], ['tail_fox', 'Хвост лисы'], ['tail_wolf', 'Хвост волка'], ['sword_px', 'Алмазный меч']];
+const NECKS = [['none', 'Нет'], ['scarf_red', 'Красный шарф'], ['scarf_black', 'Чёрный шарф'], ['scarf_long', 'Длинный шарф'], ['bandana_red', 'Бандана красная'], ['bandana_black', 'Бандана чёрная'], ['chain_gold', 'Золотая цепь'], ['chain_silver', 'Серебряная цепь'], ['chain_black', 'Чёрная цепь с крестом'], ['poncho_black', 'Чёрная накидка'], ['poncho_white', 'Белая накидка']];
+const PETS = [['none', 'Нет'], ['pet_panda', 'Панда'], ['pet_bear', 'Мишка'], ['pet_penguin', 'Король-пингвин'], ['pet_duck', 'Утка с цепью'], ['pet_frog', 'Король-лягушка'], ['pet_cat', 'Белый котик'], ['pet_slime', 'Слайм'], ['pet_dragon', 'Дракончик'], ['pet_angel', 'Ангелочек'], ['pet_devil', 'Чертёнок']];
+let cos = { cape: 'moglauncher', hat: 'none', back: 'none', neck: 'none', pet: 'none' }, cosViewer = null;
 function capeUrl(id) { return id && id !== 'none' ? `capes/${id}.png` : null; }
 function applyCapeTo(viewer, id) { if (!viewer) return; const u = capeUrl(id); if (u) viewer.loadCape(u); else viewer.resetCape(); }
 function renderCosmetics() {
@@ -616,10 +618,14 @@ function renderCosmetics() {
       ${id === 'none' ? '<span class="none">✕</span>' : `<canvas width="10" height="16" data-capeimg="${id}"></canvas>`}<b>${name}</b><small>Бесплатно</small></button>`).join('');
   $$('[data-capeimg]').forEach((c) => { const img = new Image(); img.onload = () => c.getContext('2d').drawImage(img, 1, 1, 10, 16, 0, 0, 10, 16); img.src = capeUrl(c.dataset.capeimg); });
   if (cos.hat === 'crown') cos.hat = 'crown3d'; if (cos.hat === 'halo') cos.hat = 'halo3d';
-  const item3d = (attr, cur) => ([id, name]) => `<button class="cos-item ${cur === id ? 'on' : ''}" data-${attr}="${id}">${id === 'none' ? '<span class="none">✕</span>' : `<img class="cos3d" src="cos/${id}.png" alt="">`}<b>${name}</b><small>${id === 'none' ? 'Бесплатно' : '3D · Blender'}</small></button>`;
+  const item3d = (attr, cur) => ([id, name]) => `<button class="cos-item ${cur === id ? 'on' : ''}" data-${attr}="${id}">${id === 'none' ? '<span class="none">✕</span>' : `<img class="cos3d" src="cos/${id}.png" alt="">`}<b>${name}</b><small>${id === 'none' ? 'Бесплатно' : '3D'}</small></button>`;
   $('#hatGrid').innerHTML = HATS.map(item3d('hat', cos.hat)).join('');
   $('#backGrid').innerHTML = BACKS.map(item3d('back', cos.back)).join('');
+  $('#neckGrid').innerHTML = NECKS.map(item3d('neck', cos.neck)).join('');
+  $('#petGrid').innerHTML = PETS.map(item3d('pet', cos.pet)).join('');
   $$('[data-back]').forEach((b) => (b.onclick = () => { cos.back = b.dataset.back; saveCos(); }));
+  $$('[data-neck]').forEach((b) => (b.onclick = () => { cos.neck = b.dataset.neck; saveCos(); }));
+  $$('[data-pet]').forEach((b) => (b.onclick = () => { cos.pet = b.dataset.pet; saveCos(); }));
   $$('[data-cape]').forEach((b) => (b.onclick = () => { cos.cape = b.dataset.cape; saveCos(); }));
   $$('[data-hat]').forEach((b) => (b.onclick = () => { cos.hat = b.dataset.hat; saveCos(); }));
   applyCapeTo(cosViewer, cos.cape); applyCapeTo(skinViewer, cos.cape);

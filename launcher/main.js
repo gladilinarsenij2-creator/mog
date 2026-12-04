@@ -29,7 +29,7 @@ const defaults = {
   account: { type: 'offline', name: 'Player' }, // { type: 'microsoft'|'offline', name, uuid, msSave? }
   settings: { ram: 4, visuals: true, closeOnLaunch: false, afterLaunch: 'stay', fpsBoost: 'auto', fullscreen: false, width: 1280, height: 720,
     crosshair: { enabled: true, style: 3, color: '#B56CFF', opacity: 100, size: 5, thickness: 1, gap: 2, outline: true }, crosshairStamp: 0, deathMarks: true,
-    cosmetic: { cape: 'moglauncher', hat: 'none', back: 'none' }, cosmeticStamp: 0 },
+    cosmetic: { cape: 'moglauncher', hat: 'none', back: 'none', neck: 'none', pet: 'none' }, cosmeticStamp: 0 },
   friends: [],               // [{ name }]
   nicks: [],                 // сохранённые офлайн-ники
   servers: [{ name: 'Hypixel', ip: 'mc.hypixel.net' }],
@@ -181,7 +181,7 @@ ipcMain.handle('cosmetic:get', () => {
   try {
     const f = cosFile(selVersion());
     if (fs.statSync(f).mtimeMs > (db.settings.cosmeticStamp || 0)) {
-      const p = {}; for (const l of fs.readFileSync(f, 'utf8').split(/\r?\n/)) { const m = l.match(/^(cape|hat|back)=(\w+)/); if (m) p[m[1]] = m[2]; }
+      const p = {}; for (const l of fs.readFileSync(f, 'utf8').split(/\r?\n/)) { const m = l.match(/^(cape|hat|back|neck|pet)=(\w+)/); if (m) p[m[1]] = m[2]; }
       return { ...db.settings.cosmetic, ...p };
     }
   } catch {}
@@ -193,7 +193,7 @@ function syncCosmetic(v) {
     const f = cosFile(v); let mt = 0; try { mt = fs.statSync(f).mtimeMs; } catch {}
     if (!mt || (db.settings.cosmeticStamp || 0) > mt) {
       fs.mkdirSync(path.dirname(f), { recursive: true });
-      fs.writeFileSync(f, `# Hit Launcher cosmetics\ncape=${db.settings.cosmetic.cape}\nhat=${db.settings.cosmetic.hat}\nback=${db.settings.cosmetic.back || 'none'}\n`);
+      fs.writeFileSync(f, `# Hit Launcher cosmetics\ncape=${db.settings.cosmetic.cape}\nhat=${db.settings.cosmetic.hat}\nback=${db.settings.cosmetic.back || 'none'}\nneck=${db.settings.cosmetic.neck || 'none'}\npet=${db.settings.cosmetic.pet || 'none'}\n`);
     }
   } catch {}
 }
