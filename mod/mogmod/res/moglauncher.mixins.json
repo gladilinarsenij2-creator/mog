@@ -15,7 +15,8 @@
     "EmoteMixin",
     "EffectsMixin",
     "LoadMixin",
-    "NameBadgeMixin"
+    "NameBadgeMixin",
+    "ElytraWingsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

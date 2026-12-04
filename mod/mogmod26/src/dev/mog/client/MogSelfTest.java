@@ -34,6 +34,19 @@ public final class MogSelfTest {
                 mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
                 dev.mog.client.core.Emotes.play(dev.mog.client.core.Emotes.ALL[0]);
                 System.out.println("[MOGTEST] эмоция запущена, поза=" + java.util.Arrays.toString(dev.mog.client.core.Emotes.pose()));
+            } else if (stage == 2 && t == 15) {
+                var c = mc.getConnection();
+                c.sendCommand("item replace entity @s armor.chest with minecraft:elytra");
+                c.sendCommand("tp @s ~ ~40 ~ 0 0");
+            } else if (stage == 2 && t == 22) {
+                var srv = mc.getSingleplayerServer(); var id = mc.player.getUUID();
+                if (srv != null) srv.execute(() -> { var sp = srv.getPlayerList().getPlayer(id); if (sp != null) sp.startFallFlying(); });
+            } else if (stage == 2 && t == 34) {
+                System.out.println("[MOGTEST] полёт на элитрах: " + mc.player.isFallFlying());
+                net.minecraft.client.Screenshot.grab(mc, false);
+                var c = mc.getConnection();
+                c.sendCommand("item replace entity @s armor.chest with minecraft:air");
+                c.sendCommand("tp @s ~ -60 ~ 0 0");
             } else if (stage == 2 && t > 80) {
                 stage = 3; t = 0;
                 System.out.println("[MOGTEST] эмоция ещё идёт: " + (dev.mog.client.core.Emotes.pose() != null));

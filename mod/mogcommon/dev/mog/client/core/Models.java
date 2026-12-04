@@ -98,20 +98,27 @@ public final class Models {
      * Модель в координатах части тела игрока (после ModelPart.translateAndRotate):
      * y вниз, лицо смотрит в −z. Шапки — от шеи (голова), крылья — от шеи туловища.
      */
-    public static void local(String id, double t, boolean moving, Sink out) {
+    public static void local(String id, double t, boolean moving, Sink out) { local(id, t, moving, 1, false, out); }
+
+    /**
+     * open: 0 — крылья сложены за спиной, 1 — раскрыты. glide: полёт на элитрах — крылья широко расправлены.
+     */
+    public static void local(String id, double t, boolean moving, double open, boolean glide, Sink out) {
         Model m = get(id);
         if (m.q.isEmpty()) return;
         boolean back = isBack(id), flaps = id.contains("wings");
         double bob = 0.022 * Math.sin(t * 3.2);
-        double flap = flaps ? (moving ? 0.55 + 0.35 * Math.sin(t * 6.0) : 0.45 + 0.18 * Math.sin(t * 2.2)) : 0;
-        double cf = Math.cos(flap), sf = Math.sin(flap);
+        double anim = moving ? 0.55 + 0.35 * Math.sin(t * 6.0) : 0.45 + 0.18 * Math.sin(t * 2.2);
+        double flap = !flaps ? 0 : glide ? 0.10 + 0.07 * Math.sin(t * 2.4) : 1.05 + (anim - 1.05) * open;
+        double droop = !flaps ? 0 : glide ? -0.12 : (1 - open) * 1.15;
+        double cf = Math.cos(flap), sf = Math.sin(flap), cd = Math.cos(droop), sd = Math.sin(droop), py = -0.19;
         float[] o = new float[12];
         for (int i = 0; i < m.q.size(); i++) {
             float[] v = m.q.get(i); int part = m.meta.get(i)[0];
             for (int k = 0; k < 4; k++) {
                 double x = v[k * 3], y = v[k * 3 + 1], z = v[k * 3 + 2];
-                if (part == 1) { double nx = x * cf, nz = z - x * sf; x = nx; z = nz; }
-                else if (part == 2) { double nx = x * cf, nz = z + x * sf; x = nx; z = nz; }
+                if (part == 1) { double dy = y - py, nx = x * cd + dy * sd; y = -x * sd + dy * cd + py; x = nx; nx = x * cf; double nz = z - x * sf; x = nx; z = nz; }
+                else if (part == 2) { double dy = y - py, nx = x * cd - dy * sd; y = x * sd + dy * cd + py; x = nx; nx = x * cf; double nz = z + x * sf; x = nx; z = nz; }
                 else if (part == 3) y += bob;
                 if (back) { o[k * 3] = (float) x; o[k * 3 + 1] = (float) (-y + 0.25); o[k * 3 + 2] = (float) (-z + 0.16); }
                 else { o[k * 3] = (float) x; o[k * 3 + 1] = (float) -y; o[k * 3 + 2] = (float) -z; }
