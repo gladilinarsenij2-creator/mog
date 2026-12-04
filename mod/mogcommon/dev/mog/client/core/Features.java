@@ -142,7 +142,8 @@ public final class Features {
         if (!Mc.inGame()) return;
         long now = System.currentTimeMillis();
         if (lastTarget != null) {
-            if (!Mc.alive(lastTarget) && now - lastHitAt < 3000) {
+            if (!Mc.alive(lastTarget) && !Mc.dead(lastTarget)) { lastTarget = null; return; } // просто пропал из вида (телепорт, ушёл) — это не убийство
+            if (Mc.dead(lastTarget) && now - lastHitAt < 3000) {
                 System.out.println("[MOG] убийство: " + Mc.entityName(lastTarget));
                 Module ke = Modules.get("kill_effect");
                 boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;

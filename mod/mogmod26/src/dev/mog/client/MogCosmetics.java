@@ -29,10 +29,10 @@ public final class MogCosmetics {
 
     public static final String[] CAPES = { "none", "moglauncher", "galaxy", "flame", "ice", "emerald", "sunset" };
     public static final String[] CAPE_NAMES = { "Нет", "MogLauncher", "Галактика", "Пламя", "Лёд", "Изумруд", "Закат" };
-    public static final String[] HATS = { "none", "crown3d", "halo3d", "horns", "cat_ears", "china_hat", "witch_hat", "cowboy_hat", "beanie", "mouse_ears", "top_hat" };
-    public static final String[] HAT_NAMES = { "Нет", "Корона", "Нимб", "Рожки", "Ушки", "Шляпа", "Ведьма", "Ковбой", "Бини", "Мышь", "Цилиндр" };
-    public static final String[] BACKS = { "none", "angel_wings", "dragon_wings", "bat_wings", "demon_wings", "butterfly_wings", "katana", "backpack" };
-    public static final String[] BACK_NAMES = { "Нет", "Ангел", "Дракон", "Летучая мышь", "Демон", "Бабочка", "Катана", "Рюкзак" };
+    public static final String[] HATS = { "none", "crown3d", "halo3d", "horns", "cat_ears", "china_hat", "witch_hat", "cowboy_hat", "beanie", "mouse_ears", "top_hat", "cap_red", "cap_black", "cap_back", "cap_propeller", "cap_frog", "cap_cat", "crown_px", "headphones", "viking" };
+    public static final String[] HAT_NAMES = { "Нет", "Корона", "Нимб", "Рожки", "Ушки", "Шляпа", "Ведьма", "Ковбой", "Бини", "Мышь", "Цилиндр", "Кепка красная", "Кепка чёрная", "Кепка назад", "Кепка с пропеллером", "Кепка-лягушка", "Кепка-кошка", "Пиксельная корона", "Наушники", "Шлем викинга" };
+    public static final String[] BACKS = { "none", "angel_wings", "dragon_wings", "bat_wings", "demon_wings", "butterfly_wings", "katana", "backpack", "wings_px", "sword_px", "pickaxe_px" };
+    public static final String[] BACK_NAMES = { "Нет", "Ангел", "Дракон", "Летучая мышь", "Демон", "Бабочка", "Катана", "Рюкзак", "Пиксельные крылья", "Алмазный меч", "Кирка" };
 
     public static String myCape = "moglauncher", myHat = "none", myBack = "none";
     private static final Map<String, String[]> others = new HashMap<>();

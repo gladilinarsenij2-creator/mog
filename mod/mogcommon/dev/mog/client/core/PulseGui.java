@@ -414,7 +414,7 @@ public final class PulseGui {
     }
 
     // ---------------- Команда и голос ----------------
-    private static String teamName = null; private static boolean inviting;
+    private static String teamName = null; private static boolean inviting; private static String inviteQ = "";
     private void button(Gx g, int x, int y, int bw, String t, boolean primary, int mx, int my) {
         boolean hov = in(mx, my, x, y, bw, 15);
         g.round(x, y, bw, 15, primary ? (hov ? 0xFF7C4DFF : ACC) : (hov ? 0xFF2A2933 : 0xFF1F1E27));
@@ -487,14 +487,16 @@ public final class PulseGui {
             g.text("Enter — создать, Esc — отмена", bx + 10, by + 46, DIM);
         }
         if (inviting) {
-            List<String> on = new ArrayList<>(); if (SkinShare.host != null) for (String n : SkinShare.host.online()) if (!n.equalsIgnoreCase(me) && !Squad.isMember(n)) on.add(n);
-            int bw = 240, bh = Math.min(ph - 20, 30 + Math.max(1, on.size()) * 14), bx = w / 2 - bw / 2, by = py + 10;
+            List<String> on = inviteList(me);
+            int bw = 240, bh = Math.min(ph - 20, 46 + Math.max(1, on.size()) * 14), bx = w / 2 - bw / 2, by = py + 10;
             g.fill(px, py, px + pw, py + ph, 0x99000000);
             g.round(bx, by, bw, bh, POP);
-            g.text("Кого позвать? (лучше — у кого Hit Launcher)", bx + 8, by + 6, TXT);
-            if (on.isEmpty()) g.text("Никого нет онлайн", bx + 8, by + 20, DIM);
+            g.text("Кого позвать? Напиши ник и нажми Enter", bx + 8, by + 6, TXT);
+            g.round(bx + 6, by + 17, bw - 12, 14, 0xFF15141B);
+            g.text(inviteQ.isEmpty() && (System.currentTimeMillis() / 500) % 2 == 0 ? "Ник игрока…" : inviteQ + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : ""), bx + 11, by + 20, inviteQ.isEmpty() ? DIM : TXT);
+            if (on.isEmpty()) g.text(inviteQ.isEmpty() ? "Начни вводить ник" : "Enter — позвать «" + inviteQ + "»", bx + 8, by + 36, DIM);
             for (int i = 0; i < on.size(); i++) {
-                int yy = by + 20 + i * 14; if (yy > by + bh - 12) break;
+                int yy = by + 36 + i * 14; if (yy > by + bh - 12) break;
                 boolean hov = in(mx, my, bx + 4, yy - 2, bw - 8, 13);
                 if (hov) g.round(bx + 4, yy - 2, bw - 8, 13, 0xFF2A2933);
                 boolean mog = dev.mog.client.MogMarkers.isMogUser(on.get(i));
@@ -504,15 +506,24 @@ public final class PulseGui {
         String hint = "Команда: свой чат (@текст) и голос  ·  ★ — лидер  ·  ПКМ по игроку (лидер) — убрать";
         g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
     }
+    /** Подходящие ники: все игроки на сервере (не только с лаунчером), по введённому тексту. */
+    private static List<String> inviteList(String me) {
+        List<String> on = new ArrayList<>(); String q = inviteQ.toLowerCase(java.util.Locale.ROOT);
+        if (SkinShare.host != null) for (String n : SkinShare.host.online())
+            if (!n.equalsIgnoreCase(me) && !Squad.isMember(n) && n.toLowerCase(java.util.Locale.ROOT).contains(q)) on.add(n);
+        on.sort((a, b) -> Boolean.compare(!dev.mog.client.MogMarkers.isMogUser(a), !dev.mog.client.MogMarkers.isMogUser(b)));
+        return on.size() > 12 ? on.subList(0, 12) : on;
+    }
     private void teamClick(double mx, double my, int button) {
         int top = contentTop(), x = px + 8, rw = pw - 16, colL = 200, rx = x + colL + 10, rww = rw - colL - 10;
         String me = SkinShare.host == null ? "" : SkinShare.host.me();
         if (teamName != null) { teamName = null; return; }
         if (inviting) {
-            List<String> on = new ArrayList<>(); if (SkinShare.host != null) for (String n : SkinShare.host.online()) if (!n.equalsIgnoreCase(me) && !Squad.isMember(n)) on.add(n);
+            List<String> on = inviteList(me);
             int bw = 240, bx = w / 2 - bw / 2, by = py + 10;
-            for (int i = 0; i < on.size(); i++) { int yy = by + 20 + i * 14; if (in(mx, my, bx + 4, yy - 2, bw - 8, 13)) { Squad.invite(on.get(i)); break; } }
-            inviting = false; return;
+            if (in(mx, my, bx + 6, by + 17, bw - 12, 14)) return;
+            for (int i = 0; i < on.size(); i++) { int yy = by + 36 + i * 14; if (in(mx, my, bx + 4, yy - 2, bw - 8, 13)) { Squad.invite(on.get(i)); break; } }
+            inviting = false; inviteQ = ""; return;
         }
         if (in(mx, my, rx + rww - 22, top + 1, 20, 10)) { Module v = Modules.get("voice"); if (v != null) { v.toggle(); Modules.save(); } return; }
         if (!Squad.inSquad()) {
@@ -905,7 +916,12 @@ public final class PulseGui {
             else if (key == 257 || key == 335) { Squad.create(teamName); teamName = null; }
             return true;
         }
-        if (inviting && key == 256) { inviting = false; return true; }
+        if (inviting) {
+            if (key == 256) { inviting = false; inviteQ = ""; }
+            else if (key == 259 && !inviteQ.isEmpty()) inviteQ = inviteQ.substring(0, inviteQ.length() - 1);
+            else if ((key == 257 || key == 335) && inviteQ.trim().length() >= 3) { Squad.invite(inviteQ.trim()); inviting = false; inviteQ = ""; }
+            return true;
+        }
         if (newNick != null) {
             if (key == 256) newNick = null;
             else if (key == 259 && !newNick.isEmpty()) newNick = newNick.substring(0, newNick.length() - 1);
@@ -940,6 +956,7 @@ public final class PulseGui {
     public boolean chr(String s) {
         if (musicQuery != null) { if (musicQuery.length() < 60) musicQuery += s; return true; }
         if (teamName != null) { if (teamName.length() < 20) teamName += s; return true; }
+        if (inviting) { if (inviteQ.length() < 16 && s.matches("[A-Za-z0-9_]+")) inviteQ += s; return true; }
         if (newNick != null) { if (newNick.length() < 16) newNick += s; return true; }
         if (editCmd >= 0) { String t = dev.mog.client.MogBinds.text(editCmd); if (t.length() < 100) dev.mog.client.MogBinds.setText(editCmd, t + s); return true; }
         if (renaming && selWp != null) { if (selWp.name.length() < 24) selWp.name += s; return true; }

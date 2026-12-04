@@ -49,6 +49,7 @@ public final class Mc {
     public static double entityHeight(Object e) { return ((Entity) e).getBbHeight(); }
     public static boolean alive(Object e) { return ((Entity) e).isAlive(); }
     public static boolean isPlayer(Object e) { return e instanceof AbstractClientPlayer; }
+    public static boolean dead(Object e) { return e instanceof net.minecraft.world.entity.LivingEntity l && !l.isRemoved() && l.isDeadOrDying(); }
     public static boolean isEnemy(Object e) { return e instanceof net.minecraft.world.entity.monster.Enemy; }
     public static String entityName(Object e) { return ((Entity) e).getName().getString(); }
     public static float entityHp(Object e) { return e instanceof LivingEntity l ? l.getHealth() + l.getAbsorptionAmount() : 0; }

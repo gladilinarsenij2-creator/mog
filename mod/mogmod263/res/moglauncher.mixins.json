@@ -15,7 +15,8 @@
     "EffectsMixin",
     "LoadMixin",
     "PoofMixin",
-    "NameBadgeMixin"
+    "NameBadgeMixin",
+    "HoloBadgeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

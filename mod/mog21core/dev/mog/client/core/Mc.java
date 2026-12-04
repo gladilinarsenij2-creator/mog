@@ -44,6 +44,7 @@ public final class Mc {
     public static double entityHeight(Object e) { return ((class_1297) e).method_17682(); }
     public static boolean alive(Object e) { return ((class_1297) e).method_5805(); }
     public static boolean isPlayer(Object e) { return e instanceof class_742; }
+    public static boolean dead(Object e) { return e instanceof net.minecraft.class_1309 l && !l.method_31481() && l.method_29504(); }
     public static boolean isEnemy(Object e) { return e instanceof net.minecraft.class_1569; }
     public static String entityName(Object e) { return ((class_1297) e).method_5477().getString(); }
     public static float entityHp(Object e) { return e instanceof class_1309 l ? l.method_6032() + l.method_6067() : 0; }
