@@ -320,8 +320,10 @@ public final class PulseGui {
         int x = px + 8;
         g.text(title, x + 2, y, TXT); y += 12;
         int tw = 54, th = cosTh;
+        int cols = cosCols();
         for (int i = 0; i < ids.length; i++) {
-            int tx = x + i * (tw + 6);
+            if (i > 0 && i % cols == 0) y += th + 6;
+            int tx = x + (i % cols) * (tw + 6);
             boolean sel = ids[i].equals(cur), hov = in(mx, my, tx, y, tw, th);
             tile(g, tx, y, tw, th, sel, hov);
             int ih = th - 16;
@@ -334,32 +336,44 @@ public final class PulseGui {
         return y + th + 8;
     }
     private static int cosTh = 62;
+    private int cosCols() { return Math.max(1, (pw - 16 + 6) / 60); }
+    private int cosRows(int n) { return (n + cosCols() - 1) / cosCols(); }
+    private static String[][] cosIds() { return new String[][] { dev.mog.client.MogCosmetics.CAPES, dev.mog.client.MogCosmetics.HATS, dev.mog.client.MogCosmetics.BACKS, dev.mog.client.MogCosmetics.NECKS, dev.mog.client.MogCosmetics.PETS }; }
     private void cosmetics(Gx g, int mx, int my) {
         int top = contentTop(), bottom = contentBottom();
-        cosTh = Math.max(40, Math.min(62, (bottom - top) / 3 - 20));
-        int total = 3 * (12 + cosTh + 8);
+        cosTh = 58;
+        int total = 0; for (String[] r : cosIds()) total += 12 + cosRows(r.length) * (cosTh + 6) + 2;
         scroll2 = Math.max(0, Math.min(scroll2, Math.max(0, total - (bottom - top))));
         g.scissor(px, top, px + pw, bottom);
         int y = top - (int) scroll2;
         y = cosRow(g, mx, my, y, "Плащ", dev.mog.client.MogCosmetics.CAPES, dev.mog.client.MogCosmetics.CAPE_NAMES, dev.mog.client.MogCosmetics.myCape, 0);
-        y = cosRow(g, mx, my, y, "На голове  (3D, сделано в Blender)", dev.mog.client.MogCosmetics.HATS, dev.mog.client.MogCosmetics.HAT_NAMES, dev.mog.client.MogCosmetics.myHat, 1);
-        cosRow(g, mx, my, y, "На спине  (машут крыльями)", dev.mog.client.MogCosmetics.BACKS, dev.mog.client.MogCosmetics.BACK_NAMES, dev.mog.client.MogCosmetics.myBack, 1);
+        y = cosRow(g, mx, my, y, "На голове", dev.mog.client.MogCosmetics.HATS, dev.mog.client.MogCosmetics.HAT_NAMES, dev.mog.client.MogCosmetics.myHat, 1);
+        y = cosRow(g, mx, my, y, "На спине", dev.mog.client.MogCosmetics.BACKS, dev.mog.client.MogCosmetics.BACK_NAMES, dev.mog.client.MogCosmetics.myBack, 1);
+        y = cosRow(g, mx, my, y, "На шее", dev.mog.client.MogCosmetics.NECKS, dev.mog.client.MogCosmetics.NECK_NAMES, dev.mog.client.MogCosmetics.myNeck, 1);
+        cosRow(g, mx, my, y, "Питомец на плече", dev.mog.client.MogCosmetics.PETS, dev.mog.client.MogCosmetics.PET_NAMES, dev.mog.client.MogCosmetics.myPet, 1);
         g.unscissor();
         String hint = "Бесплатно. Видят все с Hit Launcher на том же сервере  ·  F5 — посмотреть на себя";
         g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
     }
     private void cosmeticsClick(double mx, double my) {
-        int y = contentTop() - (int) scroll2 + 12, x = px + 8;
-        String[][] ids = { dev.mog.client.MogCosmetics.CAPES, dev.mog.client.MogCosmetics.HATS, dev.mog.client.MogCosmetics.BACKS };
-        for (int r = 0; r < 3; r++, y += 12 + cosTh + 8) {
+        int y = contentTop() - (int) scroll2, x = px + 8, cols = cosCols();
+        String[][] ids = cosIds();
+        for (int r = 0; r < ids.length; r++) {
+            y += 12;
             for (int i = 0; i < ids[r].length; i++) {
-                if (!in(mx, my, x + i * 60, y, 54, cosTh)) continue;
-                if (r == 0) dev.mog.client.MogCosmetics.myCape = ids[r][i];
-                else if (r == 1) dev.mog.client.MogCosmetics.myHat = ids[r][i];
-                else dev.mog.client.MogCosmetics.myBack = ids[r][i];
+                if (!in(mx, my, x + (i % cols) * 60, y + (i / cols) * (cosTh + 6), 54, cosTh)) continue;
+                String v = ids[r][i];
+                switch (r) {
+                    case 0 -> dev.mog.client.MogCosmetics.myCape = v;
+                    case 1 -> dev.mog.client.MogCosmetics.myHat = v;
+                    case 2 -> dev.mog.client.MogCosmetics.myBack = v;
+                    case 3 -> dev.mog.client.MogCosmetics.myNeck = v;
+                    default -> dev.mog.client.MogCosmetics.myPet = v;
+                }
                 dev.mog.client.MogCosmetics.save();
                 return;
             }
+            y += cosRows(ids[r].length) * (cosTh + 6) + 2;
         }
     }
 

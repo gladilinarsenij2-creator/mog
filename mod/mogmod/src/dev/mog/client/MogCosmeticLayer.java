@@ -32,6 +32,9 @@ public class MogCosmeticLayer extends class_3887<class_10055, class_591> {
         String hat = cs.length > 1 ? cs[1] : "none", back = cs.length > 2 ? cs[2] : "none";
         if (!hat.equals("none")) draw(ps, out, light, hat, t, moving, true);
         if (!back.equals("none") && !p.method_6128()) draw(ps, out, light, back, t, moving, false);
+        String neck = cs.length > 3 ? cs[3] : "none", pet = cs.length > 4 ? cs[4] : "none";
+        if (!neck.equals("none")) draw(ps, out, light, neck, t, moving, false);
+        if (!pet.equals("none")) draw(ps, out, light, pet, t, false, false);
     }
 
     private void draw(class_4587 ps, class_11659 out, int light, String id, double t, boolean moving, boolean head) {

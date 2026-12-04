@@ -32,12 +32,16 @@ public final class MogCosmetics {
 
     public static final String[] CAPES = { "none", "moglauncher", "galaxy", "flame", "ice", "emerald", "sunset" };
     public static final String[] CAPE_NAMES = { "Нет", "MogLauncher", "Галактика", "Пламя", "Лёд", "Изумруд", "Закат" };
-    public static final String[] HATS = { "none", "crown3d", "halo3d", "horns", "cat_ears", "china_hat", "witch_hat", "cowboy_hat", "beanie", "mouse_ears", "top_hat", "cap_red", "cap_black", "cap_back", "cap_propeller", "cap_frog", "cap_cat", "crown_px", "headphones", "viking" };
-    public static final String[] HAT_NAMES = { "Нет", "Корона", "Нимб", "Рожки", "Ушки", "Шляпа", "Ведьма", "Ковбой", "Бини", "Мышь", "Цилиндр", "Кепка красная", "Кепка чёрная", "Кепка назад", "Кепка с пропеллером", "Кепка-лягушка", "Кепка-кошка", "Пиксельная корона", "Наушники", "Шлем викинга" };
-    public static final String[] BACKS = { "none", "angel_wings", "dragon_wings", "bat_wings", "demon_wings", "butterfly_wings", "katana", "backpack", "wings_px", "sword_px", "pickaxe_px" };
-    public static final String[] BACK_NAMES = { "Нет", "Ангел", "Дракон", "Летучая мышь", "Демон", "Бабочка", "Катана", "Рюкзак", "Пиксельные крылья", "Алмазный меч", "Кирка" };
+    public static final String[] HATS = { "none", "crown3d", "halo3d", "horns", "cat_ears", "china_hat", "witch_hat", "cowboy_hat", "beanie", "mouse_ears", "top_hat", "cap_red", "cap_black", "cap_white", "cap_flame", "cap_back", "cap_propeller", "cap_frog", "cap_cat", "crown_px", "crown_sapphire", "crown_royal", "crown_violet", "crown_dark", "crown_silver", "crown_ice", "crown_fire", "headphones", "hp_cyan", "hp_white", "hp_purple", "hp_star", "hp_red", "hp_white_red", "ears_black", "ears_white", "viking" };
+    public static final String[] HAT_NAMES = { "Нет", "Корона", "Нимб", "Рожки", "Ушки", "Шляпа", "Ведьма", "Ковбой", "Бини", "Мышь", "Цилиндр", "Кепка красная", "Кепка чёрная", "Кепка белая", "Кепка с огоньком", "Кепка назад", "Кепка с пропеллером", "Кепка-лягушка", "Кепка-кошка", "Корона с рубинами", "Корона с сапфирами", "Королевская корона", "Фиолетовая корона", "Тёмная корона", "Серебряная корона", "Ледяная корона", "Огненная корона", "Наушники", "Наушники неон", "Наушники белые", "Наушники фиолет", "Наушники со звездой", "Игровые красные", "Игровые белые", "Кошачьи ушки чёрные", "Кошачьи ушки белые", "Шлем викинга" };
+    public static final String[] BACKS = { "none", "angel_wings", "dragon_wings", "bat_wings", "demon_wings", "butterfly_wings", "katana", "backpack", "wings_px", "wings_black", "wings_bat", "wings_dragon", "wings_ice", "wings_fire", "wings_mech", "cape_void", "bp_black", "bp_white", "bp_red", "bp_purple", "bp_gold", "bp_lava", "bp_medic", "bp_slime", "bp_panda", "tail_fox", "tail_wolf", "sword_px" };
+    public static final String[] BACK_NAMES = { "Нет", "Ангел", "Дракон", "Летучая мышь", "Демон", "Бабочка", "Катана", "Рюкзак", "Ангельские крылья", "Чёрные крылья", "Крылья мыши", "Крылья дракона", "Ледяные крылья", "Огненные крылья", "Мех-крылья", "Плащ бездны", "Чёрный рюкзак", "Белый рюкзак", "Красный рюкзак", "Рюкзак с короной", "Чёрно-золотой рюкзак", "Лавовый рюкзак", "Аптечка", "Слайм-рюкзак", "Рюкзак-панда", "Хвост лисы", "Хвост волка", "Алмазный меч" };
+    public static final String[] NECKS = { "none", "scarf_red", "scarf_black", "scarf_long", "bandana_red", "bandana_black", "chain_gold", "chain_silver", "chain_black", "poncho_black", "poncho_white" };
+    public static final String[] NECK_NAMES = { "Нет", "Красный шарф", "Чёрный шарф", "Длинный шарф", "Бандана красная", "Бандана чёрная", "Золотая цепь", "Серебряная цепь", "Чёрная цепь с крестом", "Чёрная накидка", "Белая накидка" };
+    public static final String[] PETS = { "none", "pet_panda", "pet_bear", "pet_penguin", "pet_duck", "pet_frog", "pet_cat", "pet_slime", "pet_dragon", "pet_angel", "pet_devil" };
+    public static final String[] PET_NAMES = { "Нет", "Панда", "Мишка", "Король-пингвин", "Утка с цепью", "Король-лягушка", "Белый котик", "Слайм", "Дракончик", "Ангелочек", "Чертёнок" };
 
-    public static String myCape = "moglauncher", myHat = "none", myBack = "none";
+    public static String myCape = "moglauncher", myHat = "none", myBack = "none", myNeck = "none", myPet = "none";
     private static final Map<String, String[]> others = new HashMap<>();
     private static final Set<String> sentTo = new HashSet<>();
     private static final Map<String, class_12079.class_12081> textures = new HashMap<>();
@@ -49,11 +53,12 @@ public final class MogCosmetics {
         try (Reader r = Files.newBufferedReader(file())) {
             Properties p = new Properties(); p.load(r);
             myCape = valid(p.getProperty("cape", myCape), CAPES); myHat = valid(p.getProperty("hat", myHat), HATS); myBack = valid(p.getProperty("back", myBack), BACKS);
+            myNeck = valid(p.getProperty("neck", myNeck), NECKS); myPet = valid(p.getProperty("pet", myPet), PETS);
         } catch (Exception ignored) {}
     }
 
     public static void save() {
-        Properties p = new Properties(); p.setProperty("cape", myCape); p.setProperty("hat", myHat); p.setProperty("back", myBack);
+        Properties p = new Properties(); p.setProperty("cape", myCape); p.setProperty("hat", myHat); p.setProperty("back", myBack); p.setProperty("neck", myNeck); p.setProperty("pet", myPet);
         try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "MogLauncher cosmetics"); } catch (Exception ignored) {}
         sentTo.clear(); // друзьям отправим новый выбор
     }
@@ -67,7 +72,7 @@ public final class MogCosmetics {
 
     public static String[] of(String name) {
         class_310 mc = class_310.method_1551();
-        if (mc.field_1724 != null && mc.field_1724.method_5820().equalsIgnoreCase(name)) return new String[] { myCape, myHat, myBack };
+        if (mc.field_1724 != null && mc.field_1724.method_5820().equalsIgnoreCase(name)) return new String[] { myCape, myHat, myBack, myNeck, myPet };
         return others.get(name.toLowerCase(Locale.ROOT));
     }
 
@@ -80,9 +85,9 @@ public final class MogCosmetics {
     }
 
     /** Пришла косметика друга. */
-    public static void receive(String who, String cape, String hat, String back) {
+    public static void receive(String who, String cape, String hat, String back, String neck, String pet) {
         String n = who.toLowerCase(Locale.ROOT);
-        others.put(n, new String[] { valid(cape, CAPES), valid(hat, HATS), valid(back == null ? "none" : back, BACKS) });
+        others.put(n, new String[] { valid(cape, CAPES), valid(hat, HATS), valid(back == null ? "none" : back, BACKS), valid(neck == null ? "none" : neck, NECKS), valid(pet == null ? "none" : pet, PETS) });
         if (!sentTo.contains(n)) send(who); // отвечаем своей, чтобы друг тоже видел нашу
     }
 
@@ -90,7 +95,7 @@ public final class MogCosmetics {
         class_310 mc = class_310.method_1551();
         if (mc.method_1562() == null) return;
         sentTo.add(who.toLowerCase(Locale.ROOT));
-        mc.method_1562().method_45730("msg " + who + " " + MogMarkers.TAG + "C " + myCape + " " + myHat + " " + myBack);
+        mc.method_1562().method_45730("msg " + who + " " + MogMarkers.TAG + "C " + myCape + " " + myHat + " " + myBack + " " + myNeck + " " + myPet);
     }
 
     /** Раз в пару секунд: новым друзьям в Tab отправляем свою косметику (по одному сообщению за раз). */

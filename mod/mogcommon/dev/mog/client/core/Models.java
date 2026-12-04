@@ -87,8 +87,9 @@ public final class Models {
     public static void local(String id, double t, boolean moving, Sink out) {
         Model m = get(id);
         if (m.q.isEmpty()) return;
-        boolean back = isBack(id);
-        double flap = back ? (moving ? 0.55 + 0.35 * Math.sin(t * 6.0) : 0.45 + 0.18 * Math.sin(t * 2.2)) : 0;
+        boolean back = isBack(id), flaps = id.contains("wings");
+        double bob = 0.022 * Math.sin(t * 3.2);
+        double flap = flaps ? (moving ? 0.55 + 0.35 * Math.sin(t * 6.0) : 0.45 + 0.18 * Math.sin(t * 2.2)) : 0;
         double cf = Math.cos(flap), sf = Math.sin(flap);
         float[] o = new float[12];
         for (int i = 0; i < m.q.size(); i++) {
@@ -97,6 +98,7 @@ public final class Models {
                 double x = v[k * 3], y = v[k * 3 + 1], z = v[k * 3 + 2];
                 if (part == 1) { double nx = x * cf, nz = z - x * sf; x = nx; z = nz; }
                 else if (part == 2) { double nx = x * cf, nz = z + x * sf; x = nx; z = nz; }
+                else if (part == 3) y += bob;
                 if (back) { o[k * 3] = (float) x; o[k * 3 + 1] = (float) (-y + 0.25); o[k * 3 + 2] = (float) (-z + 0.16); }
                 else { o[k * 3] = (float) x; o[k * 3 + 1] = (float) -y; o[k * 3 + 2] = (float) -z; }
             }

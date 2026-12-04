@@ -234,7 +234,7 @@ public final class MogMarkers {
 
     private static final Pattern PING = Pattern.compile("\\[MOG]P (-?[\\d.]+) (-?[\\d.]+) (-?[\\d.]+)");
     private static final Pattern SKIN = Pattern.compile("\\[MOG]K ([0-9a-f]{1,8}) (\\d+)/(\\d+) ([A-Za-z0-9_=-]+)");
-    private static final Pattern COSM = Pattern.compile("\\[MOG]C ([a-z_0-9]+) ([a-z_0-9]+)(?: ([a-z_0-9]+))?");
+    private static final Pattern COSM = Pattern.compile("\\[MOG]C ([a-z_0-9]+) ([a-z_0-9]+)(?: ([a-z_0-9]+))?(?: ([a-z_0-9]+))?(?: ([a-z_0-9]+))?");
 
     /** Любое сообщение с [MOG] — служебное: разбираем и прячем из чата. Возвращает true, если сообщение надо скрыть. */
     public static boolean onTagged(String text, String senderHint) {
@@ -262,7 +262,7 @@ public final class MogMarkers {
         if (m.find()) addPing(who, d(m.group(1)), d(m.group(2)), d(m.group(3)));
         else if (text.contains(TAG + "R")) { final String w = who; list.removeIf(o -> !o.event && o.label.equals(w)); }
         m = COSM.matcher(text);
-        if (m.find()) MogCosmetics.receive(who, m.group(1), m.group(2), m.group(3));
+        if (m.find()) MogCosmetics.receive(who, m.group(1), m.group(2), m.group(3), m.group(4), m.group(5));
         int ti = text.indexOf(TAG + "T ");
         if (ti >= 0) dev.mog.client.core.Squad.receive(who, text.substring(ti + TAG.length() + 2).trim());
         int vi = text.indexOf(TAG + "V ");

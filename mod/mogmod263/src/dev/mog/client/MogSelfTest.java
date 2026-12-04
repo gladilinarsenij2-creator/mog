@@ -21,7 +21,7 @@ public final class MogSelfTest {
                 stage = 1; t = 0;
                 net.minecraft.client.Screenshot.grab(mc, false);
                 System.out.println("[MOGTEST] создаю мир");
-                MogCosmetics.myHat = "cap_propeller"; MogCosmetics.myBack = "wings_px";
+                MogCosmetics.myHat = "crown_royal"; MogCosmetics.myBack = "wings_fire"; MogCosmetics.myNeck = "chain_gold"; MogCosmetics.myPet = "pet_panda";
                 var ls = new net.minecraft.world.level.LevelSettings("MogTest" + System.currentTimeMillis() % 10000, net.minecraft.world.level.GameType.CREATIVE,
                     net.minecraft.world.level.LevelSettings.DifficultySettings.DEFAULT, true, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
                 mc.createWorldOpenFlows().createFreshLevel(ls.levelName(), ls, net.minecraft.world.level.levelgen.WorldOptions.defaultWithRandomSeed(),
