@@ -84,55 +84,44 @@ public final class MusicIsland {
     private static final int[][] cbtn = new int[3][4];
     private static boolean cardShown;
 
-    /** Карточка «Сейчас играет» по макету: шапка, обложка, трек, кнопки, время и полоска. */
-    public static int[] cardSize() { return Bridge.connected && Bridge.musicHas && Modules.on("launcher_music") ? new int[] { 236, 92 } : null; }
+    /** Карточка «Сейчас играет» (компактно, в одном цвете). */
+    public static int[] cardSize() { return Bridge.connected && Bridge.musicHas && Modules.on("launcher_music") ? new int[] { 150, 40 } : null; }
     public static void card(Gx g, int x, int y, float scale) {
         cardShown = cardSize() != null;
         if (!cardShown) return;
-        int w = 236, h = 92;
+        int w = 150, h = 40;
         Plates.card(g, x, y, w, h);
-        Plates.head(g, x, y, w, "note", "Сейчас играет", null);
         long now = System.currentTimeMillis();
-        // обложка: закатный градиент и эквалайзер
-        int cx0 = x + 7, cy0 = y + 27, cs = 38;
-        g.round(cx0, cy0, cs, cs, 0xFFB794FF);
-        g.grad(cx0 + 1, cy0 + 1, cx0 + cs - 1, cy0 + cs - 1, 0xFF6D4AE0, 0xFFF472B6);
-        for (int i = 0; i < 6; i++) {
-            int bh = Bridge.musicPlaying ? 4 + (int) (Math.abs(Math.sin(now / (170.0 + i * 55) + i * 1.7)) * 20) : 4;
-            g.fill(cx0 + 6 + i * 5, cy0 + cs - 6 - bh, cx0 + 9 + i * 5, cy0 + cs - 6, 0xE0FFFFFF);
+        int cs = 30, cx0 = x + 5, cy0 = y + 5;
+        g.round(cx0, cy0, cs, cs, 0xFF2A2140);
+        for (int i = 0; i < 5; i++) {
+            int bh = Bridge.musicPlaying ? 3 + (int) (Math.abs(Math.sin(now / (170.0 + i * 55) + i * 1.7)) * 16) : 3;
+            g.fill(cx0 + 6 + i * 4, cy0 + cs - 6 - bh, cx0 + 8 + i * 4, cy0 + cs - 6, Plates.ACC2);
         }
-        int tx = cx0 + cs + 8, tw = x + w - 7 - tx;
+        int tx = cx0 + cs + 6, tw = x + w - 6 - tx;
         String t = Bridge.musicTitle.isEmpty() ? "Музыка" : Bridge.musicTitle;
         String vis = t;
         if (g.widthB(t) > tw) { String loop = t + "      "; int off = (int) ((now / 220) % loop.length()); vis = loop.substring(off) + loop; }
         g.scissor(tx, y, tx + tw, y + h);
-        g.textB(vis, tx, cy0 + 2, Plates.TXT);
+        g.textB(vis, tx, y + 5, Plates.TXT);
         g.unscissor();
-        String a = Bridge.musicArtist + (Bridge.musicSource.isEmpty() ? "" : (Bridge.musicArtist.isEmpty() ? "" : " • ") + Bridge.musicSource);
-        g.text(Plates.fit(g, a.isEmpty() ? "Hit Launcher" : a, tw), tx, cy0 + 13, Plates.DIM);
-        // кнопки
+        String a = Bridge.musicArtist.isEmpty() ? Bridge.musicSource : Bridge.musicArtist;
+        g.text(Plates.fit(g, a.isEmpty() ? "Hit Launcher" : a, tw - 42), tx, y + 15, Plates.DIM);
         String[] kinds = { "prev", Bridge.musicPlaying ? "pause" : "play", "next" };
-        int bwid = 22, bh = 15, gap = 8, total = 3 * bwid + 2 * gap, bx0 = tx + (tw - total) / 2, by = cy0 + 24;
+        int by = y + 19;
         for (int i = 0; i < 3; i++) {
-            int bx = bx0 + i * (bwid + gap);
-            g.round(bx, by, bwid, bh, i == 1 ? 0xFFB794FF : 0x2EFFFFFF);
-            g.round(bx + 1, by + 1, bwid - 2, bh - 2, i == 1 ? 0xFF4C2A9E : 0xFF1C1929);
-            icon(g, kinds[i], bx + bwid / 2, by + bh / 2, 0xFFFFFFFF, scale);
-            cbtn[i][0] = Math.round(bx * scale); cbtn[i][1] = Math.round(by * scale); cbtn[i][2] = Math.round(bwid * scale); cbtn[i][3] = Math.round(bh * scale);
+            int cx = x + w - 34 + i * 12;
+            icon(g, kinds[i], cx, by, i == 1 ? Plates.ACC2 : Plates.TXT, scale);
+            cbtn[i][0] = Math.round((cx - 5) * scale); cbtn[i][1] = Math.round((by - 5) * scale); cbtn[i][2] = Math.round(10 * scale); cbtn[i][3] = Math.round(10 * scale);
         }
-        // время и полоска
-        int ly = y + h - 13;
         if (Bridge.musicDur > 0) {
-            String cur = Plates.mmss(Bridge.musicPos), tot = Plates.mmss(Bridge.musicDur);
-            g.text(cur, x + 8, ly, Plates.TXT);
-            g.text(tot, x + w - 8 - g.width(tot), ly, Plates.TXT);
-            int px = x + 14 + g.width(cur), pw = x + w - 14 - g.width(tot) - px;
             double f = Math.min(1, Bridge.musicPos / Bridge.musicDur);
-            g.round(px, ly + 3, pw, 3, 0x26FFFFFF);
-            g.round(px, ly + 3, Math.max(3, (int) (pw * f)), 3, 0xFFA472FF);
-            int kx = px + (int) (pw * f);
-            g.round(kx - 4, ly, 9, 9, 0x60A472FF); g.round(kx - 3, ly + 1, 7, 7, 0xFFFFFFFF);
-        } else g.text("эфир", x + 8, ly, Plates.DIM);
+            int px = tx, pw = x + w - 6 - px, py = y + h - 8;
+            g.fill(px, py, px + pw, py + 2, 0x18FFFFFF);
+            g.fill(px, py, px + (int) (pw * f), py + 2, Plates.ACC);
+            String cur = Plates.mmss(Bridge.musicPos) + " / " + Plates.mmss(Bridge.musicDur);
+            g.push(0.6f); g.text(cur, Math.round(px / 0.6f), Math.round((py - 6) / 0.6f), Plates.DIM); g.pop();
+        }
     }
 
     /** Клик по островку или карточке (координаты интерфейса). true — обработали. */
