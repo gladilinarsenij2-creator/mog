@@ -38,7 +38,7 @@ public final class HudLayout {
         el("potions", "Эффекты", A.ML, 0, -40);
         el("music_card", "Музыка", A.TL, 0, 0);
         el("teammates", "Тиммейты", A.TR, 0, 0);
-        el("target_hud", "Карточка цели", A.C, -51, 92);
+        el("target_hud", "Карточка цели", A.C, -51, 62);
         el("keystrokes", "Клавиши и CPS", A.BL, 0, 0);
         el("players_near", "Игроки рядом", A.ML, 0, 0);
         el("hotkeys", "Горячие клавиши", A.ML, 0, 0);
