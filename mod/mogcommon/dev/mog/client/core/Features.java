@@ -300,6 +300,22 @@ public final class Features {
         return true;
     }
 
+    // ---------- клавиши меток ----------
+    private static boolean raltWas, quickWas;
+    /** 1 — открыть меню меток, 0 — ничего. Ставит быструю метку сам. */
+    public static int markKeys() {
+        if (!Mc.inGame() || !Modules.on("marks_keys") || !Mc.screenFree()) { raltWas = Mc.keyDown(346); return 0; }
+        Module m = Modules.get("marks_keys");
+        boolean ra = Mc.keyDown(346); int res = 0;
+        if (ra && !raltWas && m.s("ralt").bool) res = 1;
+        raltWas = ra;
+        int[] keys = { -1, 80, 78, 74, 75, 71 }; int k = keys[m.s("quick").mode];
+        boolean q = k > 0 && Mc.keyDown(k);
+        if (q && !quickWas) { Waypoints.Wp w = Waypoints.create(); notify("Метка «" + w.name + "» поставлена: " + (int) w.x + " " + (int) w.y + " " + (int) w.z); }
+        quickWas = q;
+        return res;
+    }
+
     // ---------- метка смерти ----------
     private static boolean deadWas;
     private static void deathMarker() {

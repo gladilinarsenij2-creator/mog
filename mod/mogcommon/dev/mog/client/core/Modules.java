@@ -35,7 +35,8 @@ public final class Modules {
             .add(Setting.num("x", "Влево-вправо", 0, -1, 1, 0.05))
             .add(Setting.num("y", "Вверх-вниз", 0, -1, 1, 0.05))
             .add(Setting.num("z", "Ближе-дальше", 0, -1, 1, 0.05))
-            .add(Setting.num("scale", "Размер", 1, 0.3, 1.5, 0.05));
+            .add(Setting.num("scale", "Размер", 1, 0.3, 1.5, 0.05))
+            .add(Setting.mode("anim", "Анимация удара", 0, "Обычная", "Рубящая", "Вращение", "Удар сверху", "Плавная", "Тычок"));
         m("self_nametag", "Свой ник", V, true, "Видно свой ник над головой при виде от третьего лица (F5)");
         m("body_glow", "Подсветка друзей", V, false, "Контур вокруг друзей и тиммейтов — не перепутаешь своих в замесе");
         m("block_overlay", "Обводка блока", V, true, "Красивая обводка блока под прицелом").bind(() -> MogSettings.blockOutline, v -> MogSettings.blockOutline = v)
@@ -85,7 +86,7 @@ public final class Modules {
         get("kill_test").action = () -> { if (!Mc.inGame()) return; double[] p = Mc.myPos(); double a = Math.toRadians(Mc.myYaw()); WorldFx.onKill(p[0] - Math.sin(a) * 7, p[1], p[2] + Math.cos(a) * 7, 900); Mc.notify("Закрой меню — сейчас прилетит самолёт"); };
         m("kill_preview", "Показать эффект убийства", V, false, "Нажми — эффект убийства покажется перед тобой (для проверки)");
         get("kill_preview").action = () -> { Mc.closeScreen(); double[] p = Mc.myPos(), l = Mc.look(); double n = Math.max(0.01, Math.hypot(l[0], l[2])); WorldFx.onKill(p[0] + l[0] / n * 7, p[1], p[2] + l[2] / n * 7); };
-        m("clear_water", "Чистая вода", V, true, "Под водой нет мутного тумана — видно далеко, как в Pulse");
+        m("clear_water", "Без тумана в воде и лаве", V, true, "Под водой и в лаве нет мутного тумана — видно далеко (No Fluid)");
         m("hit_color", "Цвет урона", V, false, "Свой цвет, которым подсвечивается игрок или моб при ударе (вместо красного)")
             .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Розовый", "Голубой", "Белый", "Зелёный", "Жёлтый"));
         m("hit_sound", "Звук удара", V, false, "Свой звук при ударе по сопернику (слышишь только ты)")
@@ -101,6 +102,9 @@ public final class Modules {
         m("effect_apply", "Применение эффектов", V, true, "Красивая анимация, когда на тебя накладывается эффект (выпил зелье, съел яблоко)")
             .add(Setting.num("time", "Сколько показывать (сек)", 2.5, 1, 6, 0.5))
             .add(Setting.bool("sound", "Звук", true));
+        m("aspect", "Растяг экрана", V, false, "Своё соотношение сторон прямо в игре (4:3, 5:4, 16:10 или своё)")
+            .add(Setting.mode("ratio", "Соотношение", 0, "4:3", "5:4", "16:10", "Своё"))
+            .add(Setting.num("custom", "Своё (ширина/высота)", 1.5, 1, 2.4, 0.05));
         m("hit_bubbles", "Hit Bubbles", V, true, "Красивая вспышка-пузырь в месте удара по сопернику")
             .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Белый", "Красный", "Радуга"));
         m("trails", "След", V, false, "След за тобой при беге")
@@ -187,6 +191,9 @@ public final class Modules {
         m("shulker_preview", "Просмотр шалкера", U, true, "Наведи на шалкер в инвентаре — увидишь всё, что внутри, сеткой");
         m("consume_notifier", "Кто что ест", U, false, "Пишет, когда игрок рядом ест золотое яблоко или пьёт зелье")
             .add(Setting.num("radius", "Радиус (блоки)", 24, 6, 64, 2));
+        m("marks_keys", "Метки на клавишах", U, true, "Правый Alt — открыть меню меток; своя клавиша — поставить метку там, где стоишь")
+            .add(Setting.bool("ralt", "Правый Alt открывает метки", true))
+            .add(Setting.mode("quick", "Быстрая метка", 2, "Нет", "P", "N", "J", "K", "G"));
         m("death_marker", "Метка смерти", U, true, "Ставит метку там, где ты умер — видно в мире и в списке меток");
         m("pickup_log", "Подобранные предметы", U, true, "Показывает на экране, что ты подобрал: «+16 Обсидиан»")
             .add(Setting.bool("donate", "Только ценное (незерит, алмазы, тотемы, яблоки)", false));

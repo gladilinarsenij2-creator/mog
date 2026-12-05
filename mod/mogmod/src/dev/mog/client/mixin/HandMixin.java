@@ -23,6 +23,8 @@ public class HandMixin {
         float side = hand == class_1268.field_5808 ? 1 : -1;
         ps.method_46416(side * (float) m.s("x").num, (float) m.s("y").num, (float) m.s("z").num);
         float k = (float) m.s("scale").num; ps.method_22905(k, k, k);
+        float[] r = dev.mog.client.core.Sky.swing(hand == class_1268.field_5808 ? c : 0);
+        if (r != null) { float rad = (float) Math.toRadians(r[1]) * side; var q = new org.joml.Quaternionf(); if (r[0] == 0) q.rotateX(rad); else if (r[0] == 1) q.rotateY(rad); else q.rotateZ(rad); ps.method_22907(q); }
     }
     @Inject(method = "method_3228", at = @At("RETURN"), require = 0, remap = false)
     private void mog$handOut(class_742 p, float a, float b, class_1268 hand, float c, class_1799 st, float d, class_4587 ps, class_11659 out, int light, CallbackInfo ci) {

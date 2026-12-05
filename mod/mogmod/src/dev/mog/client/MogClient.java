@@ -84,6 +84,7 @@ public class MogClient implements ClientModInitializer {
             if (!mogReported && mc.field_1724 != null) { mogReported = true; String bad = mixinReport(); if (!bad.isEmpty()) dev.mog.client.core.Mc.notify("Не встроилось: " + bad); }
             MogSort.tick(mc);
             while (menuKey.method_1436()) if (mc.field_1755 == null) mc.method_1507(new MogPulseScreen());
+            if (dev.mog.client.core.Features.markKeys() == 1 && mc.field_1755 == null) mc.method_1507(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MARKS));
             while (emoteKey.method_1436()) if (mc.field_1755 == null && dev.mog.client.core.Modules.on("emotes")) mc.method_1507(new MogEmoteScreen());
             MogBinds.tick(mc);
             MogCosmetics.tick(mc);

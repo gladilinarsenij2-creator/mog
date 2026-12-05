@@ -24,6 +24,8 @@ public class HandMixin {
         float side = hand == InteractionHand.MAIN_HAND ? 1 : -1;
         ps.translate(side * (float) m.s("x").num, (float) m.s("y").num, (float) m.s("z").num);
         float k = (float) m.s("scale").num; ps.scale(k, k, k);
+        float[] r = dev.mog.client.core.Sky.swing(hand == InteractionHand.MAIN_HAND ? c : 0);
+        if (r != null) { float rad = (float) Math.toRadians(r[1]) * side; var q = new org.joml.Quaternionf(); if (r[0] == 0) q.rotateX(rad); else if (r[0] == 1) q.rotateY(rad); else q.rotateZ(rad); ps.mulPose(q); }
     }
     @Inject(remap = false, method = "submitArmWithItem", at = @At("RETURN"), require = 0)
     private void mog$handOut(AbstractClientPlayer p, float a, float b, InteractionHand hand, float c, ItemStack st, float d, PoseStack ps, SubmitNodeCollector out, int light, CallbackInfo ci) {
