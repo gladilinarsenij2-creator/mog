@@ -134,7 +134,7 @@ public final class PulseGui {
             if (y + rowH < top || y > bottom) continue;
             boolean on = m.on(), hover = in(mx, my, x, y, colW, rowH) && my >= top && my < bottom;
             if (on || hover) g.round(x, y, colW, rowH, on ? ROW_ON : 0xFF141319);
-            g.text(m.name, x + 10, y + 8, on ? TXT : (hover ? DIM : TXT_OFF));
+            g.text(Plates.fit(g, m.name, colW - 86 - (m.key >= 0 ? g.width(Keys.name(m.key)) + 6 : 0)), x + 10, y + 8, on ? TXT : (hover ? DIM : TXT_OFF));
             boolean hasSet = !m.settings.isEmpty() || m.id.equals("crosshair") || m.id.equals("zoom");
             if (hasSet) { // шестерёнка — открыть настройки (видно сразу)
                 boolean gh = in(mx, my, x + colW - 48, y + 4, 16, 16), sel = settingsFor == m;
