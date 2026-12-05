@@ -91,7 +91,7 @@ public final class MogHud {
         String tm = wm.s("time").bool ? java.time.LocalTime.now().withNano(0).toString().substring(0, 5) : null;
         var gx = new dev.mog.client.core.Gx(g);
         String nick = mc.field_1724.method_5477().getString();
-        int w = dev.mog.client.core.Brand.island(gx, false, mc.field_1724, nick, pi, fp, tm), h = 15;
+        int w = dev.mog.client.core.Brand.island(gx, false, mc.field_1724, nick, pi, fp, tm), h = 17;
         int[] pp = dev.mog.client.core.HudLayout.pos("watermark", Math.round(w * S), Math.round(h * S));
         dev.mog.client.core.HudLayout.wmX = pp[0]; dev.mog.client.core.HudLayout.wmY = pp[1]; dev.mog.client.core.HudLayout.wmW = w * S * dev.mog.client.core.HudLayout.ALL.get("watermark").s; dev.mog.client.core.HudLayout.wmH = h * S * dev.mog.client.core.HudLayout.ALL.get("watermark").s;
         var m = g.method_51448();

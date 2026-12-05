@@ -39,21 +39,19 @@ public final class Brand {
     }
     /** Островок как в Pulse: огонёк · голова · ник · пинг · FPS. draw=false — только посчитать ширину. */
     public static int island(Gx g, boolean draw, Object player, String nick, int ping, int fps, String time) {
-        final int H = 15, PAD = 6, SEP = 9;
-        String name = "Hit Launcher";
-        int w = PAD + 9 + 4 + g.widthB(name);
-        if (fps >= 0) w += SEP + g.width(fps + " fps");
-        if (ping >= 0) w += SEP + g.width(ping + " ms");
-        if (time != null) w += SEP + g.width(time);
-        w += PAD;
+        final int H = 17, PAD = 7;
+        String name = "Hit Launcher", sep = "  /  ";
+        String tail = (ping >= 0 ? sep + ping + " ms" : "") + (fps >= 0 ? sep + fps + " FPS" : "") + (time != null ? sep + time : "");
+        int w = PAD + 10 + 5 + g.widthB(name) + g.width(tail) + PAD + 2;
         if (!draw) return w;
-        pill(g, 0, 0, w, H, 0xE0121016);
+        pill(g, 0, 0, w, H, 0x2CFFFFFF);
+        pill(g, 1, 1, w - 2, H - 2, 0xEC0D0C12);
         int x = PAD;
-        flame(g, x, 3, 9, 0x8B5CF6, 1f); x += 9 + 4;
-        g.textB(name, x, 4, 0xFFFFFFFF); x += g.widthB(name);
-        if (fps >= 0) { x += SEP / 2; g.fill(x, 4, x + 1, H - 4, 0x20FFFFFF); x += SEP - SEP / 2; String n = String.valueOf(fps); g.text(n, x, 4, 0xFFB79CFF); g.text(" fps", x + g.width(n), 4, 0xFF9893A8); x += g.width(n + " fps"); }
-        if (ping >= 0) { x += SEP / 2; g.fill(x, 4, x + 1, H - 4, 0x20FFFFFF); x += SEP - SEP / 2; String n = String.valueOf(ping); g.text(n, x, 4, 0xFFB79CFF); g.text(" ms", x + g.width(n), 4, 0xFF9893A8); x += g.width(n + " ms"); }
-        if (time != null) { x += SEP / 2; g.fill(x, 4, x + 1, H - 4, 0x20FFFFFF); x += SEP - SEP / 2; g.text(time, x, 4, 0xFFFFFFFF); }
+        flame(g, x, 3, 10, 0x8B5CF6, 1f); x += 10 + 5;
+        g.textB(name, x, 5, 0xFFFFFFFF); x += g.widthB(name);
+        if (ping >= 0) { g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep); g.text(ping + " ms", x, 5, 0xFFE9E7F0); x += g.width(ping + " ms"); }
+        if (fps >= 0) { g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep); g.text(fps + " FPS", x, 5, 0xFFE9E7F0); x += g.width(fps + " FPS"); }
+        if (time != null) { g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep); g.text(time, x, 5, 0xFFE9E7F0); }
         return w;
     }
 }

@@ -285,29 +285,23 @@ public final class Features {
     private static void potions(Gx g) {
         List<Mc.Fx> fx = new java.util.ArrayList<>(Mc.effects());
         fx.removeIf(f -> f.ticks() < 0 && dev.mog.client.MogSettings.fullbright);
-        if (fx.isEmpty()) { fxMax.clear(); return; }
-        int w = 112, h = Plates.HEAD + 3 + fx.size() * 15;
+        if (fx.isEmpty()) return;
+        int w = 124, rh = 13, h = Plates.HEAD + 3 + fx.size() * rh + 3;
         int[] p = HudLayout.pos("potions", Math.round(w * PK), Math.round(h * PK));
         g.push(PK);
         int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
         Plates.card(g, x, y, w, h);
-        Plates.head(g, x, y, w, "flask", "Зелья", String.valueOf(fx.size()));
+        Plates.head(g, x, y, w, "flask", "Зелья", null);
         int yy = y + Plates.HEAD + 3;
-        boolean blink = (System.currentTimeMillis() / 350) % 2 == 0;
-        java.util.Set<String> keep = new java.util.HashSet<>();
         for (Mc.Fx f : fx) {
-            keep.add(f.name());
-            int mx = fxMax.merge(f.name(), Math.max(1, f.ticks()), Math::max);
-            if (f.sprite() != null) g.sprite(f.sprite(), x + 5, yy, 9, 9); else Plates.bottle(g, x + 5, yy, Plates.ACC);
+            if (f.sprite() != null) g.sprite(f.sprite(), x + 7, yy, 9, 9); else Plates.bottle(g, x + 7, yy, f.color());
             boolean low = f.ticks() >= 0 && f.ticks() < 200;
             String t = f.ticks() < 0 ? "∞" : time(f.ticks() / 20);
             int tw = g.width(t);
-            g.text(Plates.fit(g, f.name() + (f.amp() > 0 ? " " + roman(f.amp() + 1) : ""), w - 22 - tw - 6), x + 17, yy + 1, Plates.TXT);
-            g.text(t, x + w - 6 - tw, yy + 1, low ? (blink ? 0xFFFFFFFF : Plates.ACC2) : Plates.DIM);
-            Plates.bar(g, x + 17, yy + 12, w - 23, 1, f.ticks() < 0 ? 1 : f.ticks() / (double) mx, 0);
-            yy += 15;
+            g.text(Plates.fit(g, f.name() + (f.amp() > 0 ? " " + roman(f.amp() + 1) : ""), w - 24 - tw - 8), x + 20, yy + 1, Plates.TXT);
+            g.text(t, x + w - 8 - tw, yy + 1, low ? 0xFFF0A3B5 : Plates.TXT);
+            yy += rh;
         }
-        fxMax.keySet().retainAll(keep);
         g.pop();
     }
     private static String timeMs(int s) { return s >= 60 ? s / 60 + "m" + (s % 60 < 10 ? "0" : "") + s % 60 + "s" : s + "s"; }
@@ -321,29 +315,20 @@ public final class Features {
         if (t == null || !Mc.alive(t)) { t = lastTarget; if (t == null || !Mc.alive(t) || System.currentTimeMillis() - lastHitAt > 5000) return; }
         float hp = Mc.entityHp(t), max = Math.max(1, Mc.entityMaxHp(t));
         if (trailOf != t || trailHp < hp) { trailOf = t; trailHp = hp; } else trailHp += (hp - trailHp) * 0.06f;
-        int w = 118, h = 32;
-        Object hand = Mc.heldItem(t);
-        int full = w + (hand != null ? 24 : 0);
-        int[] p = HudLayout.pos("target_hud", Math.round(full * PK), Math.round(h * PK));
+        int w = 136, h = 40;
+        int[] p = HudLayout.pos("target_hud", Math.round(w * PK), Math.round(h * PK));
         g.push(PK);
         int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
         Plates.card(g, x, y, w, h);
-        if (Mc.isPlayer(t)) g.face(t, x + 5, y + 5, 22);
-        else { g.round(x + 5, y + 5, 22, 22, 0xFF2A2140); String L = Mc.entityName(t).isEmpty() ? "?" : Mc.entityName(t).substring(0, 1).toUpperCase(); g.textB(L, x + 16 - g.widthB(L) / 2, y + 12, Plates.ACC2); }
-        String hs = (hp == Math.floor(hp) ? String.valueOf((int) hp) : String.format(java.util.Locale.ROOT, "%.1f", hp)) + "hp";
-        int hw = g.width(hs);
-        g.textB(Plates.fitB(g, Mc.entityName(t), w - 32 - hw - 8), x + 31, y + 6, Plates.TXT);
-        g.text(hs, x + w - 6 - hw, y + 6, Plates.ACC2);
-        int bx = x + 31, by = y + 20, bw = w - 37;
+        if (Mc.isPlayer(t)) g.face(t, x + 7, y + 6, 21);
+        else { g.round(x + 7, y + 6, 21, 21, 0xFF2A2140); String L = Mc.entityName(t).isEmpty() ? "?" : Mc.entityName(t).substring(0, 1).toUpperCase(); g.textB(L, x + 17 - g.widthB(L) / 2, y + 13, Plates.ACC2); }
+        g.textB(Plates.fitB(g, Mc.entityName(t), w - 40), x + 33, y + 7, Plates.TXT);
+        g.text("HP / " + String.format(java.util.Locale.ROOT, "%.1f", hp).replace('.', ','), x + 33, y + 18, Plates.DIM);
+        int bx = x + 7, by = y + 31, bw = w - 14;
         double f = Math.min(1, hp / max), tf = Math.min(1, trailHp / max);
-        g.round(bx, by, bw, 4, 0x18FFFFFF);
-        if (tf > f) g.round(bx, by, Math.max(4, (int) (bw * tf)), 4, 0x50B79CFF);
-        if (bw * f >= 1) g.round(bx, by, Math.max(4, (int) (bw * f)), 4, Plates.ACC);
-        if (hand != null) {
-            int cx = x + w + 4;
-            g.round(cx, y + 6, 20, 20, Plates.BG);
-            g.push(0.75f); g.item(hand, Math.round((cx + 4) / 0.75f), Math.round((y + 10) / 0.75f)); g.pop();
-        }
+        g.round(bx, by, bw, 4, 0x1CFFFFFF);
+        if (tf > f) g.round(bx, by, Math.max(4, (int) (bw * tf)), 4, 0x60A78BFA);
+        if (bw * f >= 1) g.round(bx, by, Math.max(4, (int) (bw * f)), 4, 0xFF7C4DFF);
         g.pop();
     }
 
@@ -386,25 +371,26 @@ public final class Features {
             long now = System.currentTimeMillis();
             long[] s0 = cdStart.computeIfAbsent(n, k -> new long[] { now, (long) (c * 1000) });
             double el = (now - s0[0]) / 1000.0, done = s0[1] / 1000.0 - c;
-            int left = done > 0.02 ? (int) Math.ceil(el * c / done) : -1;
+            double left = done > 0.02 ? el * c / done : -1;
             rows.add(new Object[] { st, n, left });
         }
         cdStart.keySet().retainAll(seen);
         if (rows.isEmpty()) return;
-        int w = 112, h = Plates.HEAD + 2 + rows.size() * 12 + 1;
+        int w = 124, rh = 13, h = Plates.HEAD + 3 + rows.size() * rh + 3;
         int[] p = HudLayout.pos("cooldowns_hud", Math.round(w * PK), Math.round(h * PK));
         g.push(PK);
         int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
         Plates.card(g, x, y, w, h);
-        Plates.head(g, x, y, w, "watch", "Откаты", null);
-        int yy = y + Plates.HEAD + 2;
+        Plates.head(g, x, y, w, "watch", "Перезарядка", null);
+        int yy = y + Plates.HEAD + 3;
         for (Object[] r : rows) {
-            int left = (Integer) r[2];
-            g.push(0.5f); g.item(r[0], (x + 5) * 2, yy * 2 - 1); g.pop();
-            String tt = left < 0 ? "…" : time(left); int tw = g.width(tt);
-            g.text(Plates.fit(g, (String) r[1], w - 22 - tw - 6), x + 17, yy + 1, Plates.TXT);
-            g.text(tt, x + w - 6 - tw, yy + 1, Plates.ACC2);
-            yy += 12;
+            double left = (Double) r[2];
+            g.push(0.5625f); g.item(r[0], Math.round((x + 7) / 0.5625f), Math.round(yy / 0.5625f)); g.pop();
+            String tt = left < 0 ? "…" : String.format(java.util.Locale.ROOT, "%.1fs", left).replace('.', ',');
+            int tw = g.width(tt);
+            g.text(Plates.fit(g, (String) r[1], w - 24 - tw - 8), x + 20, yy + 1, Plates.TXT);
+            g.text(tt, x + w - 8 - tw, yy + 1, Plates.TXT);
+            yy += rh;
         }
         g.pop();
     }

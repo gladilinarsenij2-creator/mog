@@ -35,10 +35,10 @@ public final class HudLayout {
 
     static {
         el("watermark", "Водяной знак", A.TC, 0, M);
-        el("potions", "Эффекты", A.TR, 0, 0);
+        el("potions", "Эффекты", A.ML, 0, -40);
         el("music_card", "Музыка", A.TL, 0, 0);
         el("teammates", "Тиммейты", A.TR, 0, 0);
-        el("target_hud", "Карточка цели", A.C, -120, 18);
+        el("target_hud", "Карточка цели", A.C, -51, 92);
         el("keystrokes", "Клавиши и CPS", A.BL, 0, 0);
         el("players_near", "Игроки рядом", A.ML, 0, 0);
         el("hotkeys", "Горячие клавиши", A.ML, 0, 0);
@@ -46,7 +46,7 @@ public final class HudLayout {
         el("armor", "Броня", A.BC, 12, 40);
         el("totem_bar", "Тотемы", A.BC, 98, 22);
         el("saturation_hud", "Насыщение", A.BC, 98, 34);
-        el("cooldowns_hud", "Откаты", A.BC, -92, 22);
+        el("cooldowns_hud", "Перезарядка", A.C, 120, -112);
         load();
     }
 
