@@ -23,9 +23,9 @@ public final class TitleGui {
     private void draw(Gx g, int mx, int my) {
         w = Math.round(g.w() / K); h = Math.round(g.h() / K);
         // логотип
-        float logoW = 170;
+        float logoW = 215;
         int ly = by() - 44;
-        Brand.flame(g, w / 2f - logoW / 2f - 24, ly - 1, 20, 0x8B5CF6, 1f);
+        Brand.flame(g, w / 2f - logoW / 2f - 28, ly - 2, 25, 0x8B5CF6, 1f);
         Backdrop.wordmark(g, w / 2f + 2, ly + 1, logoW, 1f, Math.max(1, Mc.guiScale()) * K);
         // кнопки
         String[] lab = { "Одиночная игра", "Сетевая игра", "Визуалы" };
