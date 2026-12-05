@@ -111,6 +111,9 @@ public final class PulseGui {
         g.fill(px + pw - 13, py + 20, px + pw - 10, py + 23, 0xFF4ADE80);
     }
 
+    /** Открыть настройки модуля (для теста и подсказок). */
+    public static void openSettings(Module m) { settingsFor = m; spScroll = 0; }
+
     private int contentTop() { return py + 32; }
     private int contentBottom() { return py + ph - 6; }
 

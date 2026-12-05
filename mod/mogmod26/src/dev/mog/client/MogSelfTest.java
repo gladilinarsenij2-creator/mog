@@ -128,7 +128,7 @@ public final class MogSelfTest {
             } else if (stage == 7) {
                 dev.mog.client.core.Bridge.connected = true;
                 if (t == 30) net.minecraft.client.Screenshot.grab(mc, false);
-                if (t == 35) mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.TEAM));
+                if (t == 35) { mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES)); dev.mog.client.core.PulseGui.openSettings(dev.mog.client.core.Modules.get("item_skins")); }
                 if (t == 60) net.minecraft.client.Screenshot.grab(mc, false);
                 if (t == 72) mc.reloadResourcePacks();
                 if (t == 90) net.minecraft.client.Screenshot.grab(mc, false);
