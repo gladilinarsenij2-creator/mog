@@ -286,13 +286,13 @@ public final class Features {
         List<Mc.Fx> fx = new java.util.ArrayList<>(Mc.effects());
         fx.removeIf(f -> f.ticks() < 0 && dev.mog.client.MogSettings.fullbright);
         if (fx.isEmpty()) { fxMax.clear(); return; }
-        int w = 112, h = Plates.HEAD + 2 + fx.size() * 14 + 1;
+        int w = 112, h = Plates.HEAD + 3 + fx.size() * 15;
         int[] p = HudLayout.pos("potions", Math.round(w * PK), Math.round(h * PK));
         g.push(PK);
         int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
         Plates.card(g, x, y, w, h);
         Plates.head(g, x, y, w, "flask", "Зелья", String.valueOf(fx.size()));
-        int yy = y + Plates.HEAD + 2;
+        int yy = y + Plates.HEAD + 3;
         boolean blink = (System.currentTimeMillis() / 350) % 2 == 0;
         java.util.Set<String> keep = new java.util.HashSet<>();
         for (Mc.Fx f : fx) {
@@ -304,8 +304,8 @@ public final class Features {
             int tw = g.width(t);
             g.text(Plates.fit(g, f.name() + (f.amp() > 0 ? " " + roman(f.amp() + 1) : ""), w - 22 - tw - 6), x + 17, yy + 1, Plates.TXT);
             g.text(t, x + w - 6 - tw, yy + 1, low ? (blink ? 0xFFFFFFFF : Plates.ACC2) : Plates.DIM);
-            Plates.bar(g, x + 17, yy + 10, w - 23, 1, f.ticks() < 0 ? 1 : f.ticks() / (double) mx, 0);
-            yy += 14;
+            Plates.bar(g, x + 17, yy + 12, w - 23, 1, f.ticks() < 0 ? 1 : f.ticks() / (double) mx, 0);
+            yy += 15;
         }
         fxMax.keySet().retainAll(keep);
         g.pop();
