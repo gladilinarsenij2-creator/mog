@@ -43,7 +43,7 @@ public final class HudLayout {
         el("players_near", "Игроки рядом", A.ML, 0, 0);
         el("hotkeys", "Горячие клавиши", A.ML, 0, 0);
         el("inventory", "Инвентарь", A.BR, 0, 0);
-        el("armor", "Броня", A.BC, 12, 52);
+        el("armor", "Броня", A.BC, 12, 40);
         el("totem_bar", "Тотемы", A.BC, 98, 22);
         el("saturation_hud", "Насыщение", A.BC, 98, 34);
         el("cooldowns_hud", "Откаты", A.BC, -92, 22);
