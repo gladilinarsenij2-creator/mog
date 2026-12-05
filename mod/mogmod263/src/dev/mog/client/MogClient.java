@@ -132,6 +132,10 @@ public class MogClient implements ClientModInitializer {
             if (world.isClientSide()) { MogWorld.target = entity; dev.mog.client.core.Features.onAttack(entity); }
             return InteractionResult.PASS;
         });
+        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("moglauncher", "motion_blur"), (g, tick) -> {
+            if (dev.mog.client.core.Modules.on("motion_blur")) new dev.mog.client.core.Gx(g).motionBlur((float) (dev.mog.client.core.Modules.get("motion_blur").s("strength").num / 100.0));
+            else dev.mog.client.core.Gx.motionBlurReset();
+        });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("moglauncher", "hud"), MogHud::render);
         // свой прицел вместо стандартного
         HudElementRegistry.replaceElement(net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CROSSHAIR, vanilla -> (g, tick) -> {
