@@ -1,1 +1,10 @@
-{ "version": "2.42.0", "url": "https://raw.githubusercontent.com/gladilinarsenij2-creator/mog/updates/MogLauncher-Setup.exe", "size": 98262023, "notes": ["Анимации: плавная рамка выбора в хотбаре", "Конфиги: колёсико по конфигу — код для друга, «Вставить код» — добавить конфиг друга", "Хитбоксы: направление взгляда и заливка"] }
+{
+  "version": "2.80.0",
+  "url": "https://raw.githubusercontent.com/gladilinarsenij2-creator/mog/updates/MogLauncher-Setup.exe",
+  "size": 98143858,
+  "notes": "Помощник прямо в игре: значок рядом с поиском в меню на правый Shift — спрашивай и жми кнопки, всё применяется сразу.",
+  "sha256": "84195b975e4075b99fce399b922172c318ffc9996bb4b8e706efe71ab5614bca",
+  "mirrors": [
+    "https://github.com/gladilinarsenij2-creator/mog/releases/download/v2.80.0/MogLauncher-Setup.exe"
+  ]
+}

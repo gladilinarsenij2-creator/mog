@@ -1,0 +1,22 @@
+name: release
+on:
+  push:
+    branches: [updates]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: GitHub Release с установщиком (для обновления без VPN и для старых лаунчеров)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(python3 -c "import json;print(json.load(open('latest.json'))['version'])")
+          python3 -c "import json;print('\n'.join('- '+n for n in json.load(open('latest.json')).get('notes',[])))" > notes.md
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" MogLauncher-Setup.exe --clobber
+          else
+            gh release create "v$V" MogLauncher-Setup.exe --title "Hit Launcher $V" --notes-file notes.md --latest
+          fi
