@@ -45,7 +45,7 @@ public final class Gx {
         if (WP == null && !wpFail) {
             try (var in = Gx.class.getResourceAsStream("/assets/moglauncher/textures/gui/bg.png")) {
                 var img = com.mojang.blaze3d.platform.NativeImage.read(in); wpW = img.getWidth(); wpH = img.getHeight();
-                var t = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "hit_bg", img) {{ this.sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }};
+                var t = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "hit_bg", img);
                 var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "dyn/hit_bg");
                 net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, t); WP = id;
             } catch (Throwable e) { wpFail = true; }
