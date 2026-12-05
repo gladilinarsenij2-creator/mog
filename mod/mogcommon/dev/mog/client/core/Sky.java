@@ -10,6 +10,7 @@ public final class Sky {
         { 0xFF8A4C, 0xFFC08A, 0xFFE9D6, 0xFF4F6E }, // закат
         { 0x3B2A8F, 0x6C55C9, 0xC9BEFF, 0xB05CFF }, // ночное
         { 0x37C8FF, 0xA6E9FF, 0xFFFFFF, 0xFF9A5C }, // бирюзовое
+        { 0x0B0D2A, 0x1C2050, 0x9AA4FF, 0x6C55C9 }, // космос
     };
     private static final double[] REF = { 0.64, 0.83, 1.0, 1.0 };
 

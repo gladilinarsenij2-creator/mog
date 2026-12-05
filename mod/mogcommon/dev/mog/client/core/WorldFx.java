@@ -191,8 +191,33 @@ public final class WorldFx {
         try { killFx(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hitboxes")) hitboxes(out, cx, cy, cz, t); } catch (Throwable ignored) {}
+        try { if (Modules.on("trails") && Modules.get("trails").s("type").mode == 4) ribbon(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("china_hat") && Mc.camMode() != 0) chinaHat(out, cx, cy, cz, t); } catch (Throwable ignored) {}
         return out;
+    }
+
+    private static final List<double[]> trail = new ArrayList<>();
+    /** «Trails: Лента» — плавная лента за спиной (видно в F5). */
+    private static void ribbon(List<Quad> out, double cx, double cy, double cz, long now) {
+        Object me = Mc.player(); if (me == null) return;
+        double[] p = Mc.lerpPos(me); double h = Mc.entityHeight(me);
+        double[] last = trail.isEmpty() ? null : trail.get(trail.size() - 1);
+        if (last == null || Math.abs(last[0] - p[0]) + Math.abs(last[1] - p[1]) + Math.abs(last[2] - p[2]) > 0.08) trail.add(new double[] { p[0], p[1], p[2], now });
+        int max = (int) Modules.get("trails").s("length").num;
+        while (trail.size() > max) trail.remove(0);
+        trail.removeIf(q -> now - q[3] > 1500);
+        if (Mc.camMode() == 0 || trail.size() < 2) return;
+        int n = trail.size();
+        for (int i = 1; i < n; i++) {
+            double[] a = trail.get(i - 1), b = trail.get(i);
+            int al0 = (int) (200.0 * (i - 1) / n) << 24, al1 = (int) (200.0 * i / n) << 24;
+            int c0 = al0 | (Plates.ACC & 0xFFFFFF), c1 = al1 | (Plates.ACC & 0xFFFFFF);
+            double y0 = h * 0.55, y1 = h * 0.85;
+            double[] a0 = { a[0] - cx, a[1] - cy + y0, a[2] - cz }, a1 = { a[0] - cx, a[1] - cy + y1, a[2] - cz };
+            double[] b0 = { b[0] - cx, b[1] - cy + y0, b[2] - cz }, b1 = { b[0] - cx, b[1] - cy + y1, b[2] - cz };
+            quad(out, a0, b0, b1, a1, c0, c1, c1, c0);
+            quad(out, a1, b1, b0, a0, c0, c1, c1, c0);
+        }
     }
 
     /** «China Hat» / «Нимб» над головой (видно в F5). */
@@ -243,6 +268,33 @@ public final class WorldFx {
         if (hit > 0) { col = mix(col, 0xFF3B4E, hit); pop = 0.88 + 0.12 * (1 - hit); }
         R *= pop * 0.8;
         double th = 0.09 + 0.03 * m.s("width").num;
+        int style = m.s("style").mode;
+        double spd = m.s("speed").num;
+        if (style == 3) { // призраки: три светящихся шлейфа кружат вокруг тела
+            double rr = w * 0.9 + 0.25;
+            for (int k = 0; k < 3; k++) {
+                double[] prev = null;
+                for (int j = 0; j < 18; j++) {
+                    double a = t * 2.4 * Math.max(0.3, spd) + k * Math.PI * 2 / 3 - j * 0.13;
+                    double yy = p[1] - cy + h * (0.5 + 0.38 * Math.sin(a * 0.7 + k));
+                    double[] q = { x + Math.cos(a) * rr, yy, z + Math.sin(a) * rr };
+                    if (prev != null) { int al = (int) (230 * (1 - j / 18.0)); seg(out, prev, q, 0.05 * (1 - j / 22.0) + 0.01, argb(al, col)); }
+                    prev = q;
+                }
+            }
+        } else if (style == 1) { // круг
+            arc(out, x, y, z, u, v, R * 0.92 - th, R * 0.92, 0, Math.PI * 2, argb(235, col), argb(235, col), 48);
+            arc(out, x, y, z, u, v, R * 0.92, R * 0.92 + th * 2.5, 0, Math.PI * 2, argb(70, col), argb(0, col), 48);
+        } else if (style == 2) { // квадрат
+            double rot = t * 0.6 * spd + Math.PI / 4;
+            for (int i = 0; i < 4; i++) {
+                double ca = rot + i * Math.PI / 2, na = ca + Math.PI / 2;
+                double[] C = { Math.cos(ca) * R, Math.sin(ca) * R }, N = { Math.cos(na) * R, Math.sin(na) * R };
+                seg(out, x, y, z, u, v, C, N, th * 3.4, argb(60, col), argb(0, col));
+                seg(out, x, y, z, u, v, C, N, th, argb(235, col), argb(235, col));
+            }
+        }
+        if (style != 0) { if (m.s("marker").bool) diamond(out, x, p[1] - cy + h + 0.45 + Math.sin(t * 3) * 0.06, z, 0.11, t * 2.2, argb(255, 0xFFFFFF), argb(235, col)); return; }
         // как в Pulse: 4 «уголка» по вершинам повёрнутого квадрата, медленно крутятся, мягкое свечение
         double rot = t * 0.6 + Math.PI / 4, arm = R * 0.36;
         for (int i = 0; i < 4; i++) {

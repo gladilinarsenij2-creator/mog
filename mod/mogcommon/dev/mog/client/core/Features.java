@@ -117,7 +117,7 @@ public final class Features {
         if (groundWas && !ground && Mc.yVel() > 0.2 && Modules.on("jump_circles")) { double[] p = Mc.myPos(); WorldFx.onJump(p[0], p[1], p[2]); }
         groundWas = ground;
         // следы
-        if (Modules.on("trails") && Mc.moving()) {
+        if (Modules.on("trails") && Mc.moving() && Modules.get("trails").s("type").mode < 4) {
             double[] p = Mc.myPos();
             String k = new String[] { "end_rod", "flame", "cloud", "heart" }[Modules.get("trails").s("type").mode];
             Mc.particle(k, p[0] + (Math.random() - .5) * .3, p[1] + .1, p[2] + (Math.random() - .5) * .3, 0, 0.01, 0);
@@ -226,6 +226,14 @@ public final class Features {
                 for (int i = 0; i < 80; i++) { double a = i * 0.45, r = 0.6 + i * 0.006; Mc.particle(i % 4 == 0 ? "lava" : "flame", x + Math.cos(a) * r, y + i * 0.035, z + Math.sin(a) * r, 0, 0.05, 0); }
             }
             case 7 -> { for (int i = 0; i < 60; i++) { double a = Math.random() * Math.PI * 2, s = .05 + Math.random() * .3; Mc.particle(i % 2 == 0 ? "lava" : "heart", x, y + 1, z, Math.cos(a) * s, Math.random() * .3, Math.sin(a) * s); } }
+            case 10 -> { // дух: привидение поднимается вверх
+                for (int i = 0; i < 50; i++) Mc.particle(i % 3 == 0 ? "soul" : "cloud", x + (Math.random() - .5) * .5, y + Math.random() * 1.8, z + (Math.random() - .5) * .5, 0, .08 + Math.random() * .08, 0);
+                Mc.particle("end_rod", x, y + 1, z, 0, .1, 0);
+            }
+            case 9 -> { // ударная волна: два расходящихся кольца
+                for (int k = 0; k < 2; k++) for (int i = 0; i < 48; i++) { double a = i * Math.PI * 2 / 48, s = k == 0 ? .45 : .28; Mc.particle(k == 0 ? "end_rod" : "cloud", x, y + .15 + k * .5, z, Math.cos(a) * s, 0, Math.sin(a) * s); }
+                Mc.particle("explosion", x, y + 1, z, 0, 0, 0);
+            }
             default -> { for (int i = 0; i < 60; i++) { double a = Math.random() * Math.PI * 2, s = .05 + Math.random() * .3; Mc.particle("end_rod", x, y + 1, z, Math.cos(a) * s, Math.random() * .3, Math.sin(a) * s); } }
         }
     }
