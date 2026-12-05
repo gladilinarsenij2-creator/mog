@@ -45,6 +45,7 @@ public final class Features {
         long now = System.currentTimeMillis();
         WorldFx.onHit();
         lastTarget = entity; lastHitAt = now; lastTargetPos = Mc.entityPos(entity);
+        try { if (Modules.on("hit_sound")) { Module hs = Modules.get("hit_sound"); String[] ids = { "block.note_block.bell", "entity.experience_orb.pickup", "block.amethyst_block.hit", "ui.button.click", "block.glass.break", "block.anvil.land" }; Mc.uiSound(ids[hs.s("sound").mode], 1f + (float) (Math.random() * 0.15), (float) hs.s("volume").num); } } catch (Throwable ignored) {}
         try { if (lastTargetPos != null) WorldFx.onHitAt(lastTargetPos[0], lastTargetPos[1] + Mc.entityHeight(entity) * 0.6, lastTargetPos[2]); } catch (Throwable ignored) {}
         combo = now - comboAt < 2500 ? combo + 1 : 1; comboAt = now;
         if (Modules.on("particles")) {
@@ -99,6 +100,7 @@ public final class Features {
         if (!Mc.inGame()) { invPrev = null; return; }
         try { deathMarker(); float hpn = Mc.hp(); if (hpWas >= 0 && hpn < hpWas) hurtAt = System.currentTimeMillis(); hpWas = hpn; } catch (Throwable ignored) {}
         try { pickupTick(); } catch (Throwable ignored) {}
+        try { hitColorTick(); } catch (Throwable ignored) {}
         sounds();
         fleeTick();
         chatSize();
@@ -199,6 +201,16 @@ public final class Features {
     }
 
     // ---------------- отрисовка HUD ----------------
+    // ---------- цвет урона ----------
+    /** Перекрасить текстуру урона: ставит мод при создании OverlayTexture. */
+    public static java.util.function.IntConsumer overlayHook; private static int overlayCur = 0xB2FF0000;
+    private static void hitColorTick() {
+        if (overlayHook == null) return;
+        int[] cols = { 0x8B5CF6, 0xF472B6, 0x22D3EE, 0xFFFFFF, 0x4ADE80, 0xFACC15 };
+        int want = Modules.on("hit_color") ? 0xB2000000 | cols[Modules.get("hit_color").s("color").mode] : 0xB2FF0000;
+        if (want != overlayCur) { overlayCur = want; overlayHook.accept(want); }
+    }
+
     // ---------- защита от выхода в ПвП ----------
     private static long hurtAt, guardAt; private static float hpWas = -1;
     /** true — выход отменён (идёт бой), нужно нажать ещё раз. */

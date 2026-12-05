@@ -112,6 +112,10 @@ public final class Mc {
     public static int count(Object st) { return ((ItemStack) st).getCount(); }
     public static String itemKey(Object st) { return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(((ItemStack) st).getItem()).getPath(); }
     public static Object mainHandItem() { return mc().player.getMainHandItem(); }
+    /** Звук только для себя (как звук интерфейса). */
+    public static void uiSound(String id, float pitch, float vol) {
+        try { var ev = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(id)); if (ev != null) mc().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(ev, pitch, vol)); } catch (Throwable ignored) {}
+    }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

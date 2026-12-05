@@ -16,4 +16,8 @@ public class VisualsMixin {
     private void mog$noHurtCam(CameraRenderState cam, PoseStack ps, CallbackInfo ci) {
         if (Modules.on("render_tweaks") && Modules.get("render_tweaks").s("hurtcam").bool) ci.cancel();
     }
+    @Inject(remap = false, method = "displayItemActivation", at = @At("HEAD"), cancellable = true, require = 0)
+    private void mog$noTotem(net.minecraft.world.item.ItemStack st, CallbackInfo ci) {
+        if (Modules.on("render_tweaks") && Modules.get("render_tweaks").s("totem").bool) ci.cancel();
+    }
 }

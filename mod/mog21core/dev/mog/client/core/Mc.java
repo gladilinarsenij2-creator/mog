@@ -106,6 +106,9 @@ public final class Mc {
     public static int count(Object st) { return ((class_1799) st).method_7947(); }
     public static String itemKey(Object st) { return net.minecraft.class_7923.field_41178.method_10221(((class_1799) st).method_7909()).method_12832(); }
     public static Object mainHandItem() { return mc().field_1724.method_6047(); }
+    public static void uiSound(String id, float pitch, float vol) {
+        try { var ev = net.minecraft.class_7923.field_41172.method_63535(net.minecraft.class_2960.method_60656(id)); if (ev != null) mc().method_1483().method_4873(net.minecraft.class_1109.method_4757(ev, pitch, vol)); } catch (Throwable ignored) {}
+    }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

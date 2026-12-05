@@ -28,7 +28,9 @@ public final class Modules {
         // ---------- Visuals ----------
         m("render_tweaks", "Чистый экран", V, true, "Без тряски при уроне и без огня на весь экран")
             .add(Setting.bool("hurtcam", "Убрать тряску при уроне", true))
-            .add(Setting.bool("fire", "Убрать огонь с экрана", true));
+            .add(Setting.bool("fire", "Убрать огонь с экрана", true))
+            .add(Setting.bool("totem", "Убрать анимацию тотема на весь экран", false))
+            .add(Setting.bool("bossbar", "Убрать боссбар сверху", false));
         m("custom_hand", "Своя рука", V, false, "Положение и размер руки с предметом, как в Pulse")
             .add(Setting.num("x", "Влево-вправо", 0, -1, 1, 0.05))
             .add(Setting.num("y", "Вверх-вниз", 0, -1, 1, 0.05))
@@ -84,6 +86,11 @@ public final class Modules {
         m("kill_preview", "Показать эффект убийства", V, false, "Нажми — эффект убийства покажется перед тобой (для проверки)");
         get("kill_preview").action = () -> { Mc.closeScreen(); double[] p = Mc.myPos(), l = Mc.look(); double n = Math.max(0.01, Math.hypot(l[0], l[2])); WorldFx.onKill(p[0] + l[0] / n * 7, p[1], p[2] + l[2] / n * 7); };
         m("clear_water", "Чистая вода", V, true, "Под водой нет мутного тумана — видно далеко, как в Pulse");
+        m("hit_color", "Цвет урона", V, false, "Свой цвет, которым подсвечивается игрок или моб при ударе (вместо красного)")
+            .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Розовый", "Голубой", "Белый", "Зелёный", "Жёлтый"));
+        m("hit_sound", "Звук удара", V, false, "Свой звук при ударе по сопернику (слышишь только ты)")
+            .add(Setting.mode("sound", "Звук", 0, "Колокольчик", "Опыт", "Аметист", "Клик", "Стекло", "Наковальня"))
+            .add(Setting.num("volume", "Громкость", 0.7, 0.1, 1, 0.05));
         m("hit_bubbles", "Hit Bubbles", V, true, "Красивая вспышка-пузырь в месте удара по сопернику")
             .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Белый", "Красный", "Радуга"));
         m("trails", "След", V, false, "След за тобой при беге")
