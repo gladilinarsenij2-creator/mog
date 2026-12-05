@@ -33,7 +33,7 @@ public class ItemFlatMixin {
             if (air) { // кувыркается в полёте
                 float sp = (float) mm.s("spin").num, a = s.ageInTicks * 0.32f * sp;
                 ps.translate(0, 0.12f, 0);
-                ps.mulPose(new Quaternionf().rotationX(a).rotateZ(a * 0.6f));
+                ps.rotate(new Quaternionf().rotationX(a).rotateZ(a * 0.6f));
             } else if (flat) {
                 ps.translate(0, (float) (bb.maxZ - bb.minZ) / 2 + 0.01f, 0);
                 ps.rotate(new Quaternionf().rotationX((float) (Math.PI / 2)));

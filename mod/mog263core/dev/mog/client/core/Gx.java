@@ -57,9 +57,13 @@ public final class Gx {
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, uw, vh, wpW, wpH, color);
         return true;
     }
-    // ---------- Motion Blur: прошлый кадр поверх текущего ----------
-    private static com.mojang.blaze3d.textures.GpuTexture[] MB = new com.mojang.blaze3d.textures.GpuTexture[2];
-    private static Object[] MBID = new Object[2]; private static int mbI; private static boolean mbFail, mbHas;
+    // ---------- Motion Blur (26.3: типы текстур через reflection) ----------
+    private static Object[] MB = new Object[2], MBID = new Object[2]; private static int[] MBW = new int[2], MBH = new int[2];
+    private static int mbI; private static boolean mbFail, mbHas; private static java.lang.reflect.Method mbCopy;
+    private static int usage(Object tex, String name) throws Exception {
+        for (Class<?> c = tex.getClass(); c != null; c = c.getSuperclass()) try { return c.getField(name).getInt(null); } catch (NoSuchFieldException ignored) {}
+        throw new NoSuchFieldException(name);
+    }
     public void motionBlur(float alpha) {
         if (mbFail) return;
         try {
@@ -67,16 +71,18 @@ public final class Gx {
             var src = mc.gameRenderer.mainRenderTarget().getColorTexture(); if (src == null) return;
             int W = src.getWidth(0), H = src.getHeight(0);
             var dev = com.mojang.blaze3d.systems.RenderSystem.getDevice();
-            for (int i = 0; i < 2; i++) if (MB[i] == null || MB[i].isClosed() || MB[i].getWidth(0) != W || MB[i].getHeight(0) != H) {
-                if (MB[i] != null) try { MB[i].close(); } catch (Throwable ignored) {}
-                final var tex = dev.createTexture("hit_mb" + i, com.mojang.blaze3d.textures.GpuTexture.USAGE_COPY_DST | com.mojang.blaze3d.textures.GpuTexture.USAGE_TEXTURE_BINDING, src.getFormat(), W, H, 1, 1);
+            for (int i = 0; i < 2; i++) if (MB[i] == null || MBW[i] != W || MBH[i] != H) {
+                if (MB[i] instanceof AutoCloseable ac) try { ac.close(); } catch (Throwable ignored) {}
+                final var tex = dev.createTexture("hit_mb" + i, usage(src, "USAGE_COPY_DST") | usage(src, "USAGE_TEXTURE_BINDING"), src.getFormat(), W, H, 1, 1);
                 final var view = dev.createTextureView(tex);
                 var holder = new net.minecraft.client.renderer.texture.AbstractTexture() {{ this.texture = tex; this.textureView = view; }};
                 var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "dyn/hit_mb" + i);
-                mc.getTextureManager().register(id, holder); MB[i] = tex; MBID[i] = id; mbHas = false;
+                mc.getTextureManager().register(id, holder); MB[i] = tex; MBID[i] = id; MBW[i] = W; MBH[i] = H; mbHas = false;
             }
             int cur = mbI, prev = 1 - mbI; mbI = prev;
-            dev.createCommandEncoder().copyTextureToTexture(src, MB[cur], 0, 0, 0, 0, 0, W, H);
+            Object enc = dev.createCommandEncoder();
+            if (mbCopy == null) for (var m : enc.getClass().getMethods()) if (m.getName().equals("copyTextureToTexture") && m.getParameterCount() == 9) { mbCopy = m; break; }
+            mbCopy.invoke(enc, src, MB[cur], 0, 0, 0, 0, 0, W, H);
             if (mbHas && alpha > 0.01f) {
                 int a = Math.max(0, Math.min(255, (int) (alpha * 255)));
                 g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier) MBID[prev], 0, 0, 0, MBFLIP ? H : 0, w(), h(), W, MBFLIP ? -H : H, W, H, (a << 24) | 0xFFFFFF);
