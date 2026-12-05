@@ -21,4 +21,5 @@ public class MogHudScreen extends class_437 {
     @Override public boolean method_25404(class_11908 e) { return ed.key(e.comp_4795()) || super.method_25404(e); }
     @Override public void method_25419() { HudLayout.editing = false; ed.released(); this.field_22787.method_1507(parent); }
     @Override public boolean method_25421() { return false; }
+    @Override public boolean method_25401(double x, double y, double h, double v) { return ed.scrolled(x, y, v); }
 }

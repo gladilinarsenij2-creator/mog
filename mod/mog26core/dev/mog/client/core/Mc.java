@@ -23,7 +23,7 @@ import org.lwjgl.glfw.GLFW;
 /** Доступ к игре для общего кода (версия 26.2). */
 public final class Mc {
     private Mc() {}
-    public record Fx(String name, int amp, int ticks, int color, boolean bad) {}
+    public record Fx(String name, int amp, int ticks, int color, boolean bad, Object sprite) {}
     public record Near(String name, double dist, Object player) {}
 
     private static Minecraft mc() { return Minecraft.getInstance(); }
@@ -67,7 +67,8 @@ public final class Mc {
         List<Fx> out = new ArrayList<>();
         for (MobEffectInstance e : mc().player.getActiveEffects()) {
             var ef = e.getEffect().value();
-            out.add(new Fx(ef.getDisplayName().getString(), e.getAmplifier(), e.isInfiniteDuration() ? -1 : e.getDuration(), ef.getColor(), !ef.isBeneficial()));
+            Object sp = null; try { sp = net.minecraft.client.gui.Hud.getMobEffectSprite(e.getEffect()); } catch (Throwable ignored) {}
+            out.add(new Fx(ef.getDisplayName().getString(), e.getAmplifier(), e.isInfiniteDuration() ? -1 : e.getDuration(), ef.getColor(), !ef.isBeneficial(), sp));
         }
         return out;
     }

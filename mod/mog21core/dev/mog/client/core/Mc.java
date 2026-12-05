@@ -23,7 +23,7 @@ import org.lwjgl.glfw.GLFW;
 /** Доступ к игре для общего кода (версия 1.21.11, имена intermediary). */
 public final class Mc {
     private Mc() {}
-    public record Fx(String name, int amp, int ticks, int color, boolean bad) {}
+    public record Fx(String name, int amp, int ticks, int color, boolean bad, Object sprite) {}
     public record Near(String name, double dist, Object player) {}
 
     private static class_310 mc() { return class_310.method_1551(); }
@@ -67,7 +67,8 @@ public final class Mc {
         List<Fx> out = new ArrayList<>();
         for (class_1293 e : mc().field_1724.method_6026()) {
             var ef = e.method_5579().comp_349();
-            out.add(new Fx(ef.method_5560().getString(), e.method_5578(), e.method_48559() ? -1 : e.method_5584(), ef.method_5556(), !ef.method_5573()));
+            Object sp = null; try { sp = net.minecraft.class_329.method_71644(e.method_5579()); } catch (Throwable ignored) {}
+            out.add(new Fx(ef.method_5560().getString(), e.method_5578(), e.method_48559() ? -1 : e.method_5584(), ef.method_5556(), !ef.method_5573(), sp));
         }
         return out;
     }

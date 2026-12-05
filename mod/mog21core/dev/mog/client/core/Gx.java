@@ -27,8 +27,14 @@ public final class Gx {
     public int width(String s) { return f.method_27525(c(s)); }
     public void textBig(String s, int x, int y, int c, float k) { var m = g.method_51448(); m.pushMatrix(); m.translate(x, y); m.scale(k, k); text(s, 0, 0, c); m.popMatrix(); }
     public void push(float k) { var m = g.method_51448(); m.pushMatrix(); m.scale(k, k); }
+    public void pushAt(float x, float y, float k) { var m = g.method_51448(); m.pushMatrix(); m.translate(x, y); m.scale(k, k); m.translate(-x, -y); }
     public void pop() { g.method_51448().popMatrix(); }
     public void icon(String id, int x, int y, int c) { g.method_25293(net.minecraft.class_10799.field_56883, net.minecraft.class_2960.method_60655("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, 9, 9, 64, 64, 64, 64, c); }
+    public static final net.minecraft.class_2583 UIB = net.minecraft.class_2583.field_24360.method_27704(new net.minecraft.class_11719.class_11721(net.minecraft.class_2960.method_60655("moglauncher", "ui_bold")));
+    public void textB(String s, int x, int y, int c) { g.method_51439(f, net.minecraft.class_2561.method_43470(s).method_27696(UIB), x, y, c, false); }
+    public int widthB(String s) { return f.method_27525(net.minecraft.class_2561.method_43470(s).method_27696(UIB)); }
+    public void sprite(Object id, int x, int y, int w, int h) { if (id instanceof net.minecraft.class_2960 i) g.method_52706(net.minecraft.class_10799.field_56883, i, x, y, w, h); }
+    public void iconS(String id, int x, int y, int s, int c) { g.method_25293(net.minecraft.class_10799.field_56883, net.minecraft.class_2960.method_60655("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, s, s, 64, 64, 64, 64, c); }
     public void scissor(int x1, int y1, int x2, int y2) { g.method_44379(x1, y1, x2, y2); }
     public void unscissor() { g.method_44380(); }
     public void item(Object st, int x, int y) { g.method_51427((class_1799) st, x, y); }

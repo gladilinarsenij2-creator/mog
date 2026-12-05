@@ -22,9 +22,9 @@ public final class HudEditor {
             int c = e == drag ? 0xFF7C5CFF : hov ? 0xFFB9A8FF : 0x907C5CFF;
             g.fill(e.x - 1, e.y - 1, e.x + e.w + 1, e.y, c); g.fill(e.x - 1, e.y + e.h, e.x + e.w + 1, e.y + e.h + 1, c);
             g.fill(e.x - 1, e.y, e.x, e.y + e.h, c); g.fill(e.x + e.w, e.y, e.x + e.w + 1, e.y + e.h, c);
-            if (hov) { int tw = g.width(e.title) + 8; int ty = e.y > 14 ? e.y - 13 : e.y + e.h + 2; g.round(e.x, ty, tw, 11, 0xF0111116); g.text(e.title, e.x + 4, ty + 2, 0xFFE9E7F2); }
+            if (hov) { String ttl = e.title + "  " + Math.round(e.s * 100) + "%"; int tw = g.width(ttl) + 8; int ty = e.y > 14 ? e.y - 13 : e.y + e.h + 2; g.round(e.x, ty, tw, 11, 0xF0111116); g.text(ttl, e.x + 4, ty + 2, 0xFFE9E7F2); }
         }
-        String t = "Редактор HUD  ·  тащи мышкой  ·  ПКМ — на место  ·  R — сбросить всё  ·  Esc — готово";
+        String t = "Редактор HUD  ·  тащи мышкой  ·  колёсико — размер  ·  ПКМ — на место  ·  R — сбросить всё  ·  Esc — готово";
         int tw = g.width(t) + 16;
         g.round(w / 2 - tw / 2, h - 40, tw, 16, 0xF0111116); g.text(t, w / 2 - tw / 2 + 8, h - 36, 0xFFB9B5CC);
     }
@@ -64,6 +64,15 @@ public final class HudEditor {
         }
         x = Math.max(0, Math.min(sw - w, x)); y = Math.max(0, Math.min(sh - h, y));
         HudLayout.place(drag, x, y);
+    }
+
+    /** Колёсико над плашкой — больше/меньше. */
+    public boolean scrolled(double mx0, double my0, double v) {
+        HudLayout.El e = at(mx0 / HudLayout.K, my0 / HudLayout.K);
+        if (e == null || v == 0) return true;
+        e.s = Math.max(0.4f, Math.min(2.5f, Math.round((e.s + (v > 0 ? 0.05f : -0.05f)) * 100) / 100f));
+        HudLayout.save();
+        return true;
     }
 
     public void released() { if (drag != null) { drag = null; HudLayout.save(); } }

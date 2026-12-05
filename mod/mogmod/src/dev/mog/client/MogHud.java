@@ -24,13 +24,14 @@ public final class MogHud {
         // весь HUD в одном размере — «Размер HUD» в меню (по умолчанию мельче, чтобы не мешал PvP)
         float K = dev.mog.client.core.HudLayout.K = (float) dev.mog.client.core.Modules.hudScale();
         gx.k = K;
-        dev.mog.client.core.HudLayout.begin(gx.w(), gx.h());
+        dev.mog.client.core.HudLayout.begin(gx.w(), gx.h()); dev.mog.client.core.HudLayout.gx = gx;
         gx.push(K);
-        if (MogSettings.watermark) watermark(g, mc);
-        if (MogSettings.armor) armor(g, mc, mc.field_1724);
-        if (MogSettings.inventory) inventory(g, mc, mc.field_1724);
-        if (MogSettings.teammates) teammates(g, mc);
+        if (MogSettings.watermark) watermark(g, mc); dev.mog.client.core.HudLayout.flush();
+        if (MogSettings.armor) armor(g, mc, mc.field_1724); dev.mog.client.core.HudLayout.flush();
+        if (MogSettings.inventory) inventory(g, mc, mc.field_1724); dev.mog.client.core.HudLayout.flush();
+        if (MogSettings.teammates) teammates(g, mc); dev.mog.client.core.HudLayout.flush();
         dev.mog.client.core.Features.render(gx);
+        dev.mog.client.core.HudLayout.flush();
         gx.pop();
     }
 
@@ -85,14 +86,14 @@ public final class MogHud {
             if (e != null) ping = e.method_2959();
         }
         var wm = dev.mog.client.core.Modules.get("watermark");
-        boolean music = dev.mog.client.core.Bridge.connected && dev.mog.client.core.Bridge.musicHas && dev.mog.client.core.Modules.on("launcher_music") && dev.mog.client.core.Modules.get("launcher_music").s("hud").bool;
+        boolean music = dev.mog.client.core.Bridge.connected && dev.mog.client.core.Bridge.musicHas && dev.mog.client.core.Modules.on("launcher_music") && dev.mog.client.core.Modules.get("launcher_music").s("hud").bool && dev.mog.client.core.Modules.get("launcher_music").s("style").mode == 1;
         int pi = wm.s("ping").bool && !music ? ping : -1, fp = wm.s("fps").bool && !music ? mc.method_47599() : -1;
         String tm = wm.s("time").bool ? java.time.LocalTime.now().withNano(0).toString().substring(0, 5) : null;
         var gx = new dev.mog.client.core.Gx(g);
         String nick = mc.field_1724.method_5477().getString();
-        int w = dev.mog.client.core.Brand.island(gx, false, mc.field_1724, nick, pi, fp, tm), h = 16;
+        int w = dev.mog.client.core.Brand.island(gx, false, mc.field_1724, nick, pi, fp, tm), h = 19;
         int[] pp = dev.mog.client.core.HudLayout.pos("watermark", Math.round(w * S), Math.round(h * S));
-        dev.mog.client.core.HudLayout.wmX = pp[0]; dev.mog.client.core.HudLayout.wmY = pp[1]; dev.mog.client.core.HudLayout.wmW = w * S; dev.mog.client.core.HudLayout.wmH = h * S;
+        dev.mog.client.core.HudLayout.wmX = pp[0]; dev.mog.client.core.HudLayout.wmY = pp[1]; dev.mog.client.core.HudLayout.wmW = w * S * dev.mog.client.core.HudLayout.ALL.get("watermark").s; dev.mog.client.core.HudLayout.wmH = h * S * dev.mog.client.core.HudLayout.ALL.get("watermark").s;
         var m = g.method_51448();
         m.pushMatrix(); m.translate(pp[0], pp[1]); m.scale(S, S);
         dev.mog.client.core.Brand.island(gx, true, mc.field_1724, nick, pi, fp, tm);
@@ -105,26 +106,8 @@ public final class MogHud {
     private static final class_1304[] SLOTS = { class_1304.field_6169, class_1304.field_6174, class_1304.field_6172, class_1304.field_6166 };
 
     /** Броня справа от хотбара с полосками прочности. */
-    private static void armor(class_332 g, class_310 mc, class_746 p) {
-        int n = 0; for (class_1304 slot : SLOTS) if (!p.method_6118(slot).method_7960()) n++;
-        if (n == 0) return;
-        int[] pp = dev.mog.client.core.HudLayout.pos("armor", n * 18, 19);
-        int x = pp[0], y = pp[1];
-        for (class_1304 slot : SLOTS) {
-            class_1799 st = p.method_6118(slot);
-            if (st.method_7960()) continue;
-            g.method_51427(st, x, y);
-            if (st.method_7963() && st.method_7936() > 0) {
-                float k = 1f - (float) st.method_7919() / st.method_7936();
-                int col = k > 0.6f ? 0xFF4ADE80 : k > 0.3f ? 0xFFFACC15 : 0xFFF43F5E;
-                g.method_25294(x + 1, y + 17, x + 15, y + 19, 0xFF000000);
-                g.method_25294(x + 1, y + 17, x + 1 + Math.round(14 * k), y + 18, col);
-            }
-            x += 18;
-        }
-    }
+    private static void armor(class_332 g, class_310 mc, class_746 p) { dev.mog.client.core.Features.armorPlate(new dev.mog.client.core.Gx(g)); }
 
-    /** Инвентарь (3 ряда) в центре экрана — правее и ниже прицела. */
     private static void inventory(class_332 g, class_310 mc, class_746 p) {
         if (mc.field_1755 instanceof net.minecraft.class_465<?> && !dev.mog.client.core.HudLayout.editing) return;
         int cell = 18, cols = 9, x0 = 0, y0 = 0;

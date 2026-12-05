@@ -85,6 +85,8 @@ public final class Modules {
         get("kill_preview").action = () -> { Mc.closeScreen(); double[] p = Mc.myPos(), l = Mc.look(); double n = Math.max(0.01, Math.hypot(l[0], l[2])); WorldFx.onKill(p[0] + l[0] / n * 7, p[1], p[2] + l[2] / n * 7); };
         m("trails", "След", V, false, "След за тобой при беге")
             .add(Setting.mode("type", "След", 0, "Звёздочки", "Огонь", "Облака", "Сердечки"));
+        m("sky", "Красивое небо", V, true, "Небо, туман, облака и закат в своём цвете (только у тебя). День и ночь остаются")
+            .add(Setting.mode("color", "Цвет", 0, "Фиолетовое", "Розовое", "Закат", "Ночное", "Бирюзовое"));
         m("world_particles", "Светлячки", V, false, "Светлячки вокруг")
             .add(Setting.num("amount", "Плотность", 3, 1, 10, 1));
         m("weather", "Погода", V, false, "Убрать дождь и грозу (только у тебя)");

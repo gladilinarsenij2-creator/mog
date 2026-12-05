@@ -21,7 +21,7 @@ public final class HudLayout {
 
     public static final class El {
         public final String id, title; public final A defA; public final int defDx, defDy;
-        public A a; public int dx, dy; public boolean custom;
+        public A a; public int dx, dy; public boolean custom; public float s = 1f; // свой размер элемента
         public int x, y, w, h; public long seen; // последний кадр
         El(String id, String title, A a, int dx, int dy) { this.id = id; this.title = title; defA = a; defDx = dx; defDy = dy; this.a = a; this.dx = dx; this.dy = dy; }
     }
@@ -43,7 +43,7 @@ public final class HudLayout {
         el("players_near", "Игроки рядом", A.ML, 0, 0);
         el("hotkeys", "Горячие клавиши", A.ML, 0, 0);
         el("inventory", "Инвентарь", A.BR, 0, 0);
-        el("armor", "Броня", A.BC, 98, 0);
+        el("armor", "Прочность брони", A.MR, 0, 0);
         el("totem_bar", "Тотемы", A.BC, 98, 22);
         el("saturation_hud", "Насыщение", A.BC, 98, 34);
         el("cooldowns_hud", "Откаты", A.BC, -92, 22);
@@ -55,12 +55,20 @@ public final class HudLayout {
     private static int sw, sh;
     /** Общий размер HUD (0.5–1). */
     public static float K = 0.75f;
-    public static void begin(int w, int h) { sw = w; sh = h; java.util.Arrays.fill(cur, 0); }
+    public static void begin(int w, int h) { sw = w; sh = h; java.util.Arrays.fill(cur, 0); pushed = 0; }
 
     /** Где рисовать элемент размером w×h (в координатах GUI). Возвращает {x, y}. */
-    public static int[] pos(String id, int w, int h) {
+    /** Чем рисуем (для своего размера элемента). */
+    public static Gx gx; private static int pushed;
+    /** Снять увеличение предыдущего элемента. Вызывается после каждого элемента. */
+    public static void flush() { while (pushed > 0 && gx != null) { gx.pop(); pushed--; } }
+
+    public static int[] pos(String id, int w0, int h0) {
+        flush();
         El e = ALL.get(id);
         if (e == null) return new int[] { M, M };
+        float sc = e.s;
+        int w = Math.round(w0 * sc), h = Math.round(h0 * sc);
         int x, y;
         if (e.custom) { int[] o = origin(e.a, w, h); x = o[0] + e.dx; y = o[1] + e.dy; }
         else {
@@ -80,6 +88,7 @@ public final class HudLayout {
         }
         x = Math.max(0, Math.min(sw - w, x)); y = Math.max(0, Math.min(sh - h, y));
         e.x = x; e.y = y; e.w = w; e.h = h; e.seen = System.currentTimeMillis();
+        if (Math.abs(sc - 1f) > 0.01f && gx != null) { gx.pushAt(x, y, sc); pushed++; }
         return new int[] { x, y };
     }
 
@@ -102,7 +111,7 @@ public final class HudLayout {
         e.dx = x - o[0]; e.dy = y - o[1]; e.custom = true;
         e.x = x; e.y = y;
     }
-    public static void reset(El e) { e.a = e.defA; e.dx = e.defDx; e.dy = e.defDy; e.custom = false; }
+    public static void reset(El e) { e.a = e.defA; e.dx = e.defDx; e.dy = e.defDy; e.custom = false; e.s = 1f; }
     public static void resetAll() { for (El e : ALL.values()) reset(e); save(); }
 
     // ---------------- сохранение ----------------
@@ -113,13 +122,14 @@ public final class HudLayout {
             for (El e : ALL.values()) {
                 String v = p.getProperty(e.id); if (v == null) continue;
                 String[] s = v.split(",");
-                e.a = A.valueOf(s[0]); e.dx = Integer.parseInt(s[1]); e.dy = Integer.parseInt(s[2]); e.custom = true;
+                e.a = A.valueOf(s[0]); e.dx = Integer.parseInt(s[1]); e.dy = Integer.parseInt(s[2]); e.custom = !"-".equals(s.length > 4 ? s[4] : "");
+                if (s.length > 3) e.s = Math.max(0.4f, Math.min(2.5f, Float.parseFloat(s[3])));
             }
         } catch (Exception ignored) {}
     }
     public static void save() {
         Properties p = new Properties();
-        for (El e : ALL.values()) if (e.custom) p.setProperty(e.id, e.a + "," + e.dx + "," + e.dy);
+        for (El e : ALL.values()) if (e.custom || Math.abs(e.s - 1f) > 0.01f) p.setProperty(e.id, e.a + "," + e.dx + "," + e.dy + "," + e.s + (e.custom ? "" : ",-"));
         try (var w = Files.newBufferedWriter(file())) { p.store(w, "MogLauncher HUD"); } catch (Exception ignored) {}
     }
 }

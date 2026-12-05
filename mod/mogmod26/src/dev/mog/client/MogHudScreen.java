@@ -21,4 +21,5 @@ public class MogHudScreen extends Screen {
     @Override public boolean keyPressed(KeyEvent e) { return ed.key(e.key()) || super.keyPressed(e); }
     @Override public void onClose() { HudLayout.editing = false; ed.released(); minecraft.gui.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean mouseScrolled(double x, double y, double h, double v) { return ed.scrolled(x, y, v); }
 }

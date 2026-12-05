@@ -26,14 +26,17 @@ public final class Features {
     public static void notify(String text) { toast = text; toastUntil = System.currentTimeMillis() + 2200; }
 
     /** Удар по сущности (вызывается из события атаки). */
-    private static boolean chatSet;
+    private static boolean chatSet; private static double chatLast = -1;
     /** Маленький чат: держим размер чата из настройки; выключили модуль — возвращаем обычный. */
     private static void chatSize() {
         try {
             if (Modules.on("small_chat")) {
-                double v = Modules.get("small_chat").s("scale").num;
-                if (Math.abs(Mc.chatScale() - v) > 0.001) Mc.setChatScale(v);
-                chatSet = true;
+                Setting st = Modules.get("small_chat").s("scale");
+                double cur = Mc.chatScale();
+                // поменяли размер в обычных настройках чата — берём его, а не возвращаем свой
+                if (chatSet && Math.abs(cur - chatLast) > 0.001 && Math.abs(st.num - chatLast) < 0.001) st.num = Math.max(0.3, Math.min(1, cur));
+                if (Math.abs(cur - st.num) > 0.001) Mc.setChatScale(st.num);
+                chatLast = st.num; chatSet = true;
             } else if (chatSet) { Mc.setChatScale(1.0); chatSet = false; }
         } catch (Throwable ignored) {}
     }
@@ -198,25 +201,25 @@ public final class Features {
         int w = g.w(), h = g.h(), cx = w / 2, cy = h / 2;
         Rec.render(g);
         if (Modules.on("low_hp")) lowHp(g, w, h);
-        if (Modules.on("tnt_timer")) tnt(g);
-        if (Modules.on("potions")) potions(g);
-        if (Modules.on("target_hud")) targetHud(g);
+        if (Modules.on("tnt_timer")) tnt(g); HudLayout.flush();
+        if (Modules.on("potions")) potions(g); HudLayout.flush();
+        if (Modules.on("target_hud")) targetHud(g); HudLayout.flush();
         if (Modules.on("use_progress")) useProgress(g, cx, cy + 14);
         int below = cy + 22;
         if (Modules.on("fall_damage")) below = fallDamage(g, cx, below);
         if (Modules.on("hits") && combo > 1) { String s = combo + " удара"; g.textS(s, cx - g.width(s) / 2, below, YELLOW); below += 11; }
-        if (Modules.on("totem_bar")) totemBar(g);
-        if (Modules.on("saturation_hud")) saturation(g);
-        if (Modules.on("cooldowns_hud")) cooldowns(g);
-        if (Modules.on("keystrokes")) keystrokes(g);
-        if (Modules.on("players_near")) playersNear(g);
-        if (Modules.on("hotkeys")) hotkeys(g);
+        if (Modules.on("totem_bar")) totemBar(g); HudLayout.flush();
+        if (Modules.on("saturation_hud")) saturation(g); HudLayout.flush();
+        if (Modules.on("cooldowns_hud")) cooldowns(g); HudLayout.flush();
+        if (Modules.on("keystrokes")) keystrokes(g); HudLayout.flush();
+        if (Modules.on("players_near")) playersNear(g); HudLayout.flush();
+        if (Modules.on("hotkeys")) hotkeys(g); HudLayout.flush();
         Module lm = Modules.get("launcher_music");
         if (lm.s("hud").bool && lm.s("style").mode == 0) {
             int[] cs = MusicIsland.cardSize();
             if (cs != null) {
                 int[] p = HudLayout.pos("music_card", Math.round(cs[0] * PK), Math.round(cs[1] * PK));
-                g.push(PK); MusicIsland.card(g, Math.round(p[0] / PK), Math.round(p[1] / PK), g.k * PK); g.pop();
+                g.push(PK); MusicIsland.card(g, Math.round(p[0] / PK), Math.round(p[1] / PK), g.k * PK * HudLayout.ALL.get("music_card").s); g.pop(); HudLayout.flush();
             }
         } else if (lm.s("hud").bool) {
             // островок музыки — справа от водяного знака (или сверху по центру, если знак выключен)
@@ -283,28 +286,32 @@ public final class Features {
         List<Mc.Fx> fx = new java.util.ArrayList<>(Mc.effects());
         fx.removeIf(f -> f.ticks() < 0 && dev.mog.client.MogSettings.fullbright);
         if (fx.isEmpty()) { fxMax.clear(); return; }
-        int w = 128, h = Plates.HEAD + fx.size() * Plates.ROW + 3;
+        int w = 176, h = Plates.HEAD + 1 + fx.size() * Plates.ROW + 2;
         int[] p = HudLayout.pos("potions", Math.round(w * PK), Math.round(h * PK));
         g.push(PK);
         int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
-        Plates.header(g, x, y, w, fx.size(), "drop", "Зелья", String.valueOf(fx.size()));
+        Plates.card(g, x, y, w, h);
+        Plates.head(g, x, y, w, "flask", "Зелья", String.valueOf(fx.size()));
         int yy = y + Plates.HEAD + 1;
-        boolean blink = (System.currentTimeMillis() / 300) % 2 == 0;
+        boolean blink = (System.currentTimeMillis() / 350) % 2 == 0;
         java.util.Set<String> keep = new java.util.HashSet<>();
-        for (Mc.Fx f : fx) {
+        for (int i = 0; i < fx.size(); i++) {
+            Mc.Fx f = fx.get(i);
             keep.add(f.name());
             int col = f.color() | 0xFF000000;
             int mx = fxMax.merge(f.name(), Math.max(1, f.ticks()), Math::max);
-            Plates.bottle(g, x + 7, yy, col);
-            String name = f.name(); String lvl = f.amp() > 0 ? " " + roman(f.amp() + 1) : "";
-            String t = f.ticks() < 0 ? "∞" : timeMs(f.ticks() / 20);
+            Plates.tile(g, x + 6, yy + 3, 18, false);
+            if (f.sprite() != null) g.sprite(f.sprite(), x + 8, yy + 5, 14, 14); else Plates.bottle(g, x + 10, yy + 7, col);
             boolean low = f.ticks() >= 0 && f.ticks() < 200;
-            int tw = g.width(t) + 8;
-            while (g.width(name + lvl) > w - 26 - tw - 6 && name.length() > 3) name = name.substring(0, name.length() - 2) + "…";
-            g.text(name, x + 20, yy + 1, f.bad() ? 0xFFFCA5A5 : Plates.TXT);
-            if (!lvl.isEmpty()) g.text(lvl, x + 20 + g.width(name), yy + 1, Plates.ACC2);
-            Plates.pill(g, t, x + w - 6, yy - 1, low ? (blink ? 0x60F43F5E : 0x30F43F5E) : 0x20FFFFFF, low ? 0xFFFFE4E6 : Plates.TXT);
-            if (f.ticks() >= 0) Plates.bar(g, x + 20, yy + 11, w - 26, f.ticks() / (double) mx, col);
+            String t = f.ticks() < 0 ? "∞" : time(f.ticks() / 20);
+            int cw = g.width(t) + 10;
+            String name = Plates.fit(g, f.name() + (f.amp() > 0 ? " " + roman(f.amp() + 1) : ""), w - 30 - cw - 12);
+            g.text(name, x + 30, yy + 4, f.bad() ? 0xFFFCA5A5 : Plates.TXT);
+            Plates.capsule(g, t, x + w - 7, yy + 5, low ? (blink ? 1 : 0) : 0);
+            int barCol = low ? Plates.RED : f.bad() ? 0xFFF87171 : Plates.mix(col, 0xFFA78BFA, 0.55);
+            if (f.ticks() >= 0) Plates.bar(g, x + 30, yy + 15, w - 30 - cw - 14, 3, f.ticks() / (double) mx, barCol);
+            else Plates.bar(g, x + 30, yy + 15, w - 30 - cw - 14, 3, 1, barCol);
+            if (i < fx.size() - 1) g.fill(x + 6, yy + Plates.ROW, x + w - 6, yy + Plates.ROW + 1, Plates.LINE);
             yy += Plates.ROW;
         }
         fxMax.keySet().retainAll(keep);
@@ -320,38 +327,40 @@ public final class Features {
         Object t = Mc.lookedAt();
         if (t == null || !Mc.alive(t)) { t = lastTarget; if (t == null || !Mc.alive(t) || System.currentTimeMillis() - lastHitAt > 5000) return; }
         float hp = Mc.entityHp(t), max = Math.max(1, Mc.entityMaxHp(t));
-        if (trailOf != t || trailHp < hp) { trailOf = t; trailHp = hp; } else trailHp += (hp - trailHp) * 0.06f; // белый «след» урона
-        int w = 140, h = 44;
+        if (trailOf != t || trailHp < hp) { trailOf = t; trailHp = hp; } else trailHp += (hp - trailHp) * 0.06f;
+        int w = 196, h = 52;
         Object hand = Mc.heldItem(t);
-        int full = w + (hand != null ? 32 : 0);
+        int full = w + (hand != null ? 34 : 0);
         int[] p = HudLayout.pos("target_hud", Math.round(full * PK), Math.round(h * PK));
         g.push(PK);
         int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
         Plates.card(g, x, y, w, h);
         // голова в фиолетовой рамке
-        g.round(x + 5, y + 5, 26, 26, 0x808B5CF6);
-        if (Mc.isPlayer(t)) g.face(t, x + 6, y + 6, 24); else { g.grad(x + 6, y + 6, x + 30, y + 30, 0xFF6D4AE0, 0xFF2A1B5C); String L = Mc.entityName(t).isEmpty() ? "?" : Mc.entityName(t).substring(0, 1).toUpperCase(); g.textBig(L, x + 18 - g.width(L), y + 11, 0xFFFFFFFF, 2f); }
-        String n = Mc.entityName(t); while (g.width(n) > w - 42 && n.length() > 3) n = n.substring(0, n.length() - 1);
-        g.text(n, x + 36, y + 7, Plates.TXT);
-        String hs = (hp == Math.floor(hp) ? String.valueOf((int) hp) : String.format(java.util.Locale.ROOT, "%.1f", hp)) + " HP";
-        g.text(hs, x + 36, y + 18, 0xFFFB7185);
-        String d = String.format(java.util.Locale.ROOT, "%.1fм", Mc.distTo(t));
-        g.text(d, x + w - 6 - g.width(d), y + 18, Plates.DIM);
-        // броня мелко справа от ника
+        g.round(x + 6, y + 6, 40, 40, 0xFFB794FF);
+        g.round(x + 7, y + 7, 38, 38, 0xFF1C1929);
+        if (Mc.isPlayer(t)) g.face(t, x + 8, y + 8, 36);
+        else { g.grad(x + 8, y + 8, x + 44, y + 44, 0xFF6D4AE0, 0xFF2A1B5C); String L = Mc.entityName(t).isEmpty() ? "?" : Mc.entityName(t).substring(0, 1).toUpperCase(); g.textBig(L, x + 26 - g.width(L) * 3 / 2, y + 15, 0xFFFFFFFF, 3f); }
+        // броня справа сверху
         int ax = x + w - 6;
-        for (int i = 0; i < 4; i++) { Object a = Mc.entityArmor(t, i); if (a == null || Mc.empty(a)) continue; ax -= 9; g.push(0.5f); g.item(a, ax * 2, (y + 5) * 2); g.pop(); }
-        // полоска здоровья: след урона + цвет от зелёного к красному
-        int bx = x + 6, by = y + 35, bw = w - 12;
+        for (int i = 0; i < 4; i++) { Object a = Mc.entityArmor(t, i); if (a == null || Mc.empty(a)) continue; ax -= 11; g.push(0.625f); g.item(a, Math.round(ax / 0.625f), Math.round((y + 6) / 0.625f)); g.pop(); }
+        String n = Plates.fitB(g, Mc.entityName(t), ax - (x + 52) - 4);
+        g.textB(n, x + 52, y + 9, Plates.TXT);
+        String hs = (hp == Math.floor(hp) ? String.valueOf((int) hp) : String.format(java.util.Locale.ROOT, "%.1f", hp)) + " HP";
+        g.textB(hs, x + 52, y + 22, Plates.TXT);
+        int dx = x + 52 + g.widthB(hs) + 5;
+        g.round(dx, y + 25, 2, 2, Plates.DIM);
+        g.text(Plates.fit(g, String.format(java.util.Locale.ROOT, "Дистанция: %.1f м", Mc.distTo(t)), x + w - 6 - dx - 6), dx + 6, y + 22, Plates.DIM);
+        // полоска здоровья со следом урона
+        int bx = x + 52, by = y + 36, bw = w - 58;
         double f = Math.min(1, hp / max), tf = Math.min(1, trailHp / max);
-        g.round(bx, by, bw, 4, 0x26FFFFFF);
-        if (tf > f) g.round(bx, by, Math.max(3, (int) (bw * tf)), 4, 0xB0FFFFFF);
-        int col = f > 0.5 ? Plates.mix(0xFFFACC15, 0xFF8B5CF6, (f - 0.5) * 2) : Plates.mix(0xFFF43F5E, 0xFFFACC15, f * 2);
-        g.round(bx, by, Math.max(3, (int) (bw * f)), 4, col);
+        g.round(bx, by, bw, 7, 0x26FFFFFF);
+        if (tf > f) g.round(bx, by, Math.max(7, (int) (bw * tf)), 7, 0x90FFFFFF);
+        int col = f > 0.35 ? 0xFFA472FF : Plates.mix(Plates.RED, 0xFFA472FF, f / 0.35);
+        if (bw * f >= 2) { g.round(bx, by, Math.max(7, (int) (bw * f)), 7, col); g.fill(bx + 3, by + 1, bx + Math.max(4, (int) (bw * f)) - 3, by + 3, 0x40FFFFFF); }
         if (hand != null) {
             int cx = x + w + 5;
-            Brand.pill(g, cx, y + 8, 28, 28, 0xFF5B3FD0);
-            Brand.pill(g, cx + 2, y + 10, 24, 24, 0xFF1E1B2A);
-            g.item(hand, cx + 6, y + 14);
+            g.round(cx, y + 11, 30, 30, 0xFFB794FF); g.round(cx + 1, y + 12, 28, 28, 0xFF1C1929);
+            g.item(hand, cx + 7, y + 18);
         }
         g.pop();
     }
@@ -400,39 +409,83 @@ public final class Features {
         }
         cdStart.keySet().retainAll(seen);
         if (rows.isEmpty()) return;
-        int w = 128, h = Plates.HEAD + rows.size() * Plates.ROW + 3;
+        int w = 176, h = Plates.HEAD + 1 + rows.size() * Plates.ROW + 2;
         int[] p = HudLayout.pos("cooldowns_hud", Math.round(w * PK), Math.round(h * PK));
         g.push(PK);
         int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
-        Plates.header(g, x, y, w, rows.size(), "timer", "Откаты", null);
+        Plates.card(g, x, y, w, h);
+        Plates.head(g, x, y, w, "watch", "Откаты", null);
         int yy = y + Plates.HEAD + 1;
-        for (Object[] r : rows) {
-            int left = (Integer) r[2];
-            g.push(0.5f); g.item(r[0], (x + 6) * 2, (yy) * 2); g.pop();
-            String n = (String) r[1]; while (g.width(n) > w - 60 && n.length() > 3) n = n.substring(0, n.length() - 2) + "…";
-            g.text(n, x + 19, yy + 1, Plates.TXT);
-            Plates.pill(g, left < 0 ? "…" : time(left), x + w - 6, yy - 1, 0x2A4ADE80, 0xFFBBF7D0);
+        for (int i = 0; i < rows.size(); i++) {
+            Object[] r = rows.get(i); int left = (Integer) r[2];
+            Plates.tile(g, x + 6, yy + 3, 18, false);
+            g.item(r[0], x + 7, yy + 4);
+            String tt = left < 0 ? "…" : time(left);
+            int cw = g.width(tt) + 10;
+            g.text(Plates.fit(g, (String) r[1], w - 30 - cw - 12), x + 30, yy + 8, Plates.TXT);
+            Plates.capsule(g, tt, x + w - 7, yy + 6, 2);
+            if (i < rows.size() - 1) g.fill(x + 6, yy + Plates.ROW, x + w - 6, yy + Plates.ROW + 1, Plates.LINE);
             yy += Plates.ROW;
         }
         g.pop();
     }
 
     private static void key(Gx g, int x, int y, int w, int h, String s, boolean down) {
-        g.round(x, y, w, h, down ? 0xD08B5CF6 : BG);
-        g.text(s, x + w / 2 - g.width(s) / 2, y + h / 2 - 4, down ? 0xFFFFFFFF : TEXT);
+        g.round(x, y, w, h, down ? 0xFFB794FF : 0x2EFFFFFF);
+        g.round(x + 1, y + 1, w - 2, h - 2, down ? 0xFF5B3BC4 : 0xFF1C1929);
+        g.textB(s, x + w / 2 - g.widthB(s) / 2, y + h / 2 - 4, 0xFFFFFFFF);
     }
 
     private static void keystrokes(Gx g) {
-        int s = 20, gp = 2;
-        int[] p = HudLayout.pos("keystrokes", 3 * s + 2 * gp, 3 * (s + gp) + 10); int x = p[0], y = p[1];
-        key(g, x + s + gp, y, s, s, "W", Mc.keyDown(87));
-        key(g, x, y + s + gp, s, s, "A", Mc.keyDown(65));
-        key(g, x + s + gp, y + s + gp, s, s, "S", Mc.keyDown(83));
-        key(g, x + 2 * (s + gp), y + s + gp, s, s, "D", Mc.keyDown(68));
-        int bw = (3 * s + 2 * gp - gp) / 2;
-        key(g, x, y + 2 * (s + gp), bw, s, lClicks.size() + " CPS", Mc.mouseDown(0));
-        key(g, x + bw + gp, y + 2 * (s + gp), bw, s, rClicks.size() + " CPS", Mc.mouseDown(1));
-        key(g, x, y + 3 * (s + gp), 3 * s + 2 * gp, 10, "—", Mc.keyDown(32));
+        int s = 20, gp = 3, kw = 3 * s + 2 * gp, w = 8 + kw + 12 + 78, h = 8 + 2 * s + gp + 8;
+        int[] p = HudLayout.pos("keystrokes", Math.round(w * PK), Math.round(h * PK));
+        g.push(PK);
+        int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
+        Plates.card(g, x, y, w, h);
+        int kx = x + 8, ky = y + 8;
+        key(g, kx + s + gp, ky, s, s, "W", Mc.keyDown(87));
+        key(g, kx, ky + s + gp, s, s, "A", Mc.keyDown(65));
+        key(g, kx + s + gp, ky + s + gp, s, s, "S", Mc.keyDown(83));
+        key(g, kx + 2 * (s + gp), ky + s + gp, s, s, "D", Mc.keyDown(68));
+        int dx = kx + kw + 6;
+        g.fill(dx, y + 8, dx + 1, y + h - 8, Plates.LINE);
+        int tx = dx + 7;
+        g.iconS("mouse", tx, y + 10, 10, Mc.mouseDown(0) ? Plates.ACC2 : Plates.DIM);
+        g.text("ЛКМ:", tx + 13, y + 11, Plates.DIM); g.textB(lClicks.size() + " CPS", tx + 13 + g.width("ЛКМ: "), y + 11, Plates.ACC2);
+        g.iconS("mouse", tx, y + h - 20, 10, Mc.mouseDown(1) ? Plates.ACC2 : Plates.DIM);
+        g.text("ПКМ:", tx + 13, y + h - 19, Plates.DIM); g.textB(rClicks.size() + " CPS", tx + 13 + g.width("ПКМ: "), y + h - 19, Plates.ACC2);
+        g.pop();
+    }
+
+    /** Плашка «Прочность брони» (свои вещи). */
+    public static void armorPlate(Gx g) {
+        Object me = Mc.player(); if (me == null) return;
+        String[] names = { "Шлем", "Нагрудник", "Поножи", "Ботинки" };
+        List<Object[]> rows = new ArrayList<>();
+        for (int i = 0; i < 4; i++) { Object a = Mc.entityArmor(me, i); if (a != null && !Mc.empty(a)) rows.add(new Object[] { a, names[i] }); }
+        if (rows.isEmpty()) return;
+        int w = 176, h = Plates.HEAD + 1 + rows.size() * Plates.ROW + 2;
+        int[] p = HudLayout.pos("armor", Math.round(w * PK), Math.round(h * PK));
+        g.push(PK);
+        int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
+        Plates.card(g, x, y, w, h);
+        Plates.head(g, x, y, w, "shield", "Прочность брони", null);
+        int yy = y + Plates.HEAD + 1;
+        for (int i = 0; i < rows.size(); i++) {
+            Object a = rows.get(i)[0];
+            Plates.tile(g, x + 6, yy + 3, 18, false);
+            g.item(a, x + 7, yy + 4);
+            float d = Mc.durability(a);
+            String pc = d < 0 ? "∞" : Math.round(d * 100) + "%";
+            int cw = Plates.capsule(g, pc, x + w - 7, yy + 6, d >= 0 && d < 0.2f ? 1 : 0);
+            g.text((String) rows.get(i)[1], x + 30, yy + 4, Plates.TXT);
+            int bw = w - 30 - cw - 14;
+            int col = d < 0 ? 0xFFA472FF : d < 0.2f ? Plates.RED : d < 0.5f ? 0xFFFACC15 : 0xFFA472FF;
+            Plates.bar(g, x + 30, yy + 15, bw, 3, d < 0 ? 1 : d, col);
+            if (i < rows.size() - 1) g.fill(x + 6, yy + Plates.ROW, x + w - 6, yy + Plates.ROW + 1, Plates.LINE);
+            yy += Plates.ROW;
+        }
+        g.pop();
     }
 
     private static void playersNear(Gx g) {

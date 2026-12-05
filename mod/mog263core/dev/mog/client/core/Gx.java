@@ -29,8 +29,16 @@ public final class Gx {
     public int width(String s) { return f.width(c(s)); }
     public void textBig(String s, int x, int y, int c, float k) { var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(k, k); text(s, 0, 0, c); m.popMatrix(); }
     public void push(float k) { var m = g.pose(); m.pushMatrix(); m.scale(k, k); }
+    public void pushAt(float x, float y, float k) { var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(k, k); m.translate(-x, -y); }
     public void pop() { g.pose().popMatrix(); }
     public void icon(String id, int x, int y, int c) { g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, 9, 9, 64, 64, 64, 64, c); }
+    public static final net.minecraft.network.chat.Style UIB = net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "ui_bold")));
+    public void textB(String s, int x, int y, int c) { g.text(f, net.minecraft.network.chat.Component.literal(s).withStyle(UIB), x, y, c, false); }
+    public int widthB(String s) { return f.width(net.minecraft.network.chat.Component.literal(s).withStyle(UIB)); }
+    /** Значок из atlas GUI (например, значок эффекта). */
+    public void sprite(Object id, int x, int y, int w, int h) { if (id instanceof net.minecraft.resources.Identifier i) g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, i, x, y, w, h); }
+    /** Свой значок нужного размера. */
+    public void iconS(String id, int x, int y, int s, int c) { g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, s, s, 64, 64, 64, 64, c); }
     public void scissor(int x1, int y1, int x2, int y2) { g.enableScissor(x1, y1, x2, y2); }
     public void unscissor() { g.disableScissor(); }
     public void item(Object st, int x, int y) { g.item((ItemStack) st, x, y); }

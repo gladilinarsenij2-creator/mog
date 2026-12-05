@@ -24,13 +24,14 @@ public final class MogHud {
         // весь HUD в одном размере — «Размер HUD» в меню (по умолчанию мельче, чтобы не мешал PvP)
         float K = dev.mog.client.core.HudLayout.K = (float) dev.mog.client.core.Modules.hudScale();
         gx.k = K;
-        dev.mog.client.core.HudLayout.begin(gx.w(), gx.h());
+        dev.mog.client.core.HudLayout.begin(gx.w(), gx.h()); dev.mog.client.core.HudLayout.gx = gx;
         gx.push(K);
-        if (MogSettings.watermark) watermark(g, mc);
-        if (MogSettings.armor) armor(g, mc.player);
-        if (MogSettings.inventory) inventory(g, mc, mc.player);
-        if (MogSettings.teammates) teammates(g, mc);
+        if (MogSettings.watermark) watermark(g, mc); dev.mog.client.core.HudLayout.flush();
+        if (MogSettings.armor) armor(g, mc.player); dev.mog.client.core.HudLayout.flush();
+        if (MogSettings.inventory) inventory(g, mc, mc.player); dev.mog.client.core.HudLayout.flush();
+        if (MogSettings.teammates) teammates(g, mc); dev.mog.client.core.HudLayout.flush();
         dev.mog.client.core.Features.render(gx);
+        dev.mog.client.core.HudLayout.flush();
         gx.pop();
     }
 
@@ -85,14 +86,14 @@ public final class MogHud {
             if (e != null) ping = e.getLatency();
         }
         var wm = dev.mog.client.core.Modules.get("watermark");
-        boolean music = dev.mog.client.core.Bridge.connected && dev.mog.client.core.Bridge.musicHas && dev.mog.client.core.Modules.on("launcher_music") && dev.mog.client.core.Modules.get("launcher_music").s("hud").bool;
+        boolean music = dev.mog.client.core.Bridge.connected && dev.mog.client.core.Bridge.musicHas && dev.mog.client.core.Modules.on("launcher_music") && dev.mog.client.core.Modules.get("launcher_music").s("hud").bool && dev.mog.client.core.Modules.get("launcher_music").s("style").mode == 1;
         int pi = wm.s("ping").bool && !music ? ping : -1, fp = wm.s("fps").bool && !music ? mc.getFps() : -1;
         String tm = wm.s("time").bool ? java.time.LocalTime.now().withNano(0).toString().substring(0, 5) : null;
         var gx = new dev.mog.client.core.Gx(g);
         String nick = mc.player.getName().getString();
-        int w = dev.mog.client.core.Brand.island(gx, false, mc.player, nick, pi, fp, tm), h = 16;
+        int w = dev.mog.client.core.Brand.island(gx, false, mc.player, nick, pi, fp, tm), h = 19;
         int[] pp = dev.mog.client.core.HudLayout.pos("watermark", Math.round(w * S), Math.round(h * S));
-        dev.mog.client.core.HudLayout.wmX = pp[0]; dev.mog.client.core.HudLayout.wmY = pp[1]; dev.mog.client.core.HudLayout.wmW = w * S; dev.mog.client.core.HudLayout.wmH = h * S;
+        dev.mog.client.core.HudLayout.wmX = pp[0]; dev.mog.client.core.HudLayout.wmY = pp[1]; dev.mog.client.core.HudLayout.wmW = w * S * dev.mog.client.core.HudLayout.ALL.get("watermark").s; dev.mog.client.core.HudLayout.wmH = h * S * dev.mog.client.core.HudLayout.ALL.get("watermark").s;
         var m = g.pose();
         m.pushMatrix(); m.translate(pp[0], pp[1]); m.scale(S, S);
         dev.mog.client.core.Brand.island(gx, true, mc.player, nick, pi, fp, tm);
@@ -101,24 +102,7 @@ public final class MogHud {
 
     private static final EquipmentSlot[] SLOTS = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 
-    private static void armor(GuiGraphicsExtractor g, LocalPlayer p) {
-        int n = 0; for (EquipmentSlot slot : SLOTS) if (!p.getItemBySlot(slot).isEmpty()) n++;
-        if (n == 0) return;
-        int[] pp = dev.mog.client.core.HudLayout.pos("armor", n * 18, 19);
-        int x = pp[0], y = pp[1];
-        for (EquipmentSlot slot : SLOTS) {
-            ItemStack st = p.getItemBySlot(slot);
-            if (st.isEmpty()) continue;
-            g.item(st, x, y);
-            if (st.isDamageableItem() && st.getMaxDamage() > 0) {
-                float k = 1f - (float) st.getDamageValue() / st.getMaxDamage();
-                int col = k > 0.6f ? 0xFF4ADE80 : k > 0.3f ? 0xFFFACC15 : 0xFFF43F5E;
-                g.fill(x + 1, y + 17, x + 15, y + 19, 0xFF000000);
-                g.fill(x + 1, y + 17, x + 1 + Math.round(14 * k), y + 18, col);
-            }
-            x += 18;
-        }
-    }
+    private static void armor(GuiGraphicsExtractor g, LocalPlayer p) { dev.mog.client.core.Features.armorPlate(new dev.mog.client.core.Gx(g)); }
 
     private static void inventory(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p) {
         if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> && !dev.mog.client.core.HudLayout.editing) return;
