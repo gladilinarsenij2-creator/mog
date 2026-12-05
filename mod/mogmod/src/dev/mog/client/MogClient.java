@@ -16,7 +16,7 @@ import net.minecraft.class_2960;
 import net.minecraft.class_442;
 
 public class MogClient implements ClientModInitializer {
-    private static class_304 menuKey, inspectKey, pingKey, emoteKey;
+    private static class_304 menuKey, inspectKey, pingKey, pingKey2, emoteKey;
 
     /** Проверка: какие наши миксины реально встроились (пишем в лог и в уведомление). */
     public static String mixinReport() {
@@ -40,6 +40,7 @@ public class MogClient implements ClientModInitializer {
         emoteKey = KeyBindingHelper.registerKeyBinding(new class_304("key.moglauncher.emotes", class_3675.class_307.field_1668, 77, cat));
         inspectKey = KeyBindingHelper.registerKeyBinding(new class_304("key.moglauncher.inspect", class_3675.class_307.field_1668, 86, cat));
         pingKey = KeyBindingHelper.registerKeyBinding(new class_304("key.moglauncher.ping", class_3675.class_307.field_1672, 2, cat)); // колёсико
+        pingKey2 = KeyBindingHelper.registerKeyBinding(new class_304("key.moglauncher.ping2", class_3675.class_307.field_1668, 298, cat)); // F9
         // чат: ивенты с координатами и служебные метки друзей [MOG]
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register((msg, overlay) -> {
             if (overlay) return true;
@@ -97,6 +98,7 @@ public class MogClient implements ClientModInitializer {
             if (mc.field_1755 instanceof net.minecraft.class_433 ps && ps.method_53558()) mc.method_1507(new MogPauseScreen());
             if (mc.field_1724 != null) dev.mog.client.core.Modules.tickKeys(mc.field_1755 == null);
             while (pingKey.method_1436()) if (mc.field_1755 == null) MogMarkers.ping();
+            while (pingKey2.method_1436()) if (mc.field_1755 == null) MogMarkers.ping();
             while (inspectKey.method_1436()) {
                 if (mc.field_1755 != null || mc.field_1724 == null) continue;
                 class_742 t = mc.field_1692 instanceof class_742 p ? p : null;

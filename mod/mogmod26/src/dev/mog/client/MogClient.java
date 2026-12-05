@@ -16,7 +16,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 
 public class MogClient implements ClientModInitializer {
-    private static KeyMapping menuKey, inspectKey, pingKey, emoteKey;
+    private static KeyMapping menuKey, inspectKey, pingKey, pingKey2, emoteKey;
 
     /** Проверка: какие наши миксины реально встроились (пишем в лог и в уведомление). */
     public static String mixinReport() {
@@ -48,6 +48,7 @@ public class MogClient implements ClientModInitializer {
         emoteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.emotes", InputConstants.Type.KEYSYM, 77, cat));
         inspectKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.inspect", InputConstants.Type.KEYSYM, 86, cat));
         pingKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.ping", InputConstants.Type.MOUSE, 2, cat)); // колёсико
+        pingKey2 = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.ping2", InputConstants.Type.KEYSYM, 298, cat)); // F9 — та же метка
         // чат: ивенты с координатами и служебные метки друзей [MOG]
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register((msg, overlay) -> {
             if (overlay) return true;
@@ -105,6 +106,7 @@ public class MogClient implements ClientModInitializer {
             if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen ps && ps.showsPauseMenu()) mc.gui.setScreen(new MogPauseScreen());
             if (mc.player != null) dev.mog.client.core.Modules.tickKeys(mc.gui.screen() == null);
             while (pingKey.consumeClick()) if (mc.gui.screen() == null) MogMarkers.ping();
+            while (pingKey2.consumeClick()) if (mc.gui.screen() == null) MogMarkers.ping();
             while (inspectKey.consumeClick()) {
                 if (mc.gui.screen() != null || mc.player == null) continue;
                 AbstractClientPlayer t = mc.crosshairPickEntity instanceof AbstractClientPlayer p ? p : null;

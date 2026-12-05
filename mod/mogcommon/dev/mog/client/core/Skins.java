@@ -17,15 +17,22 @@ public final class Skins {
         try {
             boolean on = Modules.on("item_skins");
             Module m = Modules.get("item_skins");
-            int sw = on ? m.s("sword").mode : 0, to = on ? m.s("totem").mode : 0;
-            String key = sw + ":" + to + ":" + Mc.itemsAtlasStamp() + ":" + (sw == 8 || to == 8 ? Plates.ACC : 0);
+            int sw = on ? m.s("sword").mode : 0, to = on ? m.s("totem").mode : 0, art = on ? m.s("sword_art").mode : 0;
+            String key = sw + ":" + art + ":" + to + ":" + Mc.itemsAtlasStamp() + ":" + (sw == 8 || to == 8 ? Plates.ACC : 0);
             if (key.equals(applied)) return;
             boolean first = applied.isEmpty(); applied = key;
-            if (first && sw == 0 && to == 0) return;
-            for (String s : SWORDS) Mc.recolorItemSprite("minecraft:item/" + s + "_sword", sw == 0 ? null : map(sw, true));
+            if (first && sw == 0 && to == 0 && art == 0) return;
+            Mc.PixelMap swMap = art > 0 ? artMap(art) : sw == 0 ? null : map(sw, true);
+            for (String s : SWORDS) Mc.recolorItemSprite("minecraft:item/" + s + "_sword", swMap);
             Mc.recolorItemSprite("minecraft:item/totem_of_undying", to == 0 ? null : map(to, false));
             Mc.invalidateGuiItems();
         } catch (Throwable e) { applied = "err"; }
+    }
+
+    /** Своя текстура меча (рисунок 16×16), растягивается под размер текстуры. */
+    private static Mc.PixelMap artMap(int art) {
+        int[] px = SwordArt.PX[art - 1];
+        return (x, y, w, h, p) -> px[Math.min(15, y * 16 / h) * 16 + Math.min(15, x * 16 / w)];
     }
 
     private static Mc.PixelMap map(int skin, boolean sword) {
