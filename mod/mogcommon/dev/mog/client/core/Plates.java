@@ -12,7 +12,10 @@ public final class Plates {
     public static int ACC = 0xFF8B5CF6, ACC2 = 0xFFB79CFF, RED = 0xFFB79CFF; // меняется «Цветом клиента»
     public static final int HEAD = 18, ROW = 13;
 
-    public static void card(Gx g, int x, int y, int w, int h) { g.round(x, y, w, h, 0x2CFFFFFF); g.round(x + 1, y + 1, w - 2, h - 2, BG); }
+    /** Фон плашки: прозрачность и рамка из модуля «Вид плашек». */
+    public static int bg() { try { if (Modules.on("hud_style")) { int a = (int) Math.round(Modules.get("hud_style").s("alpha").num * 2.55); return (Math.max(0, Math.min(255, a)) << 24) | (BG & 0xFFFFFF); } } catch (Throwable ignored) {} return BG; }
+    public static boolean border() { try { return !Modules.on("hud_style") || Modules.get("hud_style").s("border").bool; } catch (Throwable e) { return true; } }
+    public static void card(Gx g, int x, int y, int w, int h) { if (border()) g.round(x, y, w, h, 0x2CFFFFFF); int b = bg(); if ((b >>> 24) > 0) g.round(x + 1, y + 1, w - 2, h - 2, b); }
 
     /** Шапка: фиолетовый значок и жирный заголовок. */
     public static void head(Gx g, int x, int y, int w, String icon, String title, String badge) {

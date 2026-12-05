@@ -31,10 +31,13 @@ public final class Modules {
             .add(Setting.bool("fire", "Убрать огонь с экрана", true))
             .add(Setting.bool("totem", "Убрать анимацию тотема на весь экран", false))
             .add(Setting.bool("bossbar", "Убрать боссбар сверху", false));
-        m("custom_hand", "Своя рука", V, false, "Положение и размер руки с предметом, как в Pulse")
-            .add(Setting.num("x", "Влево-вправо", 0, -1, 1, 0.05))
-            .add(Setting.num("y", "Вверх-вниз", 0, -1, 1, 0.05))
-            .add(Setting.num("z", "Ближе-дальше", 0, -1, 1, 0.05))
+        m("custom_hand", "Рука и меч", V, false, "Двигай меч куда хочешь: влево-вправо, вверх-вниз, ближе-дальше, наклон и размер. Скин меча — в модуле «Скины предметов»")
+            .add(Setting.num("x", "Влево-вправо", 0, -1.5, 1.5, 0.05))
+            .add(Setting.num("y", "Вверх-вниз", 0, -1.5, 1.5, 0.05))
+            .add(Setting.num("z", "Ближе-дальше", 0, -1.5, 1.5, 0.05))
+            .add(Setting.num("rx", "Наклон вперёд-назад", 0, -90, 90, 5))
+            .add(Setting.num("ry", "Поворот", 0, -90, 90, 5))
+            .add(Setting.num("rz", "Наклон вбок", 0, -90, 90, 5))
             .add(Setting.num("scale", "Размер", 1, 0.3, 1.5, 0.05))
             .add(Setting.mode("anim", "Анимация удара", 0, "Обычная", "Рубящая", "Вращение", "Удар сверху", "Плавная", "Тычок"));
         m("self_nametag", "Свой ник", V, true, "Видно свой ник над головой при виде от третьего лица (F5)");
@@ -145,7 +148,19 @@ public final class Modules {
         m("armor_hud", "Броня", H, true, "Броня с прочностью").bind(() -> MogSettings.armor, v -> MogSettings.armor = v);
         m("inventory_hud", "Инвентарь", H, true, "Инвентарь у прицела").bind(() -> MogSettings.inventory, v -> MogSettings.inventory = v);
         m("teammates", "Тиммейты", H, true, "Здоровье и броня тиммейтов").bind(() -> MogSettings.teammates, v -> MogSettings.teammates = v);
-        m("potions", "Эффекты", H, true, "Эффекты и сколько им осталось");
+        m("potions", "Зелья", H, true, "Плашка зелий: эффекты и сколько осталось. Двигать и менять размер — в «Редакторе HUD» (колёсико — размер)")
+            .add(Setting.bool("head", "Заголовок «Зелья»", true))
+            .add(Setting.bool("icons", "Иконки эффектов", true))
+            .add(Setting.mode("sort", "Сортировка", 0, "Как есть", "Меньше времени выше", "По названию"))
+            .add(Setting.bool("level", "Уровень (II, III)", true))
+            .add(Setting.bool("color", "Название цветом эффекта", false))
+            .add(Setting.bool("blink", "Мигать, когда кончается", true))
+            .add(Setting.num("low", "«Кончается» за (сек)", 10, 3, 60, 1))
+            .add(Setting.bool("inf", "Показывать бесконечные", true))
+            .add(Setting.num("width", "Ширина плашки", 124, 90, 180, 2));
+        m("hud_style", "Вид плашек", H, true, "Прозрачность фона и рамка у всех плашек HUD (зелья, броня, музыка, цель…)")
+            .add(Setting.num("alpha", "Непрозрачность фона %", 92, 0, 100, 2))
+            .add(Setting.bool("border", "Тонкая рамка", true));
         m("target_hud", "Карточка цели", H, true, "Карточка цели: ник и здоровье, как в Pulse")
             .add(Setting.bool("head", "Голова игрока", true))
             .add(Setting.bool("bar", "Полоска ХП", true))
@@ -225,6 +240,9 @@ public final class Modules {
         m("auto_respawn", "Авто-возрождение", U, false, "Сразу возрождаться после смерти");
         m("binds", "Бинды команд", U, true, "Клавиша → команда (настраивается в лаунчере)");
         m("friends_inv", "Инвентарь друзей", U, false, "Броня и предметы в руках друзей на сервере");
+        m("item_skins", "Скины предметов", V, true, "Скин меча и скин тотема: выбери цвет — меч и тотем перекрасятся (в руке, в хотбаре и в инвентаре)")
+            .add(Setting.mode("sword", "Скин меча", 0, Skins.NAMES))
+            .add(Setting.mode("totem", "Скин тотема", 0, Skins.NAMES));
         m("motion_blur", "Motion Blur", V, false, "Размытие в движении: картинка плавно тянется за поворотом камеры")
             .add(Setting.num("strength", "Сила %", 45, 10, 85, 5));
         m("china_hat", "China Hat", V, false, "Китайская шапка или нимб над головой (видно в F5)")

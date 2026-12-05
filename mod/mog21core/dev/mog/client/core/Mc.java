@@ -123,6 +123,43 @@ public final class Mc {
     public static int camMode() { return mc().field_1690.method_31044().ordinal(); }
     public static void setCamMode(int m) { mc().field_1690.method_31043(net.minecraft.class_5498.values()[m]); }
     public static boolean isMe(Object e) { return e == mc().field_1724; }
+    public interface PixelMap { int map(int x, int y, int w, int h, int argb); }
+    private static net.minecraft.class_1059 itemsAtlas() {
+        net.minecraft.class_1059[] out = new net.minecraft.class_1059[1];
+        mc().method_72703().method_73156((id, a) -> { if (id.method_12832().contains("items")) out[0] = a; });
+        return out[0];
+    }
+    public static int itemsAtlasStamp() { try { return System.identityHashCode(itemsAtlas().method_68004()); } catch (Throwable e) { return 0; } }
+    public static boolean recolorItemSprite(String id, PixelMap f) throws Exception {
+        var atlas = itemsAtlas(); if (atlas == null) return false;
+        var sp = atlas.method_4608(net.minecraft.class_2960.method_60654(id)); if (sp == null || sp == atlas.method_73023()) return false;
+        var c = sp.method_45851(); int w = c.method_45807(), h = c.method_45815(), sx = sp.method_35806(), sy = sp.method_35807();
+        var tex = atlas.method_68004();
+        net.minecraft.class_1011 orig = null;
+        for (Class<?> k = c.getClass(); k != null && orig == null; k = k.getSuperclass())
+            for (var fl : k.getDeclaredFields()) if (fl.getType() == net.minecraft.class_1011.class) { fl.setAccessible(true); orig = (net.minecraft.class_1011) fl.get(c); break; }
+        if (orig == null) return false;
+        net.minecraft.class_1011 img = new net.minecraft.class_1011(w, h, false);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) img.method_61941(x, y, f == null ? orig.method_61940(x, y) : f.map(x, y, w, h, orig.method_61940(x, y)));
+        var enc = com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder();
+        int mips = tex.getMipLevels();
+        net.minecraft.class_1011 cur = img;
+        for (int l = 0; l < mips; l++) {
+            int lw = w >> l, lh = h >> l; if (lw < 1 || lh < 1) break;
+            if (l > 0) { // уменьшенная копия для мип-уровня
+                net.minecraft.class_1011 nx = new net.minecraft.class_1011(lw, lh, false);
+                for (int y = 0; y < lh; y++) for (int x = 0; x < lw; x++) {
+                    int a = 0, r = 0, gg = 0, b = 0;
+                    for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) { int p = cur.method_61940(Math.min(cur.method_4307() - 1, x * 2 + dx), Math.min(cur.method_4323() - 1, y * 2 + dy)); a += p >>> 24; r += p >> 16 & 255; gg += p >> 8 & 255; b += p & 255; }
+                    nx.method_61941(x, y, (a / 4) << 24 | (r / 4) << 16 | (gg / 4) << 8 | b / 4);
+                }
+                if (cur != img) cur.close(); cur = nx;
+            }
+            enc.writeToTexture(tex, cur, l, 0, sx >> l, sy >> l, lw, lh, 0, 0);
+        }
+        if (cur != img) cur.close(); img.close();
+        return true;
+    }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

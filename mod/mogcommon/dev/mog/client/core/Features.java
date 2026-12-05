@@ -98,6 +98,7 @@ public final class Features {
     public static void tick() {
         Streamer.tick();
         FreeLook.tick();
+        Skins.tick();
         if (Mc.inGame() && Modules.on("armor_notifier")) armorNotifier();
         if (!Mc.inGame()) { invPrev = null; return; }
         try { deathMarker(); float hpn = Mc.hp(); if (hpWas >= 0 && hpn < hpWas) hurtAt = System.currentTimeMillis(); hpWas = hpn; } catch (Throwable ignored) {}
@@ -573,23 +574,34 @@ public final class Features {
 
     private static final java.util.Map<String, Integer> fxMax = new java.util.HashMap<>();
     private static void potions(Gx g) {
+        Module m = Modules.get("potions");
         List<Mc.Fx> fx = new java.util.ArrayList<>(Mc.effects());
-        fx.removeIf(f -> f.ticks() < 0 && dev.mog.client.MogSettings.fullbright);
+        fx.removeIf(f -> f.ticks() < 0 && (dev.mog.client.MogSettings.fullbright || !m.s("inf").bool));
         if (fx.isEmpty()) return;
-        int w = 124, rh = 13, h = Plates.HEAD + 3 + fx.size() * rh + 3;
+        switch (m.s("sort").mode) {
+            case 1 -> fx.sort(java.util.Comparator.comparingInt(f -> f.ticks() < 0 ? Integer.MAX_VALUE : f.ticks()));
+            case 2 -> fx.sort(java.util.Comparator.comparing(Mc.Fx::name));
+            default -> {}
+        }
+        boolean head = m.s("head").bool, icons = m.s("icons").bool;
+        int w = (int) m.s("width").num, rh = 13, top = head ? Plates.HEAD + 3 : 4, h = top + fx.size() * rh + 3;
         int[] p = HudLayout.pos("potions", Math.round(w * PK), Math.round(h * PK));
         g.push(PK);
         int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
         Plates.card(g, x, y, w, h);
-        Plates.head(g, x, y, w, "flask", "Зелья", null);
-        int yy = y + Plates.HEAD + 3;
+        if (head) Plates.head(g, x, y, w, "flask", "Зелья", null);
+        int yy = y + top, lowT = (int) m.s("low").num * 20;
+        boolean blinkOn = (System.currentTimeMillis() / 300) % 2 == 0;
         for (Mc.Fx f : fx) {
-            if (f.sprite() != null) g.sprite(f.sprite(), x + 7, yy, 9, 9); else Plates.bottle(g, x + 7, yy, f.color());
-            boolean low = f.ticks() >= 0 && f.ticks() < 200;
+            int tx = x + 8;
+            if (icons) { if (f.sprite() != null) g.sprite(f.sprite(), x + 7, yy, 9, 9); else Plates.bottle(g, x + 7, yy, f.color()); tx = x + 20; }
+            boolean low = f.ticks() >= 0 && f.ticks() < lowT;
             String t = f.ticks() < 0 ? "∞" : time(f.ticks() / 20);
             int tw = g.width(t);
-            g.text(Plates.fit(g, f.name() + (f.amp() > 0 ? " " + roman(f.amp() + 1) : ""), w - 24 - tw - 8), x + 20, yy + 1, Plates.TXT);
-            g.text(t, x + w - 8 - tw, yy + 1, low ? 0xFFF0A3B5 : Plates.TXT);
+            int nameCol = m.s("color").bool ? Plates.mix(0xFF000000 | f.color(), 0xFFFFFFFF, 0.35) : Plates.TXT;
+            g.text(Plates.fit(g, f.name() + (m.s("level").bool && f.amp() > 0 ? " " + roman(f.amp() + 1) : ""), x + w - 8 - tw - 6 - tx), tx, yy + 1, nameCol);
+            int tc = low ? (m.s("blink").bool && !blinkOn ? 0x60F0A3B5 : 0xFFF0A3B5) : Plates.TXT;
+            g.text(t, x + w - 8 - tw, yy + 1, tc);
             yy += rh;
         }
         g.pop();

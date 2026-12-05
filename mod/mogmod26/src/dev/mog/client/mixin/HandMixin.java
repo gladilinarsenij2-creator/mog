@@ -23,7 +23,7 @@ public class HandMixin {
         Module m = Modules.get("custom_hand");
         float side = hand == InteractionHand.MAIN_HAND ? 1 : -1;
         ps.translate(side * (float) m.s("x").num, (float) m.s("y").num, (float) m.s("z").num);
-        float k = (float) m.s("scale").num; ps.scale(k, k, k);
+        float k = (float) m.s("scale").num; ps.scale(k, k, k); ps.mulPose(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
         float[] r = dev.mog.client.core.Sky.swing(hand == InteractionHand.MAIN_HAND ? c : 0);
         if (r != null) { float rad = (float) Math.toRadians(r[1]) * side; var q = new org.joml.Quaternionf(); if (r[0] == 0) q.rotateX(rad); else if (r[0] == 1) q.rotateY(rad); else q.rotateZ(rad); ps.mulPose(q); }
     }

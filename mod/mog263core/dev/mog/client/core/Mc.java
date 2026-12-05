@@ -136,6 +136,39 @@ public final class Mc {
     public static int camMode() { return mc().options.getCameraType().ordinal(); }
     public static void setCamMode(int m) { mc().options.setCameraType(net.minecraft.client.CameraType.values()[m]); }
     public static boolean isMe(Object e) { return e == mc().player; }
+    /** Перекрасить картинку предмета прямо в атласе (скины предметов). f == null — вернуть как было. */
+    public interface PixelMap { int map(int x, int y, int w, int h, int argb); }
+    public static int itemsAtlasStamp() { try { return System.identityHashCode(mc().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.ITEMS).getTexture()); } catch (Throwable e) { return 0; } }
+    public static boolean recolorItemSprite(String id, PixelMap f) throws Exception {
+        var atlas = mc().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.ITEMS);
+        var sp = atlas.getSprite(net.minecraft.resources.Identifier.parse(id)); if (sp == null || sp == atlas.missingSprite()) return false;
+        var c = sp.contents(); int w = c.width(), h = c.height(), sx = sp.getX(), sy = sp.getY();
+        var tex = atlas.getTexture();
+        com.mojang.blaze3d.platform.NativeImage orig = null;
+        for (Class<?> k = c.getClass(); k != null && orig == null; k = k.getSuperclass())
+            for (var fl : k.getDeclaredFields()) if (fl.getType() == com.mojang.blaze3d.platform.NativeImage.class) { fl.setAccessible(true); orig = (com.mojang.blaze3d.platform.NativeImage) fl.get(c); break; }
+        if (orig == null) return false;
+        com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(w, h, false);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) img.setPixel(x, y, f == null ? orig.getPixel(x, y) : f.map(x, y, w, h, orig.getPixel(x, y)));
+        var enc = com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder();
+        int mips = tex.getMipLevels();
+        com.mojang.blaze3d.platform.NativeImage cur = img;
+        for (int l = 0; l < mips; l++) {
+            int lw = w >> l, lh = h >> l; if (lw < 1 || lh < 1) break;
+            if (l > 0) { // уменьшенная копия для мип-уровня
+                com.mojang.blaze3d.platform.NativeImage nx = new com.mojang.blaze3d.platform.NativeImage(lw, lh, false);
+                for (int y = 0; y < lh; y++) for (int x = 0; x < lw; x++) {
+                    int a = 0, r = 0, gg = 0, b = 0;
+                    for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) { int p = cur.getPixel(Math.min(cur.getWidth() - 1, x * 2 + dx), Math.min(cur.getHeight() - 1, y * 2 + dy)); a += p >>> 24; r += p >> 16 & 255; gg += p >> 8 & 255; b += p & 255; }
+                    nx.setPixel(x, y, (a / 4) << 24 | (r / 4) << 16 | (gg / 4) << 8 | b / 4);
+                }
+                if (cur != img) cur.close(); cur = nx;
+            }
+            enc.writeToTexture(tex, cur, l, 0, sx >> l, sy >> l);
+        }
+        if (cur != img) cur.close(); img.close();
+        return true;
+    }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

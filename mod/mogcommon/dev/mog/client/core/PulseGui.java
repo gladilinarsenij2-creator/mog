@@ -132,8 +132,15 @@ public final class PulseGui {
             boolean on = m.on(), hover = in(mx, my, x, y, colW, rowH) && my >= top && my < bottom;
             if (on || hover) g.round(x, y, colW, rowH, on ? ROW_ON : 0xFF141319);
             g.text(m.name, x + 10, y + 8, on ? TXT : (hover ? DIM : TXT_OFF));
-            g.text("···", x + colW - 46, y + 7, m == bindFor ? TXT : DIM);
-            if (m.key >= 0) { String k = Keys.name(m.key); g.text(k, x + colW - 52 - g.width(k), y + 8, 0xFF5B5870); }
+            boolean hasSet = !m.settings.isEmpty() || m.id.equals("crosshair") || m.id.equals("zoom");
+            if (hasSet) { // шестерёнка — открыть настройки (видно сразу)
+                boolean gh = in(mx, my, x + colW - 48, y + 4, 16, 16), sel = settingsFor == m;
+                if (gh || sel) g.round(x + colW - 48, y + 4, 16, 16, sel ? ACC : 0xFF2A2833);
+                Icons.draw(g, "gear", x + colW - 46, y + 7, sel ? 0xFFFFFFFF : gh ? TXT : ACC);
+            }
+            g.text("···", x + colW - 66, y + 7, m == bindFor ? TXT : DIM);
+            if (m.key >= 0) { String k = Keys.name(m.key); g.text(k, x + colW - 72 - g.width(k), y + 8, 0xFF5B5870); }
+            if (settingsFor == m) g.fill(x, y + 4, x + 2, y + rowH - 4, ACC);
             if (m.action == null) toggle(g, x + colW - 28, y + 7, on); else g.text("›", x + colW - 18, y + 8, DIM);
         }
         g.unscissor();
@@ -145,7 +152,11 @@ public final class PulseGui {
         // подсказка внизу
         Module hov = hovered(mx, my);
         if (hov != null && settingsFor == null && bindFor == null) {
-            String d = hov.desc + "  ·  ПКМ — настройки";
+            boolean hs = !hov.settings.isEmpty() || hov.id.equals("crosshair") || hov.id.equals("zoom");
+            String d = hov.desc + (hs ? "  ·  шестерёнка или ПКМ — настройки" : "");
+            g.textS(d, w / 2 - g.width(d) / 2, hintY(), 0xFFB9B5CC);
+        } else if (hov == null && settingsFor == null && bindFor == null) {
+            String d = "Жми фиолетовую шестерёнку у модуля — откроются все его настройки";
             g.textS(d, w / 2 - g.width(d) / 2, hintY(), 0xFFB9B5CC);
         }
     }
@@ -655,7 +666,7 @@ public final class PulseGui {
     // ---------------- Помощь ----------------
     private static final String[][] HELP = {
         { "Как открыть меню", "Правый Shift — это меню. Внизу вкладки: Модули, Метки, Ивенты, Конфиги, Кнопки, Косметика, Аккаунты, Команда, Помощь." },
-        { "Модули", "Сверху категории (Визуалы, HUD, Утилиты…). ЛКМ по модулю — вкл/выкл. ПКМ — его настройки справа. Значок клавиши — назначить кнопку. Лупа — поиск по названию." },
+        { "Модули", "Сверху категории (Визуалы, HUD, Утилиты…). ЛКМ по модулю — вкл/выкл. Фиолетовая шестерёнка справа (или ПКМ) — все его настройки. Значок клавиши — назначить кнопку. Лупа — поиск по названию." },
         { "Музыка", "В лаунчере вкладка «Музыка»: поиск по названию, топы, фонк, радио. Включи трек и заходи в игру — музыка играет в фоне, музыка Minecraft сама выключится. В игре: Pause — пауза, Page Down — следующий трек." },
         { "Звуки мобов", "Модули → Утилиты → «Звуки игры» → ПКМ: галочка «Звуки мобов». Там же можно вернуть музыку Minecraft." },
         { "Команда", "Вкладка «Команда» (значок людей) → «Создать команду» → «Позвать игрока». Друг увидит приглашение у себя в этой же вкладке и нажмёт «Да». Работает только у игроков с Hit Launcher." },
@@ -813,7 +824,9 @@ public final class PulseGui {
                 if (m == null) { settingsFor = null; return true; }
                 int[] r = rowPos(m);
                 if (button == 1) { settingsFor = settingsFor == m ? null : m; spScroll = 0; return true; }
-                if (in(mx, my, r[0] + r[2] - 50, r[1], 18, 24)) { bindFor = m; return true; }
+                boolean hs = !m.settings.isEmpty() || m.id.equals("crosshair") || m.id.equals("zoom");
+                if (hs && in(mx, my, r[0] + r[2] - 50, r[1], 20, 24)) { settingsFor = settingsFor == m ? null : m; spScroll = 0; return true; }
+                if (in(mx, my, r[0] + r[2] - 70, r[1], 18, 24)) { bindFor = m; return true; }
                 if (m.action != null) { m.action.run(); return true; }
                 m.toggle(); Modules.save();
             }

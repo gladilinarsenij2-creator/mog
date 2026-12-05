@@ -103,6 +103,10 @@ public final class MogSelfTest {
                 for (int i = 0; i < 4; i++) c.sendCommand("summon item ^" + (i - 1.5) + " ^2 ^3 {Item:{id:\"minecraft:diamond_sword\",count:1},Motion:[0.0,0.5,0.0],PickupDelay:32767s}");
                 dev.mog.client.core.Modules.get("motion_blur").set(true);
                 dev.mog.client.core.Modules.get("motion_blur").s("strength").num = 80;
+                dev.mog.client.core.Modules.get("item_skins").s("sword").mode = 1;
+                dev.mog.client.core.Modules.get("item_skins").s("totem").mode = 2;
+                c.sendCommand("give @s totem_of_undying 1");
+                c.sendCommand("give @s diamond_sword 1");
                 mc.player.getInventory().setSelectedSlot(0);
             } else if (stage == 6 && t == 6) {
                 net.minecraft.world.entity.Entity best = null; double bd = 99;
