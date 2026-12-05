@@ -35,8 +35,15 @@ public final class MusicIsland {
         }
         int tx = x + 22;
         g.scissor(tx, y, tx + tw, y + h);
-        g.text(vis, tx, y + (h - 8) / 2, TXT);
+        boolean two = h >= 20 && !Bridge.musicArtist.isEmpty();
+        g.text(vis, tx, two ? y + 2 : y + (h - 8) / 2, TXT);
+        if (two) { String a = Bridge.musicArtist + (Bridge.musicSource.isEmpty() ? "" : " · " + Bridge.musicSource); g.text(a, tx, y + 11, DIM); }
         g.unscissor();
+        if (Bridge.musicDur > 0) { // полоска прогресса по низу
+            double f = Math.max(0, Math.min(1, Bridge.musicPos / Bridge.musicDur));
+            g.fill(x + 6, y + h - 2, x + w - 6, y + h - 1, 0x30FFFFFF);
+            g.fill(x + 6, y + h - 2, x + 6 + (int) ((w - 12) * f), y + h - 1, ACC);
+        }
         int bx = tx + tw + 8, cy = y + h / 2;
         String[] kinds = { "prev", Bridge.musicPlaying ? "pause" : "play", "next" };
         for (int i = 0; i < 3; i++) {

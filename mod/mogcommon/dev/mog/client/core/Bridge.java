@@ -23,7 +23,7 @@ public final class Bridge {
     public static volatile String musicTitle = "";
     /** Музыка лаунчера: есть ли трек (не остановлен), пауза, артист, позиция, громкость, результаты поиска. */
     public static volatile boolean musicHas, musicLoading;
-    public static volatile String musicArtist = "", resultsTitle = "";
+    public static volatile String musicArtist = "", resultsTitle = "", musicSource = "";
     public static volatile double musicPos, musicDur, musicVol = 0.7;
     public static volatile java.util.List<String[]> results = java.util.List.of();
     public static volatile int musicIndex = -1;
@@ -102,7 +102,7 @@ public final class Bridge {
             if (j.has("music")) {
                 JsonObject mu = j.getAsJsonObject("music");
                 musicPlaying = mu.get("playing").getAsBoolean();
-                musicTitle = str(mu, "title"); musicArtist = str(mu, "artist");
+                musicTitle = str(mu, "title"); musicArtist = str(mu, "artist"); musicSource = str(mu, "source");
                 musicHas = mu.has("has") && mu.get("has").getAsBoolean();
                 musicPos = num(mu, "pos"); musicDur = num(mu, "dur"); if (mu.has("vol")) musicVol = num(mu, "vol");
                 musicIndex = mu.has("index") ? mu.get("index").getAsInt() : -1;

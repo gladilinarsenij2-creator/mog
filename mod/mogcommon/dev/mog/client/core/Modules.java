@@ -132,7 +132,7 @@ public final class Modules {
             .add(Setting.bool("mc_music", "Музыка Minecraft", false))
             .add(Setting.bool("mobs", "Звуки мобов", true))
             .add(Setting.bool("auto", "Глушить музыку MC, когда играет лаунчер", true));
-        m("launcher_music", "Музыка лаунчера", U, true, "Показывает, что играет в лаунчере (вкладка «Музыка»). Пауза — Pause/Break, следующий трек — Page Down")
+        m("launcher_music", "Что играет", U, true, "Плашка с музыкой: лаунчер или то, что играет на компьютере (Яндекс Музыка, браузер, Spotify). Лаунчер должен быть открыт. Пауза — Pause/Break, следующий — Page Down, предыдущий — Page Up")
             .add(Setting.bool("hud", "Название трека на экране", true));
         m("voice", "Голосовой чат", U, false, "Голос между игроками с MogLauncher (остальные не слышат). Лаунчер должен быть открыт. Говорить — зажать кнопку рации (по умолчанию B). ПКМ — настройки")
             .add(Setting.mode("mode", "Кого слышать", 0, "Рядом + команда", "Только команда"))

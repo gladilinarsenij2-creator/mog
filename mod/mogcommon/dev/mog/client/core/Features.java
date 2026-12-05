@@ -65,7 +65,7 @@ public final class Features {
     }
 
     private static double savedMusic = -1, savedHostile = -1, savedNeutral = -1;
-    private static boolean pauseWas, nextWas;
+    private static boolean pauseWas, prevWas, nextWas;
     /** Музыка Minecraft и звуки мобов (меню правого Shift → Утилиты → Звуки игры). */
     private static void sounds() {
         Module m = Modules.get("sounds");
@@ -80,10 +80,13 @@ public final class Features {
         } else if (savedHostile >= 0) { Mc.setVolume("hostile", savedHostile); Mc.setVolume("neutral", savedNeutral); savedHostile = savedNeutral = -1; }
         // управление музыкой лаунчера из игры
         if (Modules.on("launcher_music") && Bridge.connected) {
-            boolean p = Mc.keyDown(284), n = Mc.keyDown(267); // Pause, Page Down
-            if (p && !pauseWas) Bridge.command("toggle");
-            if (n && !nextWas) Bridge.command("next");
-            pauseWas = p; nextWas = n;
+            boolean p = Mc.keyDown(284), n = Mc.keyDown(267), b = Mc.keyDown(266); // Pause, Page Down, Page Up
+            if (Mc.screenFree()) {
+                if (p && !pauseWas) Bridge.command("toggle");
+                if (n && !nextWas) Bridge.command("next");
+                if (b && !prevWas) Bridge.command("prev");
+            }
+            pauseWas = p; nextWas = n; prevWas = b;
         }
     }
 
@@ -210,7 +213,7 @@ public final class Features {
         if (Modules.on("hotkeys")) hotkeys(g);
         if (Modules.get("launcher_music").s("hud").bool) {
             // островок музыки — справа от водяного знака (или сверху по центру, если знак выключен)
-            int ih = HudLayout.wmX >= 0 ? Math.max(14, Math.round(HudLayout.wmH)) : 16;
+            int ih = HudLayout.wmX >= 0 ? Math.max(14, Math.round(HudLayout.wmH)) : 22;
             int ix = HudLayout.wmX >= 0 ? Math.round(HudLayout.wmX + HudLayout.wmW + 3) : w / 2 - 90, iy = HudLayout.wmX >= 0 ? Math.round(HudLayout.wmY) : 4;
             MusicIsland.draw(g, ix, iy, ih, g.k);
         }
