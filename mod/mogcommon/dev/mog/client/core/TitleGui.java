@@ -26,7 +26,7 @@ public final class TitleGui {
         float logoW = 170;
         int ly = by() - 44;
         Brand.flame(g, w / 2f - logoW / 2f - 24, ly - 1, 20, 0x8B5CF6, 1f);
-        Backdrop.wordmark(g, w / 2f + 2, ly + 1, logoW, 1f);
+        Backdrop.wordmark(g, w / 2f + 2, ly + 1, logoW, 1f, Math.max(1, Mc.guiScale()) * K);
         // кнопки
         String[] lab = { "Одиночная игра", "Сетевая игра", "Визуалы" };
         String[] ico = { "user", "users", "sliders" };
