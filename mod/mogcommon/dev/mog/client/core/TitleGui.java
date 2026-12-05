@@ -23,10 +23,10 @@ public final class TitleGui {
     private void draw(Gx g, int mx, int my) {
         w = Math.round(g.w() / K); h = Math.round(g.h() / K);
         // логотип
-        String name = Brand.NAME; float k = 2.2f;
-        int tw = (int) (g.width(name) * k), lx = w / 2 - (tw + 22) / 2, ly = by() - 50;
-        Brand.flame(g, lx, ly - 1, 18, 0x8B5CF6, 1f);
-        g.textBig(name, lx + 22, ly + 2, 0xFFFFFFFF, k);
+        float logoW = 170;
+        int ly = by() - 44;
+        Brand.flame(g, w / 2f - logoW / 2f - 24, ly - 1, 20, 0x8B5CF6, 1f);
+        Backdrop.wordmark(g, w / 2f + 2, ly + 1, logoW, 1f);
         // кнопки
         String[] lab = { "Одиночная игра", "Сетевая игра", "Визуалы" };
         String[] ico = { "user", "users", "sliders" };
