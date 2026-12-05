@@ -8,14 +8,15 @@ package dev.mog.client.core;
 public final class Plates {
     private Plates() {}
     // как в Pulse: компактно, тёмное стекло без обводок, всё в одном фиолетовом цвете
-    public static final int BG = 0xEC0D0C12, TXT = 0xFFF2F0F7, DIM = 0xFF9893A8, ACC = 0xFF8B5CF6, ACC2 = 0xFFB79CFF, LINE = 0x12FFFFFF, RED = 0xFFB79CFF;
+    public static final int BG = 0xEC0D0C12, TXT = 0xFFF2F0F7, DIM = 0xFF9893A8, LINE = 0x12FFFFFF;
+    public static int ACC = 0xFF8B5CF6, ACC2 = 0xFFB79CFF, RED = 0xFFB79CFF; // меняется «Цветом клиента»
     public static final int HEAD = 18, ROW = 13;
 
     public static void card(Gx g, int x, int y, int w, int h) { g.round(x, y, w, h, 0x2CFFFFFF); g.round(x + 1, y + 1, w - 2, h - 2, BG); }
 
     /** Шапка: фиолетовый значок и жирный заголовок. */
     public static void head(Gx g, int x, int y, int w, String icon, String title, String badge) {
-        g.iconS(icon, x + 7, y + 6, 10, 0xFF8B5CF6);
+        g.iconS(icon, x + 7, y + 6, 10, ACC);
         g.textB(title, x + 21, y + 7, TXT);
         if (badge != null) g.text(badge, x + w - 8 - g.width(badge), y + 7, DIM);
     }

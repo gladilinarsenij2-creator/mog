@@ -50,7 +50,7 @@ public final class Features {
         combo = now - comboAt < 2500 ? combo + 1 : 1; comboAt = now;
         if (Modules.on("particles")) {
             Module m = Modules.get("particles");
-            String kind = new String[] { "crit", "heart", "magic", "flame" }[m.s("type").mode];
+            String kind = new String[] { "crit", "heart", "magic", "flame", "happy", "end_rod", "note", "snow", "glow", "cherry" }[m.s("type").mode];
             double[] p = Mc.entityPos(entity); double h = Mc.entityHeight(entity);
             for (int i = 0; i < (int) m.s("count").num; i++)
                 Mc.particle(kind, p[0] + (Math.random() - .5) * .8, p[1] + Math.random() * h, p[2] + (Math.random() - .5) * .8, (Math.random() - .5) * .3, Math.random() * .25, (Math.random() - .5) * .3);
@@ -102,6 +102,9 @@ public final class Features {
         try { deathMarker(); float hpn = Mc.hp(); if (hpWas >= 0 && hpn < hpWas) hurtAt = System.currentTimeMillis(); hpWas = hpn; } catch (Throwable ignored) {}
         try { pickupTick(); } catch (Throwable ignored) {}
         try { hitColorTick(); } catch (Throwable ignored) {}
+        try { effectTick(); } catch (Throwable ignored) {}
+        try { consumeTick(); } catch (Throwable ignored) {}
+        try { clientColorTick(); } catch (Throwable ignored) {}
         sounds();
         fleeTick();
         chatSize();
@@ -202,6 +205,78 @@ public final class Features {
     }
 
     // ---------------- отрисовка HUD ----------------
+    // ---------- цвет клиента ----------
+    private static int ccMode = -1;
+    private static void clientColorTick() {
+        int[][] c = { { 0xFF8B5CF6, 0xFFB79CFF }, { 0xFFEC4899, 0xFFF9A8D4 }, { 0xFF22D3EE, 0xFFA5F3FC }, { 0xFFEF4444, 0xFFFCA5A5 }, { 0xFF22C55E, 0xFF86EFAC }, { 0xFFF97316, 0xFFFDBA74 }, { 0xFFE5E7EB, 0xFFFFFFFF } };
+        int m = Modules.on("client_color") ? Modules.get("client_color").s("color").mode : 0;
+        if (m == ccMode) return; ccMode = m;
+        Plates.ACC = c[m][0]; Plates.ACC2 = c[m][1];
+    }
+
+    // ---------- применение эффектов ----------
+    private static final java.util.Map<String, Integer> fxLast = new java.util.HashMap<>();
+    private static final List<Object[]> fxPops = new ArrayList<>(); // Fx, start
+    private static void effectTick() {
+        java.util.Map<String, Integer> now = new java.util.HashMap<>();
+        for (Mc.Fx f : Mc.effects()) {
+            now.put(f.name(), f.amp());
+            Integer was = fxLast.get(f.name());
+            if (!fxFirst && (was == null || f.amp() > was) && Modules.on("effect_apply")) {
+                fxPops.add(new Object[] { f, System.currentTimeMillis() }); if (fxPops.size() > 4) fxPops.remove(0);
+                if (Modules.get("effect_apply").s("sound").bool) Mc.uiSound("block.amethyst_block.chime", 1.4f, 0.6f);
+            }
+        }
+        fxFirst = false;
+        fxLast.clear(); fxLast.putAll(now);
+    }
+    private static boolean fxFirst = true;
+    private static void effectPops(Gx g) {
+        long now = System.currentTimeMillis();
+        double life = Modules.get("effect_apply").s("time").num * 1000;
+        fxPops.removeIf(p -> now - (Long) p[1] > life);
+        int y = g.h() / 2 - 60;
+        for (Object[] p : fxPops) {
+            Mc.Fx f = (Mc.Fx) p[0]; double t = (now - (Long) p[1]) / life;
+            double in = Math.min(1, t * 6), out = t > 0.8 ? (1 - t) / 0.2 : 1;
+            double e = 1 - Math.pow(1 - in, 3);
+            float a = (float) Math.max(0, Math.min(1, out));
+            String name = f.name() + (f.amp() > 0 ? " " + roman(f.amp() + 1) : "");
+            String tm = f.ticks() < 0 ? "∞" : time(f.ticks() / 20);
+            int w = 26 + g.widthB(name) + 10 + g.width(tm) + 10, h = 20;
+            int x = (int) (g.w() / 2 + 18 + (1 - e) * 30);
+            g.push(1f);
+            g.round(x, y, w, h, ((int) (0x2C * a) << 24) | 0xFFFFFF);
+            g.round(x + 1, y + 1, w - 2, h - 2, ((int) (0xEC * a) << 24) | 0x0D0C12);
+            double pulse = 1 + 0.25 * Math.max(0, 1 - in * 1.2);
+            int s = (int) (12 * pulse);
+            if (f.sprite() != null && a > 0.3) g.sprite(f.sprite(), x + 6 + (12 - s) / 2, y + 4 + (12 - s) / 2, s, s);
+            g.textB(name, x + 22, y + 6, ((int) (255 * a) << 24) | 0xFFFFFF);
+            g.text(tm, x + w - 8 - g.width(tm), y + 6, ((int) (255 * a) << 24) | (Plates.ACC2 & 0xFFFFFF));
+            g.fill(x + 22, y + h - 3, x + 22 + (int) ((w - 30) * (1 - t)), y + h - 2, ((int) (200 * a) << 24) | (Plates.ACC & 0xFFFFFF));
+            g.pop();
+            y += h + 3;
+        }
+    }
+
+    // ---------- кто что ест ----------
+    private static final java.util.Map<String, Long> eatSeen = new java.util.HashMap<>();
+    private static void consumeTick() {
+        if (!Modules.on("consume_notifier")) return;
+        double r = Modules.get("consume_notifier").s("radius").num;
+        long now = System.currentTimeMillis();
+        for (Mc.Near n : Mc.nearPlayers(r)) {
+            Object st = Mc.usingItem(n.player());
+            if (st == null || Mc.empty(st)) continue;
+            String k = Mc.itemKey(st);
+            if (!(k.contains("golden_apple") || k.contains("potion") || k.equals("chorus_fruit") || k.contains("totem"))) continue;
+            String key = n.name() + "|" + k;
+            if (now - eatSeen.getOrDefault(key, 0L) < 4000) continue;
+            eatSeen.put(key, now);
+            notify(n.name() + (k.contains("potion") ? " пьёт " : " ест ") + Mc.itemName(st));
+        }
+    }
+
     // ---------- цвет урона ----------
     /** Перекрасить текстуру урона: ставит мод при создании OverlayTexture. */
     public static java.util.function.IntConsumer overlayHook; private static int overlayCur = 0xB2FF0000;
@@ -338,6 +413,8 @@ public final class Features {
         if (Modules.on("tnt_timer")) tnt(g); HudLayout.flush();
         if (Modules.on("potions")) potions(g); HudLayout.flush();
         if (Modules.on("pickup_log")) pickupLog(g); HudLayout.flush();
+        if (Modules.on("effect_apply")) effectPops(g);
+        try { hotbarOverlay(g); } catch (Throwable ignored) {}
         if (Modules.on("target_hud")) targetHud(g); HudLayout.flush();
         if (Modules.on("use_progress")) useProgress(g, cx, cy + 14);
         int below = cy + 22;
@@ -463,7 +540,7 @@ public final class Features {
         double f = Math.min(1, hp / max), tf = Math.min(1, trailHp / max);
         g.round(bx, by, bw, 4, 0x1CFFFFFF);
         if (tf > f) g.round(bx, by, Math.max(4, (int) (bw * tf)), 4, 0x60A78BFA);
-        if (bw * f >= 1) g.round(bx, by, Math.max(4, (int) (bw * f)), 4, 0xFF7C4DFF);
+        if (bw * f >= 1) g.round(bx, by, Math.max(4, (int) (bw * f)), 4, Plates.ACC);
         g.pop();
     }
 
@@ -498,6 +575,38 @@ public final class Features {
     }
 
     private static final java.util.Map<String, long[]> cdStart = new java.util.HashMap<>(); // имя -> [время начала, начальный %*1000]
+    private static final java.util.Map<String, Double> cdLeft = new java.util.HashMap<>();
+    /** Над хотбаром: секунды отката над предметом и подсветка «что съесть». */
+    private static void hotbarOverlay(Gx g) {
+        boolean cd = Modules.on("cooldowns_hud") && Modules.get("cooldowns_hud").s("hotbar").bool, heal = Modules.on("heal_helper");
+        if (!cd && !heal) return;
+        float K = HudLayout.K;
+        g.push(1f / K);
+        int GW = Math.round(g.w() * K), GH = Math.round(g.h() * K);
+        List<Object> hb = Mc.hotbar();
+        boolean low = heal && Mc.hp() <= Modules.get("heal_helper").s("hp").num * 2;
+        double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 160.0);
+        for (int i = 0; i < 9 && i < hb.size(); i++) {
+            Object st = hb.get(i); if (st == null || Mc.empty(st)) continue;
+            int sx = GW / 2 - 91 + i * 20 + 3, sy = GH - 19;
+            float c = Mc.cooldown(st);
+            if (cd && c > 0) {
+                Double left = cdLeft.get(Mc.itemName(st));
+                String t = left == null || left < 0 ? "" : String.format(java.util.Locale.ROOT, "%.1f", left).replace('.', ',');
+                if (!t.isEmpty()) { int tw = g.width(t); g.round(sx + 8 - tw / 2 - 3, sy - 12, tw + 6, 10, 0xD00D0C12); g.text(t, sx + 8 - tw / 2, sy - 11, 0xFFFFFFFF); }
+            }
+            if (low && c <= 0) {
+                String k = Mc.itemKey(st);
+                if (k.contains("golden_apple") || k.equals("potion") || k.equals("splash_potion")) {
+                    int a = (int) (90 + 120 * pulse);
+                    g.round(sx - 2, sy - 2, 20, 20, (a << 24) | (Plates.ACC & 0xFFFFFF));
+                    g.round(sx - 1, sy - 1, 18, 18, 0x50000000);
+                }
+            }
+        }
+        g.pop();
+    }
+
     private static void cooldowns(Gx g) {
         List<Object[]> rows = new java.util.ArrayList<>(); java.util.Set<String> seen = new java.util.HashSet<>();
         for (Object st : Mc.hotbar()) {
@@ -507,6 +616,7 @@ public final class Features {
             long[] s0 = cdStart.computeIfAbsent(n, k -> new long[] { now, (long) (c * 1000) });
             double el = (now - s0[0]) / 1000.0, done = s0[1] / 1000.0 - c;
             double left = done > 0.02 ? el * c / done : -1;
+            cdLeft.put(n, left);
             rows.add(new Object[] { st, n, left });
         }
         cdStart.keySet().retainAll(seen);

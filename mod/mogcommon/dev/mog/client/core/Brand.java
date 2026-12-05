@@ -47,7 +47,7 @@ public final class Brand {
         pill(g, 0, 0, w, H, 0x2CFFFFFF);
         pill(g, 1, 1, w - 2, H - 2, 0xEC0D0C12);
         int x = PAD;
-        flame(g, x, 3, 10, 0x8B5CF6, 1f); x += 10 + 5;
+        flame(g, x, 3, 10, Plates.ACC & 0xFFFFFF, 1f); x += 10 + 5;
         g.textB(name, x, 5, 0xFFFFFFFF); x += g.widthB(name);
         if (ping >= 0) { g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep); g.text(ping + " ms", x, 5, 0xFFE9E7F0); x += g.width(ping + " ms"); }
         if (fps >= 0) { g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep); g.text(fps + " FPS", x, 5, 0xFFE9E7F0); x += g.width(fps + " FPS"); }

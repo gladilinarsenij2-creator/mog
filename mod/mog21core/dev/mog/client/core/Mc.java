@@ -114,6 +114,7 @@ public final class Mc {
         if (c == null) return null;
         return new ArrayList<>(((net.minecraft.class_9288) c).method_57489().toList());
     }
+    public static Object usingItem(Object e) { return e instanceof net.minecraft.class_1309 l && l.method_6115() ? l.method_6030() : null; }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {
@@ -136,7 +137,7 @@ public final class Mc {
         class_2394 p = switch (kind) {
             case "heart" -> class_2398.field_11201; case "magic" -> class_2398.field_11208; case "flame" -> class_2398.field_11240;
             case "end_rod" -> class_2398.field_11207; case "cloud" -> class_2398.field_11204; case "firefly" -> class_2398.field_56509;
-            case "soul" -> class_2398.field_22246; case "explosion" -> class_2398.field_11236; case "smoke" -> class_2398.field_11237; case "lava" -> class_2398.field_11239; case "totem" -> class_2398.field_11220; case "explosion_big" -> class_2398.field_11221; case "ink" -> class_2398.field_11233; case "cosy" -> class_2398.field_17430; default -> class_2398.field_11205;
+            case "soul" -> class_2398.field_22246; case "explosion" -> class_2398.field_11236; case "smoke" -> class_2398.field_11237; case "lava" -> class_2398.field_11239; case "totem" -> class_2398.field_11220; case "explosion_big" -> class_2398.field_11221; case "ink" -> class_2398.field_11233; case "cosy" -> class_2398.field_17430; case "happy" -> class_2398.field_11211; case "note" -> class_2398.field_11224; case "snow" -> class_2398.field_28013; case "glow" -> class_2398.field_28479; case "cherry" -> class_2398.field_43379; default -> class_2398.field_11205;
         };
         mc().field_1687.method_8406(p, x, y, z, vx, vy, vz);
     }

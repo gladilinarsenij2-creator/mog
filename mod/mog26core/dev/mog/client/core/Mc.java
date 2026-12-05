@@ -117,6 +117,8 @@ public final class Mc {
         if (c == null) return null;
         return new ArrayList<>(c.allItemsCopyStream().toList());
     }
+    /** Что сейчас ест/пьёт сущность (null — ничего). */
+    public static Object usingItem(Object e) { return e instanceof net.minecraft.world.entity.LivingEntity l && l.isUsingItem() ? l.getUseItem() : null; }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {
@@ -139,7 +141,7 @@ public final class Mc {
         ParticleOptions p = switch (kind) {
             case "heart" -> ParticleTypes.HEART; case "magic" -> ParticleTypes.ENCHANTED_HIT; case "flame" -> ParticleTypes.FLAME;
             case "end_rod" -> ParticleTypes.END_ROD; case "cloud" -> ParticleTypes.CLOUD; case "firefly" -> ParticleTypes.FIREFLY;
-            case "soul" -> ParticleTypes.SOUL_FIRE_FLAME; case "explosion" -> ParticleTypes.EXPLOSION; case "smoke" -> ParticleTypes.LARGE_SMOKE; case "lava" -> ParticleTypes.LAVA; case "totem" -> ParticleTypes.TOTEM_OF_UNDYING; case "explosion_big" -> ParticleTypes.EXPLOSION_EMITTER; case "ink" -> ParticleTypes.SQUID_INK; case "cosy" -> ParticleTypes.CAMPFIRE_COSY_SMOKE; default -> ParticleTypes.CRIT;
+            case "soul" -> ParticleTypes.SOUL_FIRE_FLAME; case "explosion" -> ParticleTypes.EXPLOSION; case "smoke" -> ParticleTypes.LARGE_SMOKE; case "lava" -> ParticleTypes.LAVA; case "totem" -> ParticleTypes.TOTEM_OF_UNDYING; case "explosion_big" -> ParticleTypes.EXPLOSION_EMITTER; case "ink" -> ParticleTypes.SQUID_INK; case "cosy" -> ParticleTypes.CAMPFIRE_COSY_SMOKE; case "happy" -> ParticleTypes.HAPPY_VILLAGER; case "note" -> ParticleTypes.NOTE; case "snow" -> ParticleTypes.SNOWFLAKE; case "glow" -> ParticleTypes.GLOW; case "cherry" -> ParticleTypes.CHERRY_LEAVES; default -> ParticleTypes.CRIT;
         };
         mc().level.addParticle(p, x, y, z, vx, vy, vz);
     }
