@@ -99,6 +99,7 @@ public final class Features {
         Streamer.tick();
         FreeLook.tick();
         Skins.tick();
+        ModList.tick();
         if (Mc.inGame() && Modules.on("armor_notifier")) armorNotifier();
         if (!Mc.inGame()) { invPrev = null; return; }
         try { deathMarker(); float hpn = Mc.hp(); if (hpWas >= 0 && hpn < hpWas) hurtAt = System.currentTimeMillis(); hpWas = hpn; } catch (Throwable ignored) {}
@@ -237,6 +238,19 @@ public final class Features {
             }
             default -> { for (int i = 0; i < 60; i++) { double a = Math.random() * Math.PI * 2, s = .05 + Math.random() * .3; Mc.particle("end_rod", x, y + 1, z, Math.cos(a) * s, Math.random() * .3, Math.sin(a) * s); } }
         }
+    }
+
+    private static final int[] GLOW = { 0, 0xFFFFFF, 0xFF3B3B, 0xFF8A1F, 0xFFE03B, 0x3BFF6A, 0x3BD8FF, 0x3B6BFF, 0xA855F7, 0xFF6FD8, -1 };
+    /** Цвет контура предмета в руке (0 — без контура). hand: 0 — правая, 1 — левая. */
+    public static int handGlowColor(int hand) {
+        try {
+            Module m = Modules.get("hand_glow");
+            if (!m.on() || !m.s(hand == 0 ? "main" : "off").bool) return 0;
+            int mode = m.s("color").mode;
+            if (hand == 1 && m.s("color2").mode > 0) mode = m.s("color2").mode - 1;
+            int c = mode == 0 ? Plates.ACC & 0xFFFFFF : GLOW[mode] == -1 ? java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 3000) / 3000f, 0.8f, 1f) & 0xFFFFFF : GLOW[mode];
+            return 0xFF000000 | c;
+        } catch (Throwable e) { return 0; }
     }
 
     /** «Эффект тотема»: вызывает мод, когда у тебя сработал тотем. true — спрятать ванильный тотем на экране. */

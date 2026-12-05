@@ -15,7 +15,7 @@ public final class PulseGui {
     static final int PANEL = 0xF2111116, ROW_ON = 0xFF19181F, TXT = 0xFFE9E7F2, TXT_OFF = 0xFF4B4958, DIM = 0xFF6F6C80,
         ACC = 0xFF7C5CFF, TRACK_OFF = 0xFF25242D, KNOB_OFF = 0xFF55536A, POP = 0xFF16151C, LINE = 0x14FFFFFF;
 
-    public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, MUSIC, HELP }
+    public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, MUSIC, MODS, HELP }
     private static Page page = Page.MODULES;
     private static Module.Cat cat = Module.Cat.VISUALS;
     private static double scroll;
@@ -41,7 +41,7 @@ public final class PulseGui {
             if (room >= 8) px = room / 2; else { pw = Math.max(300, w - 176); px = 4; }
         }
     }
-    private static final int DOCK_N = 10;
+    private static final int DOCK_N = 11;
     private int dockX() { return px + pw / 2 - (12 + DOCK_N * 25) / 2; }
     private int dockY() { return py + ph + 6; }
     private int hintY() { return Math.min(dockY() + 29, h - 10); }
@@ -73,6 +73,7 @@ public final class PulseGui {
             case TEAM -> team(g, mx, my);
             case MUSIC -> music(g, mx, my);
             case HELP -> help(g, mx, my);
+            case MODS -> mods(g, mx, my);
         }
         dock(g, mx, my);
         if ((bindFor != null || zoomBind) && page == Page.MODULES) bindPopup(g);
@@ -94,7 +95,7 @@ public final class PulseGui {
                 tx += g.width(c.title) + 14;
             }
         } else {
-            String t = switch (page) { case MARKS -> "Метки"; case EVENTS -> "Текущие ивенты"; case CONFIGS -> "Конфигурации"; case BINDS -> "Кейбинд менеджер"; case COSMETICS -> "Косметика"; case ACCOUNTS -> "Аккаунты"; case TEAM -> "Команда и голос"; case MUSIC -> "Музыка"; case HELP -> "Помощь"; default -> ""; };
+            String t = switch (page) { case MARKS -> "Метки"; case EVENTS -> "Текущие ивенты"; case CONFIGS -> "Конфигурации"; case BINDS -> "Кейбинд менеджер"; case COSMETICS -> "Косметика"; case ACCOUNTS -> "Аккаунты"; case TEAM -> "Команда и голос"; case MUSIC -> "Музыка"; case MODS -> "Установленные моды"; case HELP -> "Помощь"; default -> ""; };
             g.text(t, tx, py + 12, TXT);
             if (page == Page.CONFIGS) {
                 String chip = Modules.activeConfig;
@@ -113,6 +114,51 @@ public final class PulseGui {
 
     /** Открыть настройки модуля (для теста и подсказок). */
     public static void openSettings(Module m) { settingsFor = m; spScroll = 0; }
+
+    // ---------------- Моды ----------------
+    private static String modBind;
+    private void mods(Gx g, int mx, int my) {
+        ModList.load();
+        List<ModList.Info> list = ModList.list();
+        int top = contentTop(), bottom = contentBottom(), x = px + 8, rw = pw - 16, pitch = 30;
+        int total = list.size() * pitch;
+        scroll2 = Math.max(0, Math.min(scroll2, Math.max(0, total - (bottom - top))));
+        g.scissor(px, top, px + pw, bottom);
+        int y = top - (int) scroll2;
+        for (ModList.Info i : list) {
+            if (y + 26 >= top && y <= bottom) {
+                g.round(x, y, rw, 26, in(mx, my, x, y, rw, 26) ? 0xFF1A1922 : ROW_ON);
+                g.text(Plates.fit(g, i.name(), rw - 190), x + 8, y + 4, TXT);
+                g.text(Plates.fit(g, i.version() + (i.desc().isBlank() ? "" : "  ·  " + i.desc()), rw - 190), x + 8, y + 15, 0xFF6B6880);
+                int bx = x + rw - 92;
+                if (i.config()) {
+                    boolean h = in(mx, my, bx, y + 5, 84, 16);
+                    g.round(bx, y + 5, 84, 16, h ? ACC : 0xFF2A2340);
+                    Icons.draw(g, "gear", bx + 6, y + 9, 0xFFFFFFFF); g.text("Настройки", bx + 20, y + 9, 0xFFFFFFFF);
+                } else g.text("без настроек", bx + 14, y + 9, 0xFF4B4860);
+                Integer k = ModList.BINDS.get(i.id());
+                if (i.config()) chip(g, bx - 62, y + 6, i.id().equals(modBind) ? "..." : k != null ? Keys.name(k) : "Клавиша", i.id().equals(modBind), in(mx, my, bx - 62, y + 6, 56, 14));
+            }
+            y += pitch;
+        }
+        g.unscissor();
+        if (list.isEmpty()) g.center("Модов не нашлось", w / 2, top + 40, DIM);
+        String hint = modBind != null ? "Нажми клавишу — она будет открывать настройки мода  ·  Del — убрать  ·  Esc — отмена"
+            : "«Настройки» — открыть настройки мода  ·  «Клавиша» — назначить кнопку, чтобы открывать их прямо в игре";
+        g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
+    }
+    private void modsClick(double mx, double my, int button) {
+        List<ModList.Info> list = ModList.list();
+        int top = contentTop(), x = px + 8, rw = pw - 16, pitch = 30, y = top - (int) scroll2;
+        for (ModList.Info i : list) {
+            int bx = x + rw - 92;
+            if (my >= top && i.config()) {
+                if (in(mx, my, bx, y + 5, 84, 16)) { ModList.open(i.id()); return; }
+                if (in(mx, my, bx - 62, y + 6, 56, 14)) { modBind = i.id(); return; }
+            }
+            y += pitch;
+        }
+    }
 
     private int contentTop() { return py + 32; }
     private int contentBottom() { return py + ph - 6; }
@@ -247,8 +293,8 @@ public final class PulseGui {
         return out;
     }
 
-    private static final String[] DOCK_IC = { "sliders", "pin", "calendar", "gear", "key", "shirt", "user", "users", "music", "list" };
-    private static final String[] DOCK_TIP = { "Модули", "Метки", "Ивенты", "Конфигурации", "Кейбинд менеджер", "Косметика", "Аккаунты", "Команда и голос", "Музыка", "Помощь: что как включать" };
+    private static final String[] DOCK_IC = { "sliders", "pin", "calendar", "gear", "key", "shirt", "user", "users", "music", "box", "list" };
+    private static final String[] DOCK_TIP = { "Модули", "Метки", "Ивенты", "Конфигурации", "Кейбинд менеджер", "Косметика", "Аккаунты", "Команда и голос", "Музыка", "Моды: настройки и клавиши", "Помощь: что как включать" };
     private void dock(Gx g, int mx, int my) {
         int x = dockX(), y = dockY();
         g.round(x, y, 12 + DOCK_N * 25, 24, PANEL);
@@ -840,6 +886,7 @@ public final class PulseGui {
             case ACCOUNTS -> accountsClick(mx, my, button);
             case TEAM -> teamClick(mx, my, button);
             case MUSIC -> musicClick(mx, my, button);
+            case MODS -> modsClick(mx, my, button);
             default -> {}
         }
         return true;
@@ -968,6 +1015,11 @@ public final class PulseGui {
             else if (key == 259 && !t.isEmpty()) dev.mog.client.MogBinds.setText(editCmd, t.substring(0, t.length() - 1));
             return true;
         }
+        if (modBind != null) {
+            if (key == 256) modBind = null;
+            else { ModList.bind(modBind, key == 261 || key == 259 ? -1 : key); modBind = null; }
+            return true;
+        }
         if (bindFor != null || zoomBind || bindCmd >= 0) {
             if (key == 256) { if (bindCmd >= 0 && dev.mog.client.MogBinds.code(bindCmd) < 0) dev.mog.client.MogBinds.remove(bindCmd); bindFor = null; zoomBind = false; bindCmd = -1; }
             else if (key == 261 || key == 259) setBind(-1);
@@ -997,5 +1049,5 @@ public final class PulseGui {
         if (query != null && page == Page.MODULES) { if (query.length() < 20) { query += s; scroll = 0; } return true; }
         return false;
     }
-    public void closed() { if (editCmd >= 0) dev.mog.client.MogBinds.save(); bindFor = null; zoomBind = false; bindCmd = -1; editCmd = -1; newNick = null; teamName = null; inviting = false; musicQuery = null; volDrag = false; renaming = false; dragging = null; Modules.save(); }
+    public void closed() { modBind = null; if (editCmd >= 0) dev.mog.client.MogBinds.save(); bindFor = null; zoomBind = false; bindCmd = -1; editCmd = -1; newNick = null; teamName = null; inviting = false; musicQuery = null; volDrag = false; renaming = false; dragging = null; Modules.save(); }
 }

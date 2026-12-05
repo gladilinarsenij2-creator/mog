@@ -104,8 +104,10 @@ public final class MogSelfTest {
                 dev.mog.client.core.Modules.get("motion_blur").set(true);
                 dev.mog.client.core.Modules.get("motion_blur").s("strength").num = 80;
                 dev.mog.client.core.Modules.get("item_skins").s("sword_art").mode = 2;
-                dev.mog.client.core.Modules.get("item_skins").s("totem").mode = 2;
+                dev.mog.client.core.Modules.get("item_skins").s("totem_art").mode = 1;
+                dev.mog.client.core.Modules.get("hand_glow").set(true);
                 c.sendCommand("give @s totem_of_undying 1");
+                c.sendCommand("item replace entity @s weapon.offhand with totem_of_undying");
                 c.sendCommand("give @s diamond_sword 1");
                 mc.player.getInventory().setSelectedSlot(0);
             } else if (stage == 6 && t == 6) {
@@ -128,7 +130,7 @@ public final class MogSelfTest {
             } else if (stage == 7) {
                 dev.mog.client.core.Bridge.connected = true;
                 if (t == 30) net.minecraft.client.Screenshot.grab(mc, false);
-                if (t == 35) { mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES)); dev.mog.client.core.PulseGui.openSettings(dev.mog.client.core.Modules.get("item_skins")); }
+                if (t == 35) mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODS));
                 if (t == 60) net.minecraft.client.Screenshot.grab(mc, false);
                 if (t == 72) mc.reloadResourcePacks();
                 if (t == 90) net.minecraft.client.Screenshot.grab(mc, false);

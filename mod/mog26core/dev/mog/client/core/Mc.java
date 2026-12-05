@@ -173,6 +173,8 @@ public final class Mc {
             }
         } catch (Throwable ignored) {}
     }
+    public static Object currentScreen() { return mc().gui.screen(); }
+    public static void showScreen(Object s) { mc().gui.setScreen((net.minecraft.client.gui.screens.Screen) s); }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {
