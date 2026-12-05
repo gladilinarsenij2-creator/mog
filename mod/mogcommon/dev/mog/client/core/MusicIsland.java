@@ -106,7 +106,8 @@ public final class MusicIsland {
         g.scissor(tx, y, tx + tw, y + h);
         g.text(vis, tx, y + 7, Plates.TXT);
         String a = Bridge.musicArtist + (Bridge.musicSource.isEmpty() ? "" : (Bridge.musicArtist.isEmpty() ? "" : " · ") + Bridge.musicSource);
-        g.text(a.isEmpty() ? "Hit Launcher" : a, tx, y + 17, Plates.DIM);
+        if (a.isEmpty()) a = "Hit Launcher"; while (g.width(a) > tw && a.length() > 3) a = a.substring(0, a.length() - 2) + "…";
+        g.text(a, tx, y + 17, Plates.DIM);
         g.unscissor();
         // нижний ряд: ⏮ ⏯ ⏭, время, полоска
         int by = y + 34;

@@ -330,7 +330,7 @@ public final class Features {
         Plates.card(g, x, y, w, h);
         // голова в фиолетовой рамке
         g.round(x + 5, y + 5, 26, 26, 0x808B5CF6);
-        if (Mc.isPlayer(t)) g.face(t, x + 6, y + 6, 24); else g.round(x + 6, y + 6, 24, 24, 0xFF2A2536);
+        if (Mc.isPlayer(t)) g.face(t, x + 6, y + 6, 24); else { g.grad(x + 6, y + 6, x + 30, y + 30, 0xFF6D4AE0, 0xFF2A1B5C); String L = Mc.entityName(t).isEmpty() ? "?" : Mc.entityName(t).substring(0, 1).toUpperCase(); g.textBig(L, x + 18 - g.width(L), y + 11, 0xFFFFFFFF, 2f); }
         String n = Mc.entityName(t); while (g.width(n) > w - 42 && n.length() > 3) n = n.substring(0, n.length() - 1);
         g.text(n, x + 36, y + 7, Plates.TXT);
         String hs = (hp == Math.floor(hp) ? String.valueOf((int) hp) : String.format(java.util.Locale.ROOT, "%.1f", hp)) + " HP";
