@@ -100,6 +100,9 @@ public final class MogSelfTest {
                 c.sendCommand("item replace entity @s hotbar.0 with minecraft:netherite_sword[minecraft:enchantments={\"minecraft:sharpness\":255}]");
                 c.sendCommand("kill @e[type=zombie]");
                 c.sendCommand("summon husk ^ ^ ^2.5 {NoAI:1b}");
+                for (int i = 0; i < 4; i++) c.sendCommand("summon item ^" + (i - 1.5) + " ^2 ^3 {Item:{id:\"minecraft:diamond_sword\",count:1},Motion:[0.0,0.5,0.0],PickupDelay:32767s}");
+                dev.mog.client.core.Modules.get("motion_blur").set(true);
+                dev.mog.client.core.Modules.get("motion_blur").s("strength").num = 80;
                 mc.player.getInventory().setSelectedSlot(0);
             } else if (stage == 6 && t == 6) {
                 net.minecraft.world.entity.Entity best = null; double bd = 99;
@@ -109,6 +112,7 @@ public final class MogSelfTest {
             } else if (stage == 6 && t == 10) {
                 System.out.println("[MOGTEST] эффектов убийства в очереди: " + dev.mog.client.core.WorldFx.killCount());
             } else if (stage == 6 && (t == 12 || t == 24 || t == 36 || t == 46 || t == 60)) {
+                if (t == 36 || t == 46) mc.player.setYRot(mc.player.getYRot() + 25);
                 net.minecraft.client.Screenshot.grab(mc, false);
             } else if (stage == 6 && t == 70) {
                 dev.mog.client.core.Bridge.connected = true;

@@ -57,6 +57,35 @@ public final class Gx {
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, uw, vh, wpW, wpH, color);
         return true;
     }
+    // ---------- Motion Blur: прошлый кадр поверх текущего ----------
+    private static com.mojang.blaze3d.textures.GpuTexture[] MB = new com.mojang.blaze3d.textures.GpuTexture[2];
+    private static Object[] MBID = new Object[2]; private static int mbI; private static boolean mbFail, mbHas;
+    public void motionBlur(float alpha) {
+        if (mbFail) return;
+        try {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var src = mc.gameRenderer.mainRenderTarget().getColorTexture(); if (src == null) return;
+            int W = src.getWidth(0), H = src.getHeight(0);
+            var dev = com.mojang.blaze3d.systems.RenderSystem.getDevice();
+            for (int i = 0; i < 2; i++) if (MB[i] == null || MB[i].isClosed() || MB[i].getWidth(0) != W || MB[i].getHeight(0) != H) {
+                if (MB[i] != null) try { MB[i].close(); } catch (Throwable ignored) {}
+                final var tex = dev.createTexture("hit_mb" + i, com.mojang.blaze3d.textures.GpuTexture.USAGE_COPY_DST | com.mojang.blaze3d.textures.GpuTexture.USAGE_TEXTURE_BINDING, src.getFormat(), W, H, 1, 1);
+                final var view = dev.createTextureView(tex);
+                var holder = new net.minecraft.client.renderer.texture.AbstractTexture() {{ this.texture = tex; this.textureView = view; this.sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }};
+                var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "dyn/hit_mb" + i);
+                mc.getTextureManager().register(id, holder); MB[i] = tex; MBID[i] = id; mbHas = false;
+            }
+            int cur = mbI, prev = 1 - mbI; mbI = prev;
+            dev.createCommandEncoder().copyTextureToTexture(src, MB[cur], 0, 0, 0, 0, 0, W, H);
+            if (mbHas && alpha > 0.01f) {
+                int a = Math.max(0, Math.min(255, (int) (alpha * 255)));
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier) MBID[prev], 0, 0, 0, MBFLIP ? H : 0, w(), h(), W, MBFLIP ? -H : H, W, H, (a << 24) | 0xFFFFFF);
+            }
+            mbHas = true;
+        } catch (Throwable e) { mbFail = true; e.printStackTrace(); }
+    }
+    public static boolean MBFLIP = true;
+    public static void motionBlurReset() { mbHas = false; }
     public void scissor(int x1, int y1, int x2, int y2) { g.enableScissor(x1, y1, x2, y2); }
     public void unscissor() { g.disableScissor(); }
     public void itemCount(Object st, int x, int y) { g.itemDecorations(f, (ItemStack) st, x, y); }

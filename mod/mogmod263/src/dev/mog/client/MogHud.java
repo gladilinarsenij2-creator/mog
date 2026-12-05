@@ -19,6 +19,7 @@ public final class MogHud {
         // попадают в общий кэш предметов, и головы/сферы в слотах съезжают в левый нижний угол
         if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> && !dev.mog.client.core.HudLayout.editing) return;
         dev.mog.client.core.Gx gx = new dev.mog.client.core.Gx(g);
+        if (dev.mog.client.core.Modules.on("motion_blur")) gx.motionBlur((float) (dev.mog.client.core.Modules.get("motion_blur").s("strength").num / 100.0)); else dev.mog.client.core.Gx.motionBlurReset();
         MogMarkers.render(g);
         dev.mog.client.core.Waypoints.render(gx);
         // весь HUD в одном размере — «Размер HUD» в меню (по умолчанию мельче, чтобы не мешал PvP)
