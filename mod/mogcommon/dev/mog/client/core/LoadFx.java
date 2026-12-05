@@ -4,7 +4,16 @@ package dev.mog.client.core;
 public final class LoadFx {
     private static final java.util.WeakHashMap<Object, Long> doneAt = new java.util.WeakHashMap<>();
     /** true — загрузка ещё идёт (ванильный экран не рисуем). */
+    /** Сколько загружено (0..1), плавно. */
+    public static volatile float progress, shown;
+    private static void readProgress(Object overlay) {
+        try {
+            for (var f : overlay.getClass().getDeclaredFields())
+                if (f.getType() == float.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) { f.setAccessible(true); progress = Math.max(progress, f.getFloat(overlay)); break; }
+        } catch (Throwable ignored) {}
+    }
     public static boolean loading(Object overlay) {
+        readProgress(overlay);
         try {
             for (Class<?> c = overlay.getClass(); c != null; c = c.getSuperclass())
                 for (var f : c.getDeclaredFields()) {

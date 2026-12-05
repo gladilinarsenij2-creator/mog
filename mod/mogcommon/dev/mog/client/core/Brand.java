@@ -23,23 +23,14 @@ public final class Brand {
     /** Экран загрузки: фиолетовый фон, огонёк + название по центру, спиннер снизу. */
     public static void loading(Gx g, float alpha) {
         if (alpha <= 0.01f) return;
-        int w = g.w(), h = g.h(), a = (int) (alpha * 255);
-        g.fill(0, 0, w, h, (a << 24) | (BG & 0xFFFFFF));
-        int tw = 0; try { tw = g.width(NAME); } catch (Throwable ignored) {}
-        float k = 1.6f, total = 18 + 6 + tw * k, x0 = w / 2f - total / 2f, cy = h * 0.2f;
-        flame(g, x0, cy - 9, 18, 0xFFFFFF, alpha);
-        try { if (tw > 0) g.textBig(NAME, (int) (x0 + 24), (int) (cy - 6), (a << 24) | 0xFFFFFF, k); } catch (Throwable ignored) {}
-        // гладкий крутящийся кружок: дуга с затухающим хвостом
-        double rot = (System.currentTimeMillis() % 900) / 900.0 * Math.PI * 2;
-        float sx = w / 2f, sy = h * 0.82f, R = 7f, th = 1.1f;
-        int N = 120;
-        for (int i = 0; i < N; i++) {
-            double f = i / (double) N; // 0 — хвост, 1 — голова
-            double ang = rot + f * Math.PI * 1.6;
-            int ca = (int) (alpha * 255 * (0.15 + 0.85 * f));
-            float px = (float) (sx + Math.cos(ang) * R), py = (float) (sy + Math.sin(ang) * R);
-            fillF(g, px - th, py - th, px + th, py + th, (ca << 24) | 0xFFFFFF);
-        }
+        int w = g.w(), h = g.h();
+        Backdrop.draw(g, alpha);
+        LoadFx.shown += (Math.max(LoadFx.progress, 0.02f) - LoadFx.shown) * 0.08f;
+        float lw = Math.min(w * 0.42f, 230), cy = h * 0.42f;
+        float fs = lw * 0.17f; // огонёк
+        flame(g, w / 2f - fs / 2f, cy - fs - 10, fs, 0x8B5CF6, alpha);
+        Backdrop.wordmark(g, w / 2f, cy, lw, alpha);
+        Backdrop.bar(g, w / 2f, cy + lw * Backdrop.WM_H / Backdrop.WM_W + 22, lw * 0.8f, LoadFx.shown, alpha);
     }
 
     /** Скруглённая «таблетка» (радиус = половина высоты). */
