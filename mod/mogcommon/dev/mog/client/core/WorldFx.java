@@ -191,7 +191,26 @@ public final class WorldFx {
         try { killFx(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hitboxes")) hitboxes(out, cx, cy, cz, t); } catch (Throwable ignored) {}
+        try { if (Modules.on("china_hat") && Mc.camMode() != 0) chinaHat(out, cx, cy, cz, t); } catch (Throwable ignored) {}
         return out;
+    }
+
+    /** «China Hat» / «Нимб» над головой (видно в F5). */
+    private static void chinaHat(List<Quad> out, double cx, double cy, double cz, double t) {
+        Module m = Modules.get("china_hat"); Object me = Mc.player(); if (me == null) return;
+        double[] p = Mc.lerpPos(me); double h = Mc.entityHeight(me);
+        double x = p[0] - cx, y = p[1] - cy + h, z = p[2] - cz;
+        double r = m.s("size").num; int a = (int) (m.s("alpha").num * 2.55) << 24;
+        int c0 = a | (Plates.ACC & 0xFFFFFF), c1 = a | (Plates.ACC2 & 0xFFFFFF);
+        if (m.s("style").mode == 1) { ringAxis(out, x, y + 0.35 + Math.sin(t * 2) * 0.03, z, r * 0.55, r * 0.7, c0, c1, 40, 1, 0); return; }
+        int n = 36; double[] top = { x, y + 0.08 + r * 0.45, z };
+        for (int i = 0; i < n; i++) {
+            double a0 = t * 0.6 + i * Math.PI * 2 / n, a1 = t * 0.6 + (i + 1) * Math.PI * 2 / n;
+            double[] e0 = { x + Math.cos(a0) * r, y + 0.08, z + Math.sin(a0) * r }, e1 = { x + Math.cos(a1) * r, y + 0.08, z + Math.sin(a1) * r };
+            int ce = i % 2 == 0 ? c0 : c1;
+            quad(out, top, e0, e1, e1, c0, ce, ce, ce);
+            quad(out, top, e1, e0, e0, c0, ce, ce, ce);
+        }
     }
 
     /** Цель: на кого смотришь, иначе последний, кого ударил (3 сек, до 8 блоков). */
