@@ -18,6 +18,8 @@ public class VisualsMixin {
     }
     @Inject(remap = false, method = "displayItemActivation", at = @At("HEAD"), cancellable = true, require = 0)
     private void mog$noTotem(net.minecraft.world.item.ItemStack st, CallbackInfo ci) {
-        if (Modules.on("render_tweaks") && Modules.get("render_tweaks").s("totem").bool) ci.cancel();
+        boolean hide = false;
+        try { if (dev.mog.client.core.Mc.itemKey(st).contains("totem")) hide = dev.mog.client.core.Features.onTotem(); } catch (Throwable ignored) {}
+        if (hide || Modules.on("render_tweaks") && Modules.get("render_tweaks").s("totem").bool) ci.cancel();
     }
 }

@@ -119,6 +119,10 @@ public final class Mc {
     public static void setClip(String s) { try { mc().field_1774.method_1455(s); } catch (Throwable ignored) {} }
     public static double[] lookVec(Object e) { var v = ((net.minecraft.class_1297) e).method_5828(1f); return new double[] { v.field_1352, v.field_1351, v.field_1350, ((net.minecraft.class_1297) e).method_5751() }; }
     public static int selectedSlot() { return mc().field_1724.method_31548().method_67532(); }
+    public static void setWeather(float r, float t) { mc().field_1687.method_8519(r); mc().field_1687.method_8496(t); }
+    public static int camMode() { return mc().field_1690.method_31044().ordinal(); }
+    public static void setCamMode(int m) { mc().field_1690.method_31043(net.minecraft.class_5498.values()[m]); }
+    public static boolean isMe(Object e) { return e == mc().field_1724; }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

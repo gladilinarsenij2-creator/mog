@@ -123,6 +123,11 @@ public final class Mc {
     public static void setClip(String s) { try { mc().keyboardHandler.setClipboard(s); } catch (Throwable ignored) {} }
     public static double[] lookVec(Object e) { var v = ((net.minecraft.world.entity.Entity) e).getViewVector(1f); return new double[] { v.x, v.y, v.z, ((net.minecraft.world.entity.Entity) e).getEyeHeight() }; }
     public static int selectedSlot() { return mc().player.getInventory().getSelectedSlot(); }
+    public static void setWeather(float r, float t) { mc().level.setRainLevel(r); mc().level.setThunderLevel(t); }
+    /** Вид камеры: 0 — от первого лица, 1 — сзади, 2 — спереди. */
+    public static int camMode() { return mc().options.getCameraType().ordinal(); }
+    public static void setCamMode(int m) { mc().options.setCameraType(net.minecraft.client.CameraType.values()[m]); }
+    public static boolean isMe(Object e) { return e == mc().player; }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

@@ -21,6 +21,11 @@ public final class WorldFx {
     /** Вызывается при прыжке: каждый прыжок — свой цвет. */
     public static void onJump(double x, double y, double z) {
         jumpCount++;
+        try {
+            int st = Modules.get("jump_circles").s("style").mode;
+            if (st == 2 || st == 4) for (int i = 0; i < 24; i++) { double a = i * Math.PI * 2 / 24; Mc.particle(st == 2 ? "snow" : "end_rod", x + Math.cos(a) * .4, y + .1, z + Math.sin(a) * .4, Math.cos(a) * .12, .02, Math.sin(a) * .12); }
+            if (st == 3) for (int i = 0; i < 16; i++) { double a = i * Math.PI * 2 / 16; Mc.particle("cherry", x + Math.cos(a) * .6, y + .3, z + Math.sin(a) * .6, 0, 0, 0); }
+        } catch (Throwable ignored) {}
         jumps.add(new double[] { x, y, z, System.currentTimeMillis(), (jumpCount * 0.137) % 1.0 });
         if (jumps.size() > 12) jumps.remove(0);
     }
@@ -465,6 +470,9 @@ public final class WorldFx {
             int a = (int) (230 * (1 - age));
             // цвет меняется с каждым прыжком (режим «Радуга» — как раньше переливается)
             int col = mode == 0 ? mix(0xA855F7, hue(j[4]), 0.55) : mode == 1 ? 0x22D3EE : mode == 2 ? 0xFFFFFF : hue(j[4] + age * 0.3);
+            int stl = Modules.get("jump_circles").s("style").mode;
+            if (stl == 1) col = mix(0xFFFFFF, 0x7DD3FC, age);
+            if (stl == 3) col = mix(0xF9A8D4, 0xFFFFFF, age);
             double hit = 1 - (now - lastHitAt) / 450.0;
             if (hit > 0) col = mix(col, 0xFF3B4E, hit);
             ring(out, j[0] - cx, j[1] - cy + 0.03, j[2] - cz, r - 0.07, r, argb(a, col), argb(0, col), 56);

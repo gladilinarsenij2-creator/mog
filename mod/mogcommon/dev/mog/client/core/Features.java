@@ -97,6 +97,7 @@ public final class Features {
 
     public static void tick() {
         Streamer.tick();
+        FreeLook.tick();
         if (Mc.inGame() && Modules.on("armor_notifier")) armorNotifier();
         if (!Mc.inGame()) { invPrev = null; return; }
         try { deathMarker(); float hpn = Mc.hp(); if (hpWas >= 0 && hpn < hpWas) hurtAt = System.currentTimeMillis(); hpWas = hpn; } catch (Throwable ignored) {}
@@ -125,9 +126,24 @@ public final class Features {
         if (Modules.on("world_particles")) {
             double[] p = Mc.myPos(); int n = (int) Modules.get("world_particles").s("amount").num;
             for (int i = 0; i < n; i++) if (Math.random() < 0.35)
-                Mc.particle("firefly", p[0] + (Math.random() - .5) * 16, p[1] + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, 0, 0);
+                switch (Modules.get("world_particles").s("type").mode) {
+                    case 1 -> Mc.particle("snow", p[0] + (Math.random() - .5) * 16, p[1] + 3 + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, -0.05, 0);
+                    case 2 -> Mc.particle("cherry", p[0] + (Math.random() - .5) * 16, p[1] + 3 + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, 0, 0);
+                    case 3 -> Mc.particle("end_rod", p[0] + (Math.random() - .5) * 16, p[1] + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, 0.002, 0);
+                    case 4 -> Mc.particle("happy", p[0] + (Math.random() - .5) * 16, p[1] + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, 0, 0);
+                    case 5 -> Mc.particle("note", p[0] + (Math.random() - .5) * 16, p[1] + Math.random() * 5, p[2] + (Math.random() - .5) * 16, Math.random(), 0, 0);
+                    default -> Mc.particle("firefly", p[0] + (Math.random() - .5) * 16, p[1] + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, 0, 0);
+                }
         }
-        if (Modules.on("weather")) Mc.noRain();
+        if (Modules.on("weather")) {
+            int wm = Modules.get("weather").s("mode").mode; double[] wp = Mc.myPos();
+            switch (wm) {
+                case 1 -> Mc.setWeather(1f, 0f);
+                case 2 -> Mc.setWeather(1f, 1f);
+                case 3, 4 -> { Mc.setWeather(0f, 0f); int n = wm == 3 ? 12 : 40; for (int i = 0; i < n; i++) Mc.particle("snow", wp[0] + (Math.random() - .5) * 24, wp[1] + 4 + Math.random() * 8, wp[2] + (Math.random() - .5) * 24, wm == 4 ? 0.25 : 0, -0.08, wm == 4 ? 0.1 : 0); }
+                default -> Mc.noRain();
+            }
+        }
         if (Modules.on("sprint")) Mc.sprint();
         if (Modules.on("auto_respawn")) Mc.autoRespawn();
         // зум, пока держишь клавишу
@@ -194,9 +210,46 @@ public final class Features {
         }
     }
 
+    /** Новые эффекты убийства (частицы). */
+    private static void killFx2(int t, double[] p) {
+        double x = p[0], y = p[1], z = p[2];
+        switch (t) {
+            case 4 -> { // заморозка: ледяной взрыв
+                for (int i = 0; i < 70; i++) { double a = Math.random() * Math.PI * 2, s = .05 + Math.random() * .35; Mc.particle(i % 3 == 0 ? "snow" : i % 3 == 1 ? "cloud" : "end_rod", x, y + Math.random() * 1.9, z, Math.cos(a) * s, Math.random() * .25, Math.sin(a) * s); }
+                Mc.uiSound("block.glass.break", 0.8f, 0.9f);
+            }
+            case 5 -> { // сингулярность: частицы стягиваются в точку
+                for (int i = 0; i < 90; i++) { double a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 1.5, yy = (Math.random() - .5) * 2; Mc.particle(i % 2 == 0 ? "glow" : "magic", x + Math.cos(a) * r, y + 1 + yy, z + Math.sin(a) * r, -Math.cos(a) * r * .12, -yy * .12, -Math.sin(a) * r * .12); }
+                Mc.particle("explosion", x, y + 1, z, 0, 0, 0);
+            }
+            case 6 -> { // феникс: огненная спираль вверх
+                for (int i = 0; i < 80; i++) { double a = i * 0.45, r = 0.6 + i * 0.006; Mc.particle(i % 4 == 0 ? "lava" : "flame", x + Math.cos(a) * r, y + i * 0.035, z + Math.sin(a) * r, 0, 0.05, 0); }
+            }
+            case 7 -> { for (int i = 0; i < 60; i++) { double a = Math.random() * Math.PI * 2, s = .05 + Math.random() * .3; Mc.particle(i % 2 == 0 ? "lava" : "heart", x, y + 1, z, Math.cos(a) * s, Math.random() * .3, Math.sin(a) * s); } }
+            default -> { for (int i = 0; i < 60; i++) { double a = Math.random() * Math.PI * 2, s = .05 + Math.random() * .3; Mc.particle("end_rod", x, y + 1, z, Math.cos(a) * s, Math.random() * .3, Math.sin(a) * s); } }
+        }
+    }
+
+    /** «Эффект тотема»: вызывает мод, когда у тебя сработал тотем. true — спрятать ванильный тотем на экране. */
+    public static boolean onTotem() {
+        if (!Modules.on("totem_effect")) return false;
+        try {
+            Module m = Modules.get("totem_effect"); double[] p = Mc.myPos(); double x = p[0], y = p[1], z = p[2];
+            switch (m.s("type").mode) {
+                case 0 -> { for (int i = 0; i < 120; i++) { double a = i * 0.35, r = 0.9 - i * 0.004; Mc.particle(i % 3 == 0 ? "lava" : "flame", x + Math.cos(a) * r, y + i * 0.022, z + Math.sin(a) * r, Math.cos(a) * 0.05, 0.08, Math.sin(a) * 0.05); } }
+                case 1 -> { for (int k = 0; k < 4; k++) for (int i = 0; i < 18; i++) { double a = k * Math.PI / 2 + i * 0.1; Mc.particle("magic", x + Math.cos(a) * (1.4 - i * 0.07), y + 0.2 + i * 0.09, z + Math.sin(a) * (1.4 - i * 0.07), 0, 0, 0); } for (int i = 0; i < 40; i++) { double a = i * Math.PI * 2 / 40; Mc.particle("glow", x + Math.cos(a) * 1.2, y + 0.1, z + Math.sin(a) * 1.2, 0, 0, 0); } }
+                case 2 -> { for (int i = 0; i < 80; i++) Mc.particle(i % 2 == 0 ? "end_rod" : "magic", x + (Math.random() - .5) * 1.4, y + Math.random() * 2, z + (Math.random() - .5) * 1.4, (Math.random() - .5) * .6, 0, (Math.random() - .5) * .6); }
+                case 3 -> { for (int i = 0; i < 70; i++) { double a = Math.random() * Math.PI * 2; Mc.particle("soul", x + Math.cos(a) * .5, y + Math.random() * 1.8, z + Math.sin(a) * .5, Math.cos(a) * .08, .12, Math.sin(a) * .08); } }
+                default -> {}
+            }
+            return m.s("hide_vanilla").bool;
+        } catch (Throwable e) { return false; }
+    }
+
     private static void killEffect(double[] p) {
         int t = Modules.get("kill_effect").s("type").mode;
         if (t == 0) { WorldFx.onKill(p[0], p[1], p[2]); return; }
+        if (t >= 4) { killFx2(t, p); return; }
         String k = t == 1 ? "soul" : t == 2 ? "totem" : "heart";
         for (int i = 0; i < 40; i++) {
             double a = Math.random() * Math.PI * 2, s = .1 + Math.random() * .25;
