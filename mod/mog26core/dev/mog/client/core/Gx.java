@@ -59,6 +59,7 @@ public final class Gx {
     }
     public void scissor(int x1, int y1, int x2, int y2) { g.enableScissor(x1, y1, x2, y2); }
     public void unscissor() { g.disableScissor(); }
+    public void itemCount(Object st, int x, int y) { g.itemDecorations(f, (ItemStack) st, x, y); }
     public void item(Object st, int x, int y) { g.item((ItemStack) st, x, y); }
     public void face(Object player, int x, int y, int size) { if (player instanceof AbstractClientPlayer p) PlayerFaceExtractor.extractRenderState(g, p.getSkin(), x, y, size); }
     /** Картинка из assets/moglauncher/… (path без префикса), кусок u,v,rw,rh текстуры tw×th растянуть в w×h. */

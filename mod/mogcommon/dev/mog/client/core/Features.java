@@ -96,6 +96,7 @@ public final class Features {
     }
 
     public static void tick() {
+        Streamer.tick();
         if (Mc.inGame() && Modules.on("armor_notifier")) armorNotifier();
         if (!Mc.inGame()) { invPrev = null; return; }
         try { deathMarker(); float hpn = Mc.hp(); if (hpWas >= 0 && hpn < hpWas) hurtAt = System.currentTimeMillis(); hpWas = hpn; } catch (Throwable ignored) {}
@@ -277,6 +278,43 @@ public final class Features {
             y += rh;
         }
         g.pop();
+    }
+
+    /** «Просмотр шалкера»: рисует сетку вместо подсказки. true — нарисовали. */
+    public static boolean shulkerPreview(Gx g, Object st, int mx, int my) {
+        try {
+            if (st == null || Mc.empty(st) || !Modules.on("shulker_preview") || !Mc.itemKey(st).contains("shulker_box")) return false;
+            List<Object> items = Mc.containerItems(st);
+            if (items == null) return false;
+            int cols = 9, rows = Math.max(1, (items.size() + 8) / 9), cw = 18, w = cols * cw + 10, h = rows * cw + 22;
+            int x = mx + 10, y = my - h - 4;
+            if (x + w > g.w()) x = mx - w - 10;
+            if (y < 2) y = my + 12;
+            g.round(x, y, w, h, 0x2CFFFFFF); g.round(x + 1, y + 1, w - 2, h - 2, 0xF20D0C12);
+            g.textB(Plates.fitB(g, Mc.itemName(st), w - 12), x + 6, y + 5, 0xFFFFFFFF);
+            for (int i = 0; i < Math.max(items.size(), 27); i++) {
+                int cx = x + 5 + (i % 9) * cw, cy = y + 17 + (i / 9) * cw;
+                if (i / 9 >= rows) break;
+                g.fill(cx, cy, cx + 16, cy + 16, 0x14FFFFFF);
+                if (i < items.size() && !Mc.empty(items.get(i))) { g.item(items.get(i), cx, cy); g.itemCount(items.get(i), cx, cy); }
+            }
+            return true;
+        } catch (Throwable e) { return false; }
+    }
+
+    /** «Подсветка предметов»: цвет подсветки ячейки или 0. */
+    public static int slotHighlight(Object st) {
+        try {
+            if (st == null || Mc.empty(st) || !Modules.on("item_highlight")) return 0;
+            Module m = Modules.get("item_highlight"); String k = Mc.itemKey(st);
+            if (m.s("totem").bool && k.contains("totem")) return 0x70FACC15;
+            if (m.s("apple").bool && k.contains("golden_apple")) return 0x70F59E0B;
+            if (m.s("pearl").bool && k.equals("ender_pearl")) return 0x7022D3EE;
+            if (m.s("potion").bool && (k.equals("splash_potion") || k.equals("lingering_potion"))) return 0x70F472B6;
+            if (m.s("netherite").bool && (k.startsWith("netherite_") || k.startsWith("diamond_"))) return 0x708B5CF6;
+            if (m.s("shulker").bool && k.contains("shulker_box")) return 0x70A78BFA;
+        } catch (Throwable ignored) {}
+        return 0;
     }
 
     /** Защита от выброса: можно ли выбросить предмет в руке. */

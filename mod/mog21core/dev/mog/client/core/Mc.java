@@ -109,6 +109,11 @@ public final class Mc {
     public static void uiSound(String id, float pitch, float vol) {
         try { var ev = net.minecraft.class_7923.field_41172.method_63535(net.minecraft.class_2960.method_60656(id)); if (ev != null) mc().method_1483().method_4873(net.minecraft.class_1109.method_4757(ev, pitch, vol)); } catch (Throwable ignored) {}
     }
+    public static List<Object> containerItems(Object st) {
+        var c = ((class_1799) st).method_58694(net.minecraft.class_9334.field_49622);
+        if (c == null) return null;
+        return new ArrayList<>(((net.minecraft.class_9288) c).method_57489().toList());
+    }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

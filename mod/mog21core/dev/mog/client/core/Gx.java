@@ -54,6 +54,7 @@ public final class Gx {
     }
     public void scissor(int x1, int y1, int x2, int y2) { g.method_44379(x1, y1, x2, y2); }
     public void unscissor() { g.method_44380(); }
+    public void itemCount(Object st, int x, int y) { g.method_51431(f, (class_1799) st, x, y); }
     public void item(Object st, int x, int y) { g.method_51427((class_1799) st, x, y); }
     public void face(Object player, int x, int y, int size) { if (player instanceof class_742 p) class_7532.method_52722(g, p.method_52814(), x, y, size); }
     public void image(String path, int x, int y, int w, int h, float u, float v, int rw, int rh, int tw, int th) {

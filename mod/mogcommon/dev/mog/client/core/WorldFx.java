@@ -41,6 +41,45 @@ public final class WorldFx {
         double u = Math.cos(a) * r, v = Math.sin(a) * r;
         return axis == 0 ? new double[] { x, y + u, z + v } : axis == 1 ? new double[] { x + u, y, z + v } : new double[] { x + u, y + v, z };
     }
+    /** Отрезок-«палочка» толщиной th (две перекрещенные ленты — видно с любой стороны). */
+    private static void seg(List<Quad> out, double[] a, double[] b, double th, int col) {
+        double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        double[][] ns = Math.abs(dy) > 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz) ? new double[][] { { th, 0, 0 }, { 0, 0, th } } : new double[][] { { 0, th, 0 }, Math.abs(dx) > Math.abs(dz) ? new double[] { 0, 0, th } : new double[] { th, 0, 0 } };
+        for (double[] n : ns) {
+            double[] p0 = { a[0] - n[0], a[1] - n[1], a[2] - n[2] }, p1 = { b[0] - n[0], b[1] - n[1], b[2] - n[2] }, p2 = { b[0] + n[0], b[1] + n[1], b[2] + n[2] }, p3 = { a[0] + n[0], a[1] + n[1], a[2] + n[2] };
+            quad(out, p0, p1, p2, p3, col, col, col, col);
+            quad(out, p3, p2, p1, p0, col, col, col, col);
+        }
+    }
+    private static void hitboxes(List<Quad> out, double cx, double cy, double cz, double t) {
+        Module m = Modules.get("hitboxes");
+        boolean corners = m.s("style").mode == 0; int cm = m.s("color").mode;
+        for (Mc.Near n : Mc.nearPlayers(48)) {
+            Object e = n.player(); if (!Mc.alive(e)) continue;
+            double[] p = Mc.lerpPos(e); double w = Mc.entityWidth(e) / 2, h = Mc.entityHeight(e);
+            int rgb = cm == 0 ? 0xA78BFA : cm == 1 ? 0xFFFFFF : cm == 2 ? 0x22D3EE : cm == 3 ? 0xF472B6 : hue(t * 0.15 + n.dist() * 0.02);
+            int col = argb(e == Features.lastTargetObj() ? 255 : 200, rgb);
+            double x0 = p[0] - w - cx, x1 = p[0] + w - cx, y0 = p[1] - cy, y1 = p[1] + h - cy, z0 = p[2] - w - cz, z1 = p[2] + w - cz;
+            double th = 0.012, L = corners ? Math.min(0.22, w * 0.7) : 0;
+            double[] xs = { x0, x1 }, ys = { y0, y1 }, zs = { z0, z1 };
+            for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) for (int k = 0; k < 2; k++) {
+                double x = xs[i], y = ys[j], z = zs[k];
+                double sx = i == 0 ? 1 : -1, sy = j == 0 ? 1 : -1, sz = k == 0 ? 1 : -1;
+                if (corners) {
+                    seg(out, new double[] { x, y, z }, new double[] { x + sx * L, y, z }, th, col);
+                    seg(out, new double[] { x, y, z }, new double[] { x, y + sy * L * 1.4, z }, th, col);
+                    seg(out, new double[] { x, y, z }, new double[] { x, y, z + sz * L }, th, col);
+                }
+            }
+            if (!corners) {
+                for (int j = 0; j < 2; j++) { double y = ys[j];
+                    seg(out, new double[] { x0, y, z0 }, new double[] { x1, y, z0 }, th, col); seg(out, new double[] { x0, y, z1 }, new double[] { x1, y, z1 }, th, col);
+                    seg(out, new double[] { x0, y, z0 }, new double[] { x0, y, z1 }, th, col); seg(out, new double[] { x1, y, z0 }, new double[] { x1, y, z1 }, th, col); }
+                for (double x : xs) for (double z : zs) seg(out, new double[] { x, y0, z }, new double[] { x, y1, z }, th, col);
+            }
+        }
+    }
+
     private static void hitBubbles(List<Quad> out, double cx, double cy, double cz, long now) {
         int mode = Modules.get("hit_bubbles").s("color").mode;
         for (Iterator<double[]> it = bubbles.iterator(); it.hasNext(); ) {
@@ -135,6 +174,7 @@ public final class WorldFx {
         try { if (Modules.on("jump_circles")) jumpRings(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { killFx(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
+        try { if (Modules.on("hitboxes")) hitboxes(out, cx, cy, cz, t); } catch (Throwable ignored) {}
         return out;
     }
 

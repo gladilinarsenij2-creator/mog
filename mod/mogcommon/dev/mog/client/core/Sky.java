@@ -13,6 +13,16 @@ public final class Sky {
     };
     private static final double[] REF = { 0.64, 0.83, 1.0, 1.0 };
 
+    /** «Время суток»: подменяем время дня. -1 — не трогаем. */
+    public static long time(long orig) {
+        try {
+            if (!Modules.on("time_changer")) return orig;
+            double h = Modules.get("time_changer").s("hour").num;
+            long t = (long) ((((h - 6) % 24) + 24) % 24 * 1000);
+            return orig - Math.floorMod(orig, 24000L) + t;
+        } catch (Throwable e) { return orig; }
+    }
+
     private static double lum(int c) { return (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255.0; }
 
     /** kind: 1 небо, 2 туман, 3 облака, 4 закат. Возвращает новое значение или null (не трогаем). */

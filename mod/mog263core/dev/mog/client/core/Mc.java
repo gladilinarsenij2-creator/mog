@@ -116,6 +116,12 @@ public final class Mc {
     public static void uiSound(String id, float pitch, float vol) {
         try { var ev = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(id)); if (ev != null) mc().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(ev, pitch, vol)); } catch (Throwable ignored) {}
     }
+    /** Содержимое шалкера (null — не контейнер). */
+    public static List<Object> containerItems(Object st) {
+        var c = ((ItemStack) st).get(net.minecraft.core.component.DataComponents.CONTAINER);
+        if (c == null) return null;
+        return new ArrayList<>(c.allItemsCopyStream().toList());
+    }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

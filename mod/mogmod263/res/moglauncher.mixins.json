@@ -16,7 +16,7 @@
     "LoadMixin",
     "PoofMixin",
     "NameBadgeMixin",
-    "HoloBadgeMixin", "ElytraWingsMixin", "SkyMixin", "DropMixin", "OverlayMixin", "BossMixin"
+    "HoloBadgeMixin", "ElytraWingsMixin", "SkyMixin", "DropMixin", "OverlayMixin", "BossMixin", "StreamerMixin", "SlotMixin", "ShulkerMixin", "TimeMixin"
   ],
   "injectors": {
     "defaultRequire": 0
