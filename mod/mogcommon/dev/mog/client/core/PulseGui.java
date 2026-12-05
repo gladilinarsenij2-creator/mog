@@ -144,7 +144,7 @@ public final class PulseGui {
         g.unscissor();
         if (list.isEmpty()) g.center("Модов не нашлось", w / 2, top + 40, DIM);
         String hint = modBind != null ? "Нажми клавишу — она будет открывать настройки мода  ·  Del — убрать  ·  Esc — отмена"
-            : "«Настройки» — открыть настройки мода  ·  «Клавиша» — назначить кнопку, чтобы открывать их прямо в игре";
+            : "«Настройки» — открыть  ·  «Клавиша» — открывать прямо в игре";
         g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
     }
     private void modsClick(double mx, double my, int button) {

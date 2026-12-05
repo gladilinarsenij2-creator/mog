@@ -26,10 +26,15 @@ public final class Skins {
             for (String s : SWORDS) Mc.recolorItemSprite("minecraft:item/" + s + "_sword", swMap);
             Mc.recolorItemSprite("minecraft:item/totem_of_undying", tart > 0 ? pxMap(TotemArt.PX[tart - 1]) : to == 0 ? null : map(to, false));
             Mc.invalidateGuiItems();
+            swordArt = art > 0 ? SwordArt.PX[art - 1] : null; totemArt = tart > 0 ? TotemArt.PX[tart - 1] : null; version++;
         } catch (Throwable e) { applied = "err"; }
     }
 
     /** Своя текстура меча (рисунок 16×16), растягивается под размер текстуры. */
+    /** Рисунок, который сейчас стоит на текстуре (для формы подсветки), иначе null. */
+    public static volatile int[] swordArt, totemArt; public static volatile int version;
+    public static int[] artFor(String sprite) { return sprite.endsWith("_sword") ? swordArt : sprite.endsWith("totem_of_undying") ? totemArt : null; }
+
     private static Mc.PixelMap artMap(int art) { return pxMap(SwordArt.PX[art - 1]); }
     private static Mc.PixelMap pxMap(int[] px) {
         return (x, y, w, h, p) -> px[Math.min(15, y * 16 / h) * 16 + Math.min(15, x * 16 / w)];
