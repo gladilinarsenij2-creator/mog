@@ -66,11 +66,13 @@ app.whenReady().then(() => {
   createWindow();
   // мост к моду в игре: музыка и голос
   bridge.start((data) => send('bridge:sync', data)).catch(() => {});
+  try { require('./src/launcher/media').start(); } catch {}
   // микрофон для голосового чата — разрешаем только своему окну
   const { session } = require('electron');
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'audioCapture'));
 });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => { try { require('./src/launcher/media').stop(); } catch {} });
 
 const LOG = path.join(ROOT, 'launcher.log');
 const send = (ch, data) => {
