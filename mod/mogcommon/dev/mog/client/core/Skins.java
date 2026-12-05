@@ -24,6 +24,7 @@ public final class Skins {
             if (first && sw == 0 && to == 0) return;
             for (String s : SWORDS) Mc.recolorItemSprite("minecraft:item/" + s + "_sword", sw == 0 ? null : map(sw, true));
             Mc.recolorItemSprite("minecraft:item/totem_of_undying", to == 0 ? null : map(to, false));
+            Mc.invalidateGuiItems();
         } catch (Throwable e) { applied = "err"; }
     }
 

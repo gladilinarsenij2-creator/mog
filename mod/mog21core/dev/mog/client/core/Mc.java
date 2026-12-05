@@ -160,6 +160,18 @@ public final class Mc {
         if (cur != img) cur.close(); img.close();
         return true;
     }
+    /** Сбросить кэш картинок предметов в интерфейсе (хотбар, инвентарь), чтобы скины сразу обновились. */
+    public static void invalidateGuiItems() {
+        try {
+            Object gr = mc().field_1773;
+            for (Class<?> k = gr.getClass(); k != null; k = k.getSuperclass()) for (var f : k.getDeclaredFields()) {
+                String tn = f.getType().getName();
+                if (!tn.endsWith("GuiRenderer") && !tn.endsWith("class_11228")) continue;
+                f.setAccessible(true); Object gui = f.get(gr);
+                for (String mn : new String[] { "invalidateItemAtlas", "method_70896" }) try { var m = gui.getClass().getDeclaredMethod(mn); m.setAccessible(true); m.invoke(gui); return; } catch (NoSuchMethodException ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {
