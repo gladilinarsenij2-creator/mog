@@ -430,6 +430,7 @@ public final class Features {
         if (Modules.on("potions")) potions(g); HudLayout.flush();
         if (Modules.on("pickup_log")) pickupLog(g); HudLayout.flush();
         if (Modules.on("effect_apply")) effectPops(g);
+        try { hotbarAnim(g); } catch (Throwable ignored) {}
         try { hotbarOverlay(g); } catch (Throwable ignored) {}
         if (Modules.on("target_hud")) targetHud(g); HudLayout.flush();
         if (Modules.on("use_progress")) useProgress(g, cx, cy + 14);
@@ -591,6 +592,23 @@ public final class Features {
     }
 
     private static final java.util.Map<String, long[]> cdStart = new java.util.HashMap<>(); // имя -> [время начала, начальный %*1000]
+    private static double hbX = -1; private static long hbAt;
+    /** «Анимации»: плавно скользящая рамка выбранного слота. */
+    private static void hotbarAnim(Gx g) {
+        if (!Modules.on("animations") || !Modules.get("animations").s("hotbar").bool) { hbX = -1; return; }
+        float K = HudLayout.K; g.push(1f / K);
+        int GW = Math.round(g.w() * K), GH = Math.round(g.h() * K);
+        double target = GW / 2.0 - 91 + Mc.selectedSlot() * 20;
+        long now = System.currentTimeMillis(); double dt = Math.min(0.1, (now - hbAt) / 1000.0); hbAt = now;
+        double sp = Modules.get("animations").s("hotbar_speed").num * 60;
+        if (hbX < 0 || Math.abs(hbX - target) > 400) hbX = target; else hbX += (target - hbX) * Math.min(1, dt * sp);
+        int x = (int) Math.round(hbX), y = GH - 22;
+        g.round(x - 1, y - 1, 24, 24, (0x50 << 24) | (Plates.ACC & 0xFFFFFF));
+        g.round(x, y, 22, 22, 0x00000000);
+        g.fill(x + 1, y + 21, x + 21, y + 22, Plates.ACC);
+        g.pop();
+    }
+
     private static final java.util.Map<String, Double> cdLeft = new java.util.HashMap<>();
     /** Над хотбаром: секунды отката над предметом и подсветка «что съесть». */
     private static void hotbarOverlay(Gx g) {

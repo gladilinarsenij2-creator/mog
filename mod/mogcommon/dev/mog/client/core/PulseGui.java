@@ -765,6 +765,8 @@ public final class PulseGui {
         int top = contentTop();
         g.round(px + 8, top, pw - 60, 16, 0xFF1C1B23); Icons.draw(g, "search", px + 13, top + 4, DIM); g.text("Конфиги этого компьютера", px + 25, top + 4, DIM);
         Icons.draw(g, "plus", px + pw - 46, top + 4, in(mx, my, px + pw - 48, top, 14, 16) ? TXT : ACC);
+        boolean ih = in(mx, my, px + pw - 140, top, 86, 16);
+        g.round(px + pw - 140, top, 86, 16, ih ? 0xFF2A2933 : 0xFF1C1B23); g.text("Вставить код", px + pw - 132, top + 4, ih ? TXT : ACC);
         Icons.draw(g, "disk", px + pw - 28, top + 4, in(mx, my, px + pw - 30, top, 16, 16) ? TXT : DIM);
         List<String[]> cfg = Modules.configs();
         Icons.draw(g, "box", px + 10, top + 23, TXT); g.text("Ваши конфиги  " + cfg.size(), px + 23, top + 24, TXT);
@@ -779,7 +781,7 @@ public final class PulseGui {
             g.text("Изменён " + cfg.get(i)[1], x + 8, y + 26, 0xFF5B5870);
             g.round(x + colW - 18, y + 12, 11, 11, act ? ACC : TRACK_OFF); if (act) Icons.draw(g, "check", x + colW - 17, y + 13, 0xFFFFFFFF);
         }
-        String hint = "ЛКМ — включить   ·   + — новый из текущих настроек   ·   диск — сохранить   ·   ПКМ — удалить";
+        String hint = "ЛКМ — включить  ·  колёсико — код для друга  ·  + — новый  ·  диск — сохранить  ·  ПКМ — удалить";
         g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
     }
 
@@ -893,11 +895,13 @@ public final class PulseGui {
         int top = contentTop();
         if (in(mx, my, px + pw - 48, top, 14, 16)) { String n = "config_" + (Modules.configs().size() + 1); Modules.saveConfig(n); Modules.activeConfig = n; Modules.save(); Mc.notify("Сохранён конфиг " + n); return; }
         if (in(mx, my, px + pw - 30, top, 16, 16)) { Modules.saveConfig(Modules.activeConfig); Mc.notify("Конфиг " + Modules.activeConfig + " сохранён"); return; }
+        if (in(mx, my, px + pw - 140, top, 86, 16)) { String n = Modules.importCode(Mc.clip()); Mc.notify(n == null ? "В буфере нет кода конфига (он начинается с HIT-)" : "Добавлен конфиг «" + n + "»"); return; }
         List<String[]> cfg = Modules.configs(); int colW = (pw - 24) / 2;
         for (int i = 0; i < cfg.size(); i++) {
             int x = px + 8 + (i % 2) * (colW + 8), y = top + 38 + (i / 2) * 40;
             if (!in(mx, my, x, y, colW, 34)) continue;
             String n = cfg.get(i)[0];
+            if (button == 2) { if (n.equals(Modules.activeConfig)) Modules.saveConfig(n); String c = Modules.shareCode(n); if (c != null) { Mc.setClip(c); Mc.notify("Код конфига «" + n + "» скопирован — отправь другу"); } return; }
             if (button == 1) { if (!n.equals(Modules.activeConfig)) { Modules.deleteConfig(n); Mc.notify("Конфиг " + n + " удалён"); } else Mc.notify("Нельзя удалить включённый конфиг"); }
             else { Modules.saveConfig(Modules.activeConfig); Modules.loadConfig(n); Mc.notify("Включён конфиг " + n); }
             return;

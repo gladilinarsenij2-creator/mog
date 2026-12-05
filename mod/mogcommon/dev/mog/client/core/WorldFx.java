@@ -71,6 +71,17 @@ public final class WorldFx {
                     seg(out, new double[] { x, y, z }, new double[] { x, y, z + sz * L }, th, col);
                 }
             }
+            if (m.s("ray").bool) {
+                double[] lv = Mc.lookVec(e); double L2 = m.s("ray_len").num;
+                double ex = p[0] - cx, ey = p[1] + lv[3] - cy, ez = p[2] - cz;
+                seg(out, new double[] { ex, ey, ez }, new double[] { ex + lv[0] * L2, ey + lv[1] * L2, ez + lv[2] * L2 }, th, col);
+            }
+            if (m.s("fill").bool) {
+                int fc = argb((int) (255 * m.s("fill_alpha").num), rgb);
+                double[][] c8 = { { x0, y0, z0 }, { x1, y0, z0 }, { x1, y1, z0 }, { x0, y1, z0 }, { x0, y0, z1 }, { x1, y0, z1 }, { x1, y1, z1 }, { x0, y1, z1 } };
+                int[][] faces = { { 0, 1, 2, 3 }, { 5, 4, 7, 6 }, { 4, 0, 3, 7 }, { 1, 5, 6, 2 }, { 3, 2, 6, 7 }, { 4, 5, 1, 0 } };
+                for (int[] f : faces) quad(out, c8[f[0]], c8[f[1]], c8[f[2]], c8[f[3]], fc, fc, fc, fc);
+            }
             if (!corners) {
                 for (int j = 0; j < 2; j++) { double y = ys[j];
                     seg(out, new double[] { x0, y, z0 }, new double[] { x1, y, z0 }, th, col); seg(out, new double[] { x0, y, z1 }, new double[] { x1, y, z1 }, th, col);

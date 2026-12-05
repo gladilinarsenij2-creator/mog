@@ -94,14 +94,21 @@ public final class Modules {
             .add(Setting.num("volume", "Громкость", 0.7, 0.1, 1, 0.05));
         m("time_changer", "Время суток", V, false, "Своё время суток — только у тебя, без команд")
             .add(Setting.num("hour", "Час", 18, 0, 24, 0.5));
-        m("hitboxes", "Хитбоксы", V, false, "Красивые хитбоксы игроков: уголки или рамка своим цветом")
+        m("hitboxes", "Хитбоксы (Entity Boxes)", V, false, "Красивые хитбоксы игроков: уголки или рамка, направление взгляда, заливка")
             .add(Setting.mode("style", "Вид", 0, "Уголки", "Рамка"))
-            .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Белый", "Голубой", "Розовый", "Радуга"));
+            .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Белый", "Голубой", "Розовый", "Радуга"))
+            .add(Setting.bool("ray", "Направление взгляда", true))
+            .add(Setting.num("ray_len", "Длина луча", 3, 1, 6, 0.5))
+            .add(Setting.bool("fill", "Заливка", false))
+            .add(Setting.num("fill_alpha", "Прозрачность заливки", 0.25, 0.05, 0.8, 0.05));
         m("client_color", "Цвет клиента", V, true, "Общий цвет всего клиента: плашки, полоски, значки")
             .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Розовый", "Голубой", "Красный", "Зелёный", "Оранжевый", "Белый"));
         m("effect_apply", "Применение эффектов", V, true, "Красивая анимация, когда на тебя накладывается эффект (выпил зелье, съел яблоко)")
             .add(Setting.num("time", "Сколько показывать (сек)", 2.5, 1, 6, 0.5))
             .add(Setting.bool("sound", "Звук", true));
+        m("animations", "Анимации", V, true, "Плавная рамка выбора в хотбаре, плавное появление плашек")
+            .add(Setting.bool("hotbar", "Анимация хотбара", true))
+            .add(Setting.num("hotbar_speed", "Скорость хотбара", 0.35, 0.1, 1, 0.05));
         m("aspect", "Растяг экрана", V, false, "Своё соотношение сторон прямо в игре (4:3, 5:4, 16:10 или своё)")
             .add(Setting.mode("ratio", "Соотношение", 0, "4:3", "5:4", "16:10", "Своё"))
             .add(Setting.num("custom", "Своё (ширина/высота)", 1.5, 1, 2.4, 0.05));
@@ -282,6 +289,22 @@ public final class Modules {
             for (Setting s : get("crosshair").settings) s.changed();
         } catch (Exception ignored) {}
     }
+    /** Код конфига для друга (весь конфиг в одной строке, без интернета). */
+    public static String shareCode(String name) {
+        try { byte[] b = Files.readAllBytes(cfgDir().resolve(name + ".properties")); return "HIT-" + name.replaceAll("[^\\p{L}\\p{N}_ -]", "") + ":" + java.util.Base64.getEncoder().encodeToString(java.util.zip.Deflater.class != null ? deflate(b) : b); } catch (Exception e) { return null; }
+    }
+    /** Вставить конфиг по коду. Возвращает имя или null. */
+    public static String importCode(String code) {
+        try {
+            code = code.trim(); if (!code.startsWith("HIT-") || !code.contains(":")) return null;
+            String name = code.substring(4, code.indexOf(':')); if (name.isBlank()) name = "Друг";
+            byte[] b = inflate(java.util.Base64.getDecoder().decode(code.substring(code.indexOf(':') + 1)));
+            String n = name; int i = 2; while (Files.exists(cfgDir().resolve(n + ".properties"))) n = name + " " + i++;
+            Files.write(cfgDir().resolve(n + ".properties"), b); return n;
+        } catch (Exception e) { return null; }
+    }
+    private static byte[] deflate(byte[] b) throws java.io.IOException { var o = new java.io.ByteArrayOutputStream(); try (var d = new java.util.zip.DeflaterOutputStream(o)) { d.write(b); } return o.toByteArray(); }
+    private static byte[] inflate(byte[] b) throws java.io.IOException { try (var in = new java.util.zip.InflaterInputStream(new java.io.ByteArrayInputStream(b))) { return in.readAllBytes(); } }
     public static void deleteConfig(String name) { try { Files.deleteIfExists(cfgDir().resolve(name + ".properties")); } catch (Exception ignored) {} }
 
     // ---------------- клавиши ----------------

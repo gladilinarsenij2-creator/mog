@@ -115,6 +115,10 @@ public final class Mc {
         return new ArrayList<>(((net.minecraft.class_9288) c).method_57489().toList());
     }
     public static Object usingItem(Object e) { return e instanceof net.minecraft.class_1309 l && l.method_6115() ? l.method_6030() : null; }
+    public static String clip() { try { return mc().field_1774.method_1460(); } catch (Throwable e) { return ""; } }
+    public static void setClip(String s) { try { mc().field_1774.method_1455(s); } catch (Throwable ignored) {} }
+    public static double[] lookVec(Object e) { var v = ((net.minecraft.class_1297) e).method_5828(1f); return new double[] { v.field_1352, v.field_1351, v.field_1350, ((net.minecraft.class_1297) e).method_5751() }; }
+    public static int selectedSlot() { return mc().field_1724.method_31548().method_67532(); }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

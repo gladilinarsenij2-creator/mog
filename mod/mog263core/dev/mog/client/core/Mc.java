@@ -127,6 +127,10 @@ public final class Mc {
     }
     /** Что сейчас ест/пьёт сущность (null — ничего). */
     public static Object usingItem(Object e) { return e instanceof net.minecraft.world.entity.LivingEntity l && l.isUsingItem() ? l.getUseItem() : null; }
+    public static String clip() { try { return mc().keyboardHandler.getClipboard(); } catch (Throwable e) { return ""; } }
+    public static void setClip(String s) { try { mc().keyboardHandler.setClipboard(s); } catch (Throwable ignored) {} }
+    public static double[] lookVec(Object e) { var v = ((net.minecraft.world.entity.Entity) e).getViewVector(1f); return new double[] { v.x, v.y, v.z, ((net.minecraft.world.entity.Entity) e).getEyeHeight() }; }
+    public static int selectedSlot() { return mc().player.getInventory().getSelectedSlot(); }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {
