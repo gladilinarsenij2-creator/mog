@@ -25,6 +25,36 @@ public final class WorldFx {
         if (jumps.size() > 12) jumps.remove(0);
     }
     public static void onHit() { lastHitAt = System.currentTimeMillis(); }
+    private static final List<double[]> bubbles = new ArrayList<>(); // x,y,z,start
+    /** Удар в точке x,y,z — вспышка Hit Bubbles. */
+    public static void onHitAt(double x, double y, double z) { bubbles.add(new double[] { x, y, z, System.currentTimeMillis(), Math.random() }); if (bubbles.size() > 10) bubbles.remove(0); }
+    /** Кольцо в плоскости с осью axis (0 — X, 1 — Y, 2 — Z). */
+    private static void ringAxis(List<Quad> out, double x, double y, double z, double r0, double r1, int c0, int c1, int seg, int axis, double rot) {
+        for (int i = 0; i < seg; i++) {
+            double a0 = rot + i * Math.PI * 2 / seg, a1 = rot + (i + 1) * Math.PI * 2 / seg;
+            double[] i0 = pt(x, y, z, r0, a0, axis), i1 = pt(x, y, z, r0, a1, axis), o0 = pt(x, y, z, r1, a0, axis), o1 = pt(x, y, z, r1, a1, axis);
+            quad(out, i0, i1, o1, o0, c0, c0, c1, c1);
+            quad(out, o0, o1, i1, i0, c1, c1, c0, c0);
+        }
+    }
+    private static double[] pt(double x, double y, double z, double r, double a, int axis) {
+        double u = Math.cos(a) * r, v = Math.sin(a) * r;
+        return axis == 0 ? new double[] { x, y + u, z + v } : axis == 1 ? new double[] { x + u, y, z + v } : new double[] { x + u, y + v, z };
+    }
+    private static void hitBubbles(List<Quad> out, double cx, double cy, double cz, long now) {
+        int mode = Modules.get("hit_bubbles").s("color").mode;
+        for (Iterator<double[]> it = bubbles.iterator(); it.hasNext(); ) {
+            double[] b = it.next();
+            double age = (now - b[3]) / 550.0;
+            if (age >= 1) { it.remove(); continue; }
+            double e = 1 - Math.pow(1 - age, 3), r = 0.12 + e * 0.55;
+            int a = (int) (235 * (1 - age));
+            int col = mode == 0 ? 0xB794FF : mode == 1 ? 0xFFFFFF : mode == 2 ? 0xFF3B4E : hue(b[4] + age * 0.4);
+            double x = b[0] - cx, y = b[1] - cy, z = b[2] - cz, rot = b[4] * Math.PI;
+            for (int ax = 0; ax < 3; ax++) ringAxis(out, x, y, z, r - 0.05, r, argb(0, col), argb(a, col), 28, ax, rot);
+            ringAxis(out, x, y, z, 0, r * 0.35 * (1 - age), argb((int) (a * 0.8), 0xFFFFFF), argb(0, col), 16, 1, 0);
+        }
+    }
 
     // ---------- цвета ----------
     /** Цвет обводки блока по настройке. */
@@ -104,6 +134,7 @@ public final class WorldFx {
         try { if (Modules.on("target_ring")) targetRing(out, cx, cy, cz, now, t); } catch (Throwable ignored) {}
         try { if (Modules.on("jump_circles")) jumpRings(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { killFx(out, cx, cy, cz, now); } catch (Throwable ignored) {}
+        try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         return out;
     }
 

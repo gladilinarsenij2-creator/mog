@@ -13,10 +13,14 @@ public final class PauseGui {
             { x0, y0, BW }, { x0, y0 + 26, half }, { x0 + half + GAP, y0 + 26, half },
             { x0, y0 + 52, half }, { x0 + half + GAP, y0 + 52, half }, { x0, y0 + 78, BW }, { x0, y0 + 104, BW } };
     }
+    public static String warn; public static long warnUntil;
     public void render(Gx g, int mx, int my) {
         w = g.w(); h = g.h(); x0 = w / 2 - BW / 2; y0 = h / 2 - 50;
         g.fill(0, 0, w, h, 0x70000000);
         g.center("Меню", w / 2, y0 - 22, 0xFFFFFFFF);
+        if (warn != null && System.currentTimeMillis() < warnUntil) {
+            int tw = g.width(warn) + 16; g.round(w / 2 - tw / 2, y0 - 42, tw, 14, 0xF0F43F5E); g.center(warn, w / 2, y0 - 39, 0xFFFFFFFF);
+        }
         int[][] r = rects();
         for (int i = 0; i < r.length; i++) {
             boolean hov = mx >= r[i][0] && mx < r[i][0] + r[i][2] && my >= r[i][1] && my < r[i][1] + BH;

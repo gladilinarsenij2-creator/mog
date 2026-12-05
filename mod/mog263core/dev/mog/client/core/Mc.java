@@ -102,6 +102,16 @@ public final class Mc {
         out.add(mc().player.getOffhandItem());
         return out;
     }
+    /** Весь инвентарь: 36 ячеек + вторая рука. */
+    public static List<Object> inventory() {
+        List<Object> out = new ArrayList<>(); var inv = mc().player.getInventory();
+        for (int i = 0; i < 36; i++) out.add(inv.getItem(i));
+        out.add(mc().player.getOffhandItem());
+        return out;
+    }
+    public static int count(Object st) { return ((ItemStack) st).getCount(); }
+    public static String itemKey(Object st) { return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(((ItemStack) st).getItem()).getPath(); }
+    public static Object mainHandItem() { return mc().player.getMainHandItem(); }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

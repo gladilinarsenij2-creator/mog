@@ -16,7 +16,7 @@
     "EffectsMixin",
     "LoadMixin",
     "NameBadgeMixin",
-    "ElytraWingsMixin", "SkyMixin"
+    "ElytraWingsMixin", "SkyMixin", "DropMixin"
   ],
   "injectors": {
     "defaultRequire": 0

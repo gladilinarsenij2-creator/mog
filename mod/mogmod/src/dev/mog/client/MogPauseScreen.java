@@ -36,7 +36,7 @@ public class MogPauseScreen extends class_437 {
             () -> vanilla("menu.options"),
             () -> this.field_22787.method_1507(new MogPulseScreen(this, dev.mog.client.core.PulseGui.Page.BINDS)),
             () -> this.field_22787.method_1507(new MogPulseScreen()),
-            () -> vanilla("menu.returnToMenu", "menu.disconnect")
+            () -> { if (!dev.mog.client.core.Features.pvpGuard()) vanilla("menu.returnToMenu", "menu.disconnect"); }
         });
     }
 

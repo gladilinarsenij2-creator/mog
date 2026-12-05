@@ -37,7 +37,7 @@ public class MogPauseScreen extends Screen {
             () -> vanilla("menu.options"),
             () -> minecraft.gui.setScreen(new MogPulseScreen(this, dev.mog.client.core.PulseGui.Page.BINDS)),
             () -> minecraft.gui.setScreen(new MogPulseScreen()),
-            () -> vanilla("menu.returnToMenu", "menu.disconnect")
+            () -> { if (!dev.mog.client.core.Features.pvpGuard()) vanilla("menu.returnToMenu", "menu.disconnect"); }
         });
     }
 

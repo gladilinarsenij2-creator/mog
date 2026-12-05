@@ -45,6 +45,7 @@ public final class Features {
         long now = System.currentTimeMillis();
         WorldFx.onHit();
         lastTarget = entity; lastHitAt = now; lastTargetPos = Mc.entityPos(entity);
+        try { if (lastTargetPos != null) WorldFx.onHitAt(lastTargetPos[0], lastTargetPos[1] + Mc.entityHeight(entity) * 0.6, lastTargetPos[2]); } catch (Throwable ignored) {}
         combo = now - comboAt < 2500 ? combo + 1 : 1; comboAt = now;
         if (Modules.on("particles")) {
             Module m = Modules.get("particles");
@@ -95,7 +96,9 @@ public final class Features {
 
     public static void tick() {
         if (Mc.inGame() && Modules.on("armor_notifier")) armorNotifier();
-        if (!Mc.inGame()) return;
+        if (!Mc.inGame()) { invPrev = null; return; }
+        try { deathMarker(); float hpn = Mc.hp(); if (hpWas >= 0 && hpn < hpWas) hurtAt = System.currentTimeMillis(); hpWas = hpn; } catch (Throwable ignored) {}
+        try { pickupTick(); } catch (Throwable ignored) {}
         sounds();
         fleeTick();
         chatSize();
@@ -196,6 +199,87 @@ public final class Features {
     }
 
     // ---------------- отрисовка HUD ----------------
+    // ---------- защита от выхода в ПвП ----------
+    private static long hurtAt, guardAt; private static float hpWas = -1;
+    /** true — выход отменён (идёт бой), нужно нажать ещё раз. */
+    public static boolean pvpGuard() {
+        if (!Modules.on("pvp_save") || !Mc.inGame()) return false;
+        long now = System.currentTimeMillis();
+        boolean fight = now - lastHitAt < 20000 || now - hurtAt < 20000;
+        if (!fight || now - guardAt < 5000) return false;
+        guardAt = now;
+        PauseGui.warn = "Ты в ПвП! Нажми «Выйти» ещё раз, если точно хочешь выйти"; PauseGui.warnUntil = now + 5000;
+        return true;
+    }
+
+    // ---------- метка смерти ----------
+    private static boolean deadWas;
+    private static void deathMarker() {
+        boolean dead = Mc.hp() <= 0;
+        if (dead && !deadWas && Modules.on("death_marker")) {
+            Waypoints.Wp w = Waypoints.create();
+            w.name = "Смерть " + java.time.LocalTime.now().withNano(0).toString().substring(0, 5); w.color = 0xFFF43F5E;
+            int n = 0; for (int i = Waypoints.all.size() - 1; i >= 0; i--) if (Waypoints.all.get(i).name.startsWith("Смерть ") && ++n > 3) Waypoints.all.remove(i);
+            Waypoints.save();
+            notify("Метка смерти поставлена: " + (int) w.x + " " + (int) w.y + " " + (int) w.z);
+        }
+        deadWas = dead;
+    }
+
+    // ---------- подобранные предметы ----------
+    private static java.util.Map<String, Integer> invPrev; private static final java.util.Map<String, Object> invIcon = new java.util.HashMap<>();
+    private static final List<Object[]> pickups = new ArrayList<>(); // name, count, icon, time
+    private static boolean valuable(String key) { return key.contains("netherite") || key.contains("diamond") || key.contains("totem") || key.contains("golden_apple") || key.contains("elytra") || key.contains("shulker") || key.contains("emerald") || key.contains("ancient_debris"); }
+    private static void pickupTick() {
+        java.util.Map<String, Integer> now = new java.util.HashMap<>();
+        for (Object st : Mc.inventory()) { if (st == null || Mc.empty(st)) continue; String n = Mc.itemName(st); now.merge(n, Mc.count(st), Integer::sum); invIcon.put(n, st); }
+        if (invPrev != null && Modules.on("pickup_log") && Mc.screenFree()) {
+            boolean only = Modules.get("pickup_log").s("donate").bool;
+            for (var e : now.entrySet()) {
+                int d = e.getValue() - invPrev.getOrDefault(e.getKey(), 0);
+                if (d <= 0) continue;
+                Object icon = invIcon.get(e.getKey());
+                if (only && !valuable(Mc.itemKey(icon))) continue;
+                Object[] last = pickups.isEmpty() ? null : pickups.get(pickups.size() - 1);
+                if (last != null && last[0].equals(e.getKey()) && System.currentTimeMillis() - (Long) last[3] < 2000) { last[1] = (Integer) last[1] + d; last[3] = System.currentTimeMillis(); }
+                else { pickups.add(new Object[] { e.getKey(), d, icon, System.currentTimeMillis() }); if (pickups.size() > 5) pickups.remove(0); }
+            }
+        }
+        invPrev = now;
+    }
+    private static void pickupLog(Gx g) {
+        long now = System.currentTimeMillis();
+        pickups.removeIf(p -> now - (Long) p[3] > 3500);
+        if (pickups.isEmpty()) return;
+        int w = 124, rh = 13, h = pickups.size() * rh + 6;
+        int[] p = HudLayout.pos("pickup_log", Math.round(w * PK), Math.round(h * PK));
+        g.push(PK);
+        int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK) + 3;
+        for (Object[] r : pickups) {
+            float a = Math.min(1f, (3500 - (now - (Long) r[3])) / 600f);
+            int al = (int) (0xEC * a) << 24;
+            g.round(x, y, w, rh - 1, al | 0x0D0C12);
+            g.push(0.5625f); g.item(r[2], Math.round((x + 4) / 0.5625f), Math.round((y + 1) / 0.5625f)); g.pop();
+            g.text("+" + r[1], x + 16, y + 2, ((int) (255 * a) << 24) | 0xB794FF);
+            g.text(Plates.fit(g, (String) r[0], w - 22 - g.width("+" + r[1]) - 4), x + 20 + g.width("+" + r[1]), y + 2, ((int) (255 * a) << 24) | 0xF2F0F7);
+            y += rh;
+        }
+        g.pop();
+    }
+
+    /** Защита от выброса: можно ли выбросить предмет в руке. */
+    public static boolean blockDrop() {
+        if (!Modules.on("drop_protect")) return false;
+        try {
+            Object st = Mc.mainHandItem(); if (st == null || Mc.empty(st)) return false;
+            String k = Mc.itemKey(st); Module m = Modules.get("drop_protect");
+            boolean weapon = (k.startsWith("netherite_") || k.startsWith("diamond_")) && (k.endsWith("_sword") || k.endsWith("_axe") || k.endsWith("_pickaxe")) || k.equals("mace") || k.equals("trident");
+            boolean prec = k.contains("totem") || k.equals("enchanted_golden_apple");
+            if (weapon && m.s("weapons").bool || prec && m.s("totems").bool) { notify("Защита: " + Mc.itemName(st) + " не выброшен"); return true; }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     public static void render(Gx g) {
         if (!Mc.inGame() || Mc.hudHidden()) return;
         int w = g.w(), h = g.h(), cx = w / 2, cy = h / 2;
@@ -203,6 +287,7 @@ public final class Features {
         if (Modules.on("low_hp")) lowHp(g, w, h);
         if (Modules.on("tnt_timer")) tnt(g); HudLayout.flush();
         if (Modules.on("potions")) potions(g); HudLayout.flush();
+        if (Modules.on("pickup_log")) pickupLog(g); HudLayout.flush();
         if (Modules.on("target_hud")) targetHud(g); HudLayout.flush();
         if (Modules.on("use_progress")) useProgress(g, cx, cy + 14);
         int below = cy + 22;

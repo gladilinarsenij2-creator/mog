@@ -97,6 +97,15 @@ public final class Mc {
         out.add(mc().field_1724.method_6079());
         return out;
     }
+    public static List<Object> inventory() {
+        List<Object> out = new ArrayList<>(); var inv = mc().field_1724.method_31548();
+        for (int i = 0; i < 36; i++) out.add(inv.method_5438(i));
+        out.add(mc().field_1724.method_6079());
+        return out;
+    }
+    public static int count(Object st) { return ((class_1799) st).method_7947(); }
+    public static String itemKey(Object st) { return net.minecraft.class_7923.field_41178.method_10221(((class_1799) st).method_7909()).method_12832(); }
+    public static Object mainHandItem() { return mc().field_1724.method_6047(); }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

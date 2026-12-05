@@ -37,6 +37,7 @@ public final class HudLayout {
         el("watermark", "Водяной знак", A.TC, 0, M);
         el("potions", "Эффекты", A.ML, 0, -40);
         el("music_card", "Музыка", A.TL, 0, 0);
+        el("pickup_log", "Подобранные предметы", A.C, 14, 14);
         el("teammates", "Тиммейты", A.TR, 0, 0);
         el("target_hud", "Карточка цели", A.C, -51, 62);
         el("keystrokes", "Клавиши и CPS", A.BL, 0, 0);
