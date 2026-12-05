@@ -1,7 +1,7 @@
 {
   "name": "moglauncher",
   "productName": "MogLauncher",
-  "version": "2.39.0",
+  "version": "2.40.0",
   "description": "Собственный лаунчер Minecraft: 1.21.11, Fabric 1.16.5, 1.16.5 + визуалы для PvP",
   "main": "main.js",
   "scripts": {
