@@ -17,7 +17,8 @@ public final class MogSelfTest {
         t++;
         if (stage >= 6 && stage < 99) dev.mog.client.core.Bridge.connected = true;
         try {
-            if (stage == 0 && mc.level == null && mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen || stage == 0 && t > 200 && mc.level == null) {
+            if (stage == 0 && mc.gui.screen() instanceof MogTitleScreen && t > 120 && t < 125) net.minecraft.client.Screenshot.grab(mc, false); // главное меню
+            if (stage == 0 && mc.level == null && mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen && t > 130 || stage == 0 && t > 160 && mc.level == null) {
                 stage = 1; t = 0;
                 net.minecraft.client.Screenshot.grab(mc, false);
                 System.out.println("[MOGTEST] создаю мир");

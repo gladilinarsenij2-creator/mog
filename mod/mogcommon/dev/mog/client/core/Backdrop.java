@@ -150,13 +150,13 @@ public final class Backdrop {
 
     /** Мягкое пятно света (эллипс с затуханием к краю). */
     private static void glow(Gx g, float cx, float cy, float rx, float ry, int rgb, float maxA) {
-        int layers = 7;
+        int layers = 18;
         for (int L = 0; L < layers; L++) {
             float s = 1f - L / (float) layers;
             float Rx = rx * s, Ry = ry * s;
             int al = (int) (255 * maxA / layers);
             int col = (al << 24) | rgb;
-            int step = Math.max(2, (int) (Ry / 18));
+            int step = Math.max(1, (int) (Ry / 40));
             for (int yy = (int) -Ry; yy < Ry; yy += step) {
                 float t = yy / Ry; float half = (float) (Rx * Math.sqrt(Math.max(0, 1 - t * t)));
                 g.fill((int) (cx - half), (int) (cy + yy), (int) (cx + half), (int) (cy + yy + step), col);
@@ -185,8 +185,8 @@ public final class Backdrop {
             g.fill(x, y, x + r, y + r, a(i % 4 == 0 ? 0xFFC4B5FD : 0xFFFFFFFF, tw * 0.8f * alpha));
         }
         // пиксельные холмы в два слоя (медленно плывут)
-        hills(g, w, h, t * 3, 0.74, 0.10, 8, a(0xFF1A0F33, alpha), a(0xFF120A26, alpha));
-        hills(g, w, h, t * 7 + 300, 0.84, 0.09, 10, a(0xFF0D0819, alpha), a(0xFF07040F, alpha));
+        hills(g, w, h, t * 3, 0.74, 0.10, 2, a(0xFF1A0F33, alpha), a(0xFF120A26, alpha));
+        hills(g, w, h, t * 7 + 300, 0.84, 0.09, 2, a(0xFF0D0819, alpha), a(0xFF07040F, alpha));
         // затемнение сверху и снизу
         g.grad(0, 0, w, h / 4, a(0x70000000, alpha), 0);
         g.grad(0, h * 3 / 4, w, h, 0, a(0x90000000, alpha));
@@ -196,10 +196,9 @@ public final class Backdrop {
         for (int x = -col; x < w + col; x += col) {
             double n = noise((x + off) / 1.0);
             int y = (int) (h * (base - amp * (0.5 + 0.5 * n)));
-            y -= y % 4;
             int xs = x - (int) (off % col);
-            g.fill(xs, y, xs + col, y + 2, top);
-            g.fill(xs, y + 2, xs + col, h, body);
+            g.fill(xs, y, xs + col, y + 1, top);
+            g.fill(xs, y + 1, xs + col, h, body);
         }
     }
 
