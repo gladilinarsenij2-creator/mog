@@ -120,7 +120,10 @@ public final class Mc {
     public static List<Object> containerItems(Object st) {
         var c = ((ItemStack) st).get(net.minecraft.core.component.DataComponents.CONTAINER);
         if (c == null) return null;
-        return new ArrayList<>(c.allItemsCopyStream().toList());
+        for (String n : new String[] { "allItemsCopyStream", "nonEmptyItemCopyStream", "stream", "nonEmptyStream" }) {
+            try { var mth = c.getClass().getMethod(n); return new ArrayList<>(((java.util.stream.Stream<?>) mth.invoke(c)).map(o -> (Object) o).toList()); } catch (Throwable ignored) {}
+        }
+        return null;
     }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
