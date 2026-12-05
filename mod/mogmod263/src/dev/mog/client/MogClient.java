@@ -48,7 +48,7 @@ public class MogClient implements ClientModInitializer {
         emoteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.emotes", InputConstants.Type.KEYBOARD, InputConstants.KEY_M, cat));
         inspectKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.inspect", InputConstants.Type.KEYBOARD, InputConstants.KEY_V, cat));
         pingKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.ping", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, cat)); // колёсико
-        pingKey2 = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.ping2", InputConstants.Type.KEYSYM, 298, cat)); // F9
+        pingKey2 = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.moglauncher.ping2", InputConstants.Type.KEYBOARD, InputConstants.KEY_F9, cat)); // F9
         // чат: ивенты с координатами и служебные метки друзей [MOG]
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register((msg, overlay) -> {
             if (overlay) return true;
