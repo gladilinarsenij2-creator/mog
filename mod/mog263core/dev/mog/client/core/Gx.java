@@ -64,8 +64,8 @@ public final class Gx {
         for (Class<?> c = tex.getClass(); c != null; c = c.getSuperclass()) try { return c.getField(name).getInt(null); } catch (NoSuchFieldException ignored) {}
         throw new NoSuchFieldException(name);
     }
-    public void motionBlur(float alpha) {
-        if (mbFail) return;
+    public static void motionBlurCapture() {
+        if (mbFail || !mbOn) { mbN = 0; return; }
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
             var src = mc.gameRenderer.mainRenderTarget().getColorTexture(); if (src == null) return;
@@ -77,21 +77,25 @@ public final class Gx {
                 final var view = dev.createTextureView(tex);
                 var holder = new net.minecraft.client.renderer.texture.AbstractTexture() {{ this.texture = tex; this.textureView = view; }};
                 var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "dyn/hit_mb" + i);
-                mc.getTextureManager().register(id, holder); MB[i] = tex; MBID[i] = id; MBW[i] = W; MBH[i] = H; mbHas = false;
+                mc.getTextureManager().register(id, holder); MB[i] = tex; MBID[i] = id; MBW[i] = W; MBH[i] = H; mbN = 0;
             }
-            int cur = mbI, prev = 1 - mbI; mbI = prev;
+            int cur = 1 - mbI; mbI = cur;
             Object enc = dev.createCommandEncoder();
             if (mbCopy == null) for (var m : enc.getClass().getMethods()) if (m.getName().equals("copyTextureToTexture") && m.getParameterCount() == 9) { mbCopy = m; break; }
             mbCopy.invoke(enc, src, MB[cur], 0, 0, 0, 0, 0, W, H);
-            if (mbHas && alpha > 0.01f) {
-                int a = Math.max(0, Math.min(255, (int) (alpha * 255)));
-                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier) MBID[prev], 0, 0, 0, MBFLIP ? H : 0, w(), h(), W, MBFLIP ? -H : H, W, H, (a << 24) | 0xFFFFFF);
-            }
-            mbHas = true;
+            mbN++; mbOn = false;
         } catch (Throwable e) { mbFail = true; e.printStackTrace(); }
     }
+    private static boolean mbOn; private static int mbN;
+    public void motionBlur(float alpha) {
+        mbOn = true;
+        if (mbFail || mbN < 2 || alpha <= 0.01f || MBID[0] == null) return;
+        int idx = mbI, W = MBW[idx], H = MBH[idx];
+        int a = Math.max(0, Math.min(255, (int) (alpha * 255)));
+        try { g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier) MBID[idx], 0, 0, 0, MBFLIP ? H : 0, w(), h(), W, MBFLIP ? -H : H, W, H, (a << 24) | 0xFFFFFF); } catch (Throwable e) { mbFail = true; }
+    }
     public static boolean MBFLIP = true;
-    public static void motionBlurReset() { mbHas = false; }
+    public static void motionBlurReset() { mbOn = false; mbN = 0; }
     public void scissor(int x1, int y1, int x2, int y2) { g.enableScissor(x1, y1, x2, y2); }
     public void unscissor() { g.disableScissor(); }
     public void itemCount(Object st, int x, int y) { g.itemDecorations(f, (ItemStack) st, x, y); }

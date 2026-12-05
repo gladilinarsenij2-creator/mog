@@ -55,8 +55,8 @@ public final class Gx {
     // ---------- Motion Blur: прошлый кадр поверх текущего ----------
     private static com.mojang.blaze3d.textures.GpuTexture[] MB = new com.mojang.blaze3d.textures.GpuTexture[2];
     private static Object[] MBID = new Object[2]; private static int mbI; private static boolean mbFail, mbHas;
-    public void motionBlur(float alpha) {
-        if (mbFail) return;
+    public static void motionBlurCapture() {
+        if (mbFail || !mbOn) { mbN = 0; return; }
         try {
             var mc = net.minecraft.class_310.method_1551();
             var src = mc.method_1522().method_30277(); if (src == null) return;
@@ -68,19 +68,23 @@ public final class Gx {
                 final var view = dev.createTextureView(tex);
                 var holder = new net.minecraft.class_1044() {{ this.field_56974 = tex; this.field_60597 = view; this.field_63613 = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().method_75294(com.mojang.blaze3d.textures.FilterMode.LINEAR); }};
                 var id = net.minecraft.class_2960.method_60655("moglauncher", "dyn/hit_mb" + i);
-                mc.method_1531().method_4616(id, holder); MB[i] = tex; MBID[i] = id; mbHas = false;
+                mc.method_1531().method_4616(id, holder); MB[i] = tex; MBID[i] = id; mbN = 0;
             }
-            int cur = mbI, prev = 1 - mbI; mbI = prev;
+            int cur = 1 - mbI; mbI = cur;
             dev.createCommandEncoder().copyTextureToTexture(src, MB[cur], 0, 0, 0, 0, 0, W, H);
-            if (mbHas && alpha > 0.01f) {
-                int a = Math.max(0, Math.min(255, (int) (alpha * 255)));
-                g.method_25293(net.minecraft.class_10799.field_56883, (net.minecraft.class_2960) MBID[prev], 0, 0, 0, MBFLIP ? H : 0, w(), h(), W, MBFLIP ? -H : H, W, H, (a << 24) | 0xFFFFFF);
-            }
-            mbHas = true;
+            mbN++; mbOn = false;
         } catch (Throwable e) { mbFail = true; e.printStackTrace(); }
     }
+    private static boolean mbOn; private static int mbN;
+    public void motionBlur(float alpha) {
+        mbOn = true;
+        if (mbFail || mbN < 2 || alpha <= 0.01f || MBID[0] == null) return;
+        int idx = 1 - mbI, W = MB[idx].getWidth(0), H = MB[idx].getHeight(0);
+        int a = Math.max(0, Math.min(255, (int) (alpha * 255)));
+        try { g.method_25293(net.minecraft.class_10799.field_56883, (net.minecraft.class_2960) MBID[idx], 0, 0, 0, MBFLIP ? H : 0, w(), h(), W, MBFLIP ? -H : H, W, H, (a << 24) | 0xFFFFFF); } catch (Throwable e) { mbFail = true; }
+    }
     public static boolean MBFLIP = true;
-    public static void motionBlurReset() { mbHas = false; }
+    public static void motionBlurReset() { mbOn = false; mbN = 0; }
     public void scissor(int x1, int y1, int x2, int y2) { g.method_44379(x1, y1, x2, y2); }
     public void unscissor() { g.method_44380(); }
     public void itemCount(Object st, int x, int y) { g.method_51431(f, (class_1799) st, x, y); }
