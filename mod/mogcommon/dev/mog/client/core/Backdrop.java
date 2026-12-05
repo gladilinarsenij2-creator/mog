@@ -271,6 +271,20 @@ public final class Backdrop {
         if (alpha <= 0.01f) return;
         int w = g.w(), h = g.h();
         double t = System.currentTimeMillis() / 1000.0;
+        // картинка-фон (луна, озеро, фиолетовое дерево) с медленным покачиванием
+        if (g.wallpaper(0, 0, w, h, (float) (Math.sin(t * 0.07) * 0.6), ((int) (255 * alpha) << 24) | 0xFFFFFF)) {
+            // летящие лепестки
+            for (int i = 0; i < 26; i++) {
+                double sp = 0.03 + (i % 7) * 0.006, ph = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1);
+                double k = (t * sp + ph) % 1.0;
+                int x = (int) (w * ((ph * 1.7 + k * 0.6) % 1.0) + Math.sin(t * 0.9 + i) * 12), y = (int) (h * k);
+                int s2 = 1 + i % 3;
+                g.fill(x, y, x + s2 + 1, y + s2, a(i % 3 == 0 ? 0xC0E9D5FF : 0x90B57CFF, alpha));
+            }
+            g.grad(0, 0, w, h / 5, a(0x60000000, alpha), 0);
+            g.grad(0, h * 3 / 5, w, h, 0, a(0xA0000000, alpha));
+            return;
+        }
         g.grad(0, 0, w, h, a(0xFF0A0614, alpha), a(0xFF1B1036, alpha));
         // сияние
         glow(g, (float) (w * (0.28 + 0.05 * Math.sin(t * 0.13))), h * 0.30f, w * 0.42f, h * 0.36f, 0x7C3AED, 0.30f * alpha);

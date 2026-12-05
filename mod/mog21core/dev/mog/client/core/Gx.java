@@ -35,6 +35,23 @@ public final class Gx {
     public int widthB(String s) { return f.method_27525(net.minecraft.class_2561.method_43470(s).method_27696(UIB)); }
     public void sprite(Object id, int x, int y, int w, int h) { if (id instanceof net.minecraft.class_2960 i) g.method_52706(net.minecraft.class_10799.field_56883, i, x, y, w, h); }
     public void iconS(String id, int x, int y, int s, int c) { g.method_25293(net.minecraft.class_10799.field_56883, net.minecraft.class_2960.method_60655("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, s, s, 64, 64, 64, 64, c); }
+    private static Object WP; private static boolean wpFail; private static int wpW = 1, wpH = 1;
+    public boolean wallpaper(int x, int y, int w, int h, float px, int color) {
+        if (WP == null && !wpFail) {
+            try (var in = Gx.class.getResourceAsStream("/assets/moglauncher/textures/gui/bg.png")) {
+                var img = net.minecraft.class_1011.method_4309(in); wpW = img.method_4307(); wpH = img.method_4323();
+                var t = new net.minecraft.class_1043(() -> "hit_bg", img) {{ this.field_63613 = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().method_75294(com.mojang.blaze3d.textures.FilterMode.LINEAR); }};
+                var id = net.minecraft.class_2960.method_60655("moglauncher", "dyn/hit_bg");
+                net.minecraft.class_310.method_1551().method_1531().method_4616(id, t); WP = id;
+            } catch (Throwable e) { wpFail = true; }
+        }
+        if (!(WP instanceof net.minecraft.class_2960 id)) return false;
+        float sc = Math.max(w / (float) wpW, h / (float) wpH) * 1.05f;
+        int uw = Math.round(w / sc), vh = Math.round(h / sc);
+        int u = Math.round((wpW - uw) / 2f * (1 + px)), v = (wpH - vh) / 2;
+        g.method_25293(net.minecraft.class_10799.field_56883, id, x, y, u, v, w, h, uw, vh, wpW, wpH, color);
+        return true;
+    }
     public void scissor(int x1, int y1, int x2, int y2) { g.method_44379(x1, y1, x2, y2); }
     public void unscissor() { g.method_44380(); }
     public void item(Object st, int x, int y) { g.method_51427((class_1799) st, x, y); }

@@ -39,6 +39,24 @@ public final class Gx {
     public void sprite(Object id, int x, int y, int w, int h) { if (id instanceof net.minecraft.resources.Identifier i) g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, i, x, y, w, h); }
     /** Свой значок нужного размера. */
     public void iconS(String id, int x, int y, int s, int c) { g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, s, s, 64, 64, 64, 64, c); }
+    private static Object WP; private static boolean wpFail; private static int wpW = 1, wpH = 1;
+    /** Картинка-фон Hit (textures/gui/bg.png) на весь прямоугольник «cover», px — сдвиг -1..1. false — не получилось. */
+    public boolean wallpaper(int x, int y, int w, int h, float px, int color) {
+        if (WP == null && !wpFail) {
+            try (var in = Gx.class.getResourceAsStream("/assets/moglauncher/textures/gui/bg.png")) {
+                var img = com.mojang.blaze3d.platform.NativeImage.read(in); wpW = img.getWidth(); wpH = img.getHeight();
+                var t = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "hit_bg", img) {{ this.sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }};
+                var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "dyn/hit_bg");
+                net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, t); WP = id;
+            } catch (Throwable e) { wpFail = true; }
+        }
+        if (!(WP instanceof net.minecraft.resources.Identifier id)) return false;
+        float sc = Math.max(w / (float) wpW, h / (float) wpH) * 1.05f;
+        int uw = Math.round(w / sc), vh = Math.round(h / sc);
+        int u = Math.round((wpW - uw) / 2f * (1 + px)), v = (wpH - vh) / 2;
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, uw, vh, wpW, wpH, color);
+        return true;
+    }
     public void scissor(int x1, int y1, int x2, int y2) { g.enableScissor(x1, y1, x2, y2); }
     public void unscissor() { g.disableScissor(); }
     public void item(Object st, int x, int y) { g.item((ItemStack) st, x, y); }
