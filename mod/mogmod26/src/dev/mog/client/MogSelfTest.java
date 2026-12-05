@@ -66,6 +66,10 @@ public final class MogSelfTest {
                 dev.mog.client.core.Modules.get("target_ring").s("players").bool = false;
                 mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
                 MogSettings.inventory = true; MogSettings.teammates = true;
+            } else if (stage == 3 && t == 29) { // проверка карточки музыки без лаунчера
+                dev.mog.client.core.Bridge.connected = true; dev.mog.client.core.Bridge.musicHas = true; dev.mog.client.core.Bridge.musicPlaying = true;
+                dev.mog.client.core.Bridge.musicTitle = "Тестовый трек — очень длинное название"; dev.mog.client.core.Bridge.musicArtist = "Исполнитель";
+                dev.mog.client.core.Bridge.musicSource = "Яндекс Музыка"; dev.mog.client.core.Bridge.musicPos = 83; dev.mog.client.core.Bridge.musicDur = 214;
             } else if (stage == 3 && t == 30) {
                 net.minecraft.client.Screenshot.grab(mc, false); // HUD с предметами
             } else if (stage == 3 && t > 50) {

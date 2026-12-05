@@ -14,6 +14,7 @@ public final class MusicIsland {
     /** Рисует островок с левым верхним углом x,y (в текущих координатах gx), возвращает ширину. k — масштаб HUD. */
     public static int draw(Gx g, int x, int y, int h, float k) {
         shown = Bridge.connected && Bridge.musicHas && Modules.on("launcher_music");
+        cardShown = false;
         if (!shown) return 0;
         String t = Bridge.musicTitle.isEmpty() ? "Музыка" : Bridge.musicTitle;
         int maxT = 110;
@@ -80,11 +81,61 @@ public final class MusicIsland {
         }
     }
 
-    /** Клик по островку (координаты интерфейса). true — обработали. */
+    private static final int[][] cbtn = new int[3][4];
+    private static boolean cardShown;
+
+    /** Карточка «Сейчас играет»: обложка с эквалайзером, трек, исполнитель, время, кнопки. Возвращает {w, h} или null. */
+    public static int[] cardSize() { return Bridge.connected && Bridge.musicHas && Modules.on("launcher_music") ? new int[] { 172, 46 } : null; }
+    public static void card(Gx g, int x, int y, float scale) {
+        cardShown = cardSize() != null;
+        if (!cardShown) return;
+        int w = 172, h = 46;
+        Plates.card(g, x, y, w, h);
+        long now = System.currentTimeMillis();
+        // обложка: фиолетовый градиент, нота и пульсирующий эквалайзер
+        g.round(x + 6, y + 6, 34, 34, 0xFF4C1D95);
+        g.grad(x + 7, y + 7, x + 39, y + 39, 0xFF8B5CF6, 0xFF3B0764);
+        for (int i = 0; i < 5; i++) {
+            int bh = Bridge.musicPlaying ? 4 + (int) (Math.abs(Math.sin(now / (170.0 + i * 55) + i * 1.7)) * 18) : 4;
+            g.fill(x + 11 + i * 5, y + 35 - bh, x + 14 + i * 5, y + 35, 0xD0FFFFFF);
+        }
+        int tx = x + 46, tw = w - 52;
+        String t = Bridge.musicTitle.isEmpty() ? "Музыка" : Bridge.musicTitle;
+        String vis = t;
+        if (g.width(t) > tw) { String loop = t + "     "; int off = (int) ((now / 220) % loop.length()); vis = loop.substring(off) + loop; }
+        g.scissor(tx, y, tx + tw, y + h);
+        g.text(vis, tx, y + 7, Plates.TXT);
+        String a = Bridge.musicArtist + (Bridge.musicSource.isEmpty() ? "" : (Bridge.musicArtist.isEmpty() ? "" : " · ") + Bridge.musicSource);
+        g.text(a.isEmpty() ? "Hit Launcher" : a, tx, y + 17, Plates.DIM);
+        g.unscissor();
+        // нижний ряд: ⏮ ⏯ ⏭, время, полоска
+        int by = y + 34;
+        String[] kinds = { "prev", Bridge.musicPlaying ? "pause" : "play", "next" };
+        for (int i = 0; i < 3; i++) {
+            int cx = tx + 5 + i * 13;
+            if (i == 1) g.round(cx - 6, by - 6, 12, 12, Plates.ACC);
+            icon(g, kinds[i], cx, by, i == 1 ? 0xFFFFFFFF : Plates.TXT, scale);
+            cbtn[i][0] = Math.round((cx - 6) * scale); cbtn[i][1] = Math.round((by - 6) * scale); cbtn[i][2] = Math.round(12 * scale); cbtn[i][3] = Math.round(12 * scale);
+        }
+        int px = tx + 44, pw = x + w - 6 - px;
+        if (Bridge.musicDur > 0) {
+            String cur = Plates.mmss(Bridge.musicPos), tot = Plates.mmss(Bridge.musicDur);
+            g.push(0.75f);
+            g.text(cur, Math.round(px / 0.75f), Math.round((by - 7) / 0.75f), Plates.DIM);
+            g.text(tot, Math.round((x + w - 6) / 0.75f) - g.width(tot), Math.round((by - 7) / 0.75f), Plates.DIM);
+            g.pop();
+            double f = Math.min(1, Bridge.musicPos / Bridge.musicDur);
+            g.round(px, by + 1, pw, 3, 0x26FFFFFF);
+            g.round(px, by + 1, Math.max(3, (int) (pw * f)), 3, Plates.ACC);
+            g.round(px + (int) (pw * f) - 2, by, 5, 5, 0xFFFFFFFF);
+        } else g.text("эфир", px, by - 3, Plates.DIM);
+    }
+
+    /** Клик по островку или карточке (координаты интерфейса). true — обработали. */
     public static boolean click(double mx, double my) {
-        if (!shown) return false;
         String[] cmd = { "prev", "toggle", "next" };
-        for (int i = 0; i < 3; i++) if (mx >= btn[i][0] && mx < btn[i][0] + btn[i][2] && my >= btn[i][1] && my < btn[i][1] + btn[i][3]) { Bridge.command(cmd[i]); return true; }
+        if (shown) for (int i = 0; i < 3; i++) if (mx >= btn[i][0] && mx < btn[i][0] + btn[i][2] && my >= btn[i][1] && my < btn[i][1] + btn[i][3]) { Bridge.command(cmd[i]); return true; }
+        if (cardShown) for (int i = 0; i < 3; i++) if (mx >= cbtn[i][0] && mx < cbtn[i][0] + cbtn[i][2] && my >= cbtn[i][1] && my < cbtn[i][1] + cbtn[i][3]) { Bridge.command(cmd[i]); return true; }
         return false;
     }
 }
