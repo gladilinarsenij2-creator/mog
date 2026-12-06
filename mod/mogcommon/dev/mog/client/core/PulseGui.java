@@ -105,6 +105,12 @@ public final class PulseGui {
         }
         // иконки справа: поиск, настройки (лаунчер), аватар
         int ix = px + pw - 58;
+        // большая кнопка: редактор плашек и меча (как карандаш в Pulse)
+        String el = "Расставить HUD и меч"; int ew = g.width(el) + 24, ex = ix - 10 - ew;
+        boolean eh = in(mx, my, ex, py + 6, ew, 16);
+        g.round(ex, py + 6, ew, 16, eh ? 0xFF8E70FF : ACC);
+        Icons.draw(g, "sliders", ex + 6, py + 10, 0xFFFFFFFF); g.text(el, ex + 18, py + 10, 0xFFFFFFFF);
+        editRect = new int[] { ex, py + 6, ew, 16 };
         if (page == Page.MODULES) Icons.draw(g, "search", ix, py + 10, query != null || in(mx, my, ix - 2, py + 7, 12, 14) ? TXT : DIM);
         Icons.draw(g, "gear", ix + 16, py + 10, in(mx, my, ix + 14, py + 7, 12, 14) ? TXT : DIM);
         g.round(px + pw - 28, py + 6, 18, 18, 0xFF000000);
@@ -112,6 +118,7 @@ public final class PulseGui {
         g.fill(px + pw - 13, py + 20, px + pw - 10, py + 23, 0xFF4ADE80);
     }
 
+    private int[] editRect;
     /** Открыть настройки модуля (для теста и подсказок). */
     public static void openSettings(Module m) { settingsFor = m; spScroll = 0; }
 
@@ -857,6 +864,7 @@ public final class PulseGui {
         // шапка
         int ix = px + pw - 58;
         if (in(mx, my, ix + 14, py + 7, 12, 14)) { Mc.notify("Больше настроек — в лаунчере Hit Launcher"); return true; }
+        if (editRect != null && in(mx, my, editRect[0], editRect[1], editRect[2], editRect[3])) { try { Modules.get("hud_editor").action.run(); } catch (Throwable ignored) {} return true; }
         if (page == Page.MODULES && in(mx, my, ix - 2, py + 7, 12, 14)) { query = query == null ? "" : null; scroll = 0; return true; }
         if (page == Page.MODULES && query == null) {
             int tx = px + 34;

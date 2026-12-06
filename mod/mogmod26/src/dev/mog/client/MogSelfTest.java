@@ -132,7 +132,7 @@ public final class MogSelfTest {
                 System.out.println("[MOGTEST] HUD с метками и музыкой снят");
             } else if (stage == 6 && t > 50) {
                 stage = 7; t = 0;
-                mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MUSIC));
+                mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES));
             } else if (stage == 7) {
                 dev.mog.client.core.Bridge.connected = true;
                 if (t == 30) net.minecraft.client.Screenshot.grab(mc, false);
