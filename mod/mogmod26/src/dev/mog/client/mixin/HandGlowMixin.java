@@ -28,10 +28,19 @@ public class HandGlowMixin {
             if (m.getName().equals("submitItem") && a != null && a.length == 8 && a[1] != null && a[6] instanceof List<?> qs && !qs.isEmpty()) {
                 String ctx = a[1].toString().toLowerCase();
                 int col = dev.mog.client.core.Features.handGlowColor(ctx.contains("right") ? 0 : 1);
-                if (col != 0) try { mog$ring(real, (PoseStack) a[0], (BakedQuad) qs.get(0), col); } catch (Throwable ignored) {}
+                if (col != 0 && mog$flat(qs)) try { mog$ring(real, (PoseStack) a[0], (BakedQuad) qs.get(0), col); } catch (Throwable ignored) {}
             }
             try { return m.invoke(real, a); } catch (java.lang.reflect.InvocationTargetException e) { throw e.getCause(); }
         });
+    }
+
+    /** Обычный плоский предмет (из картинки 16×16)? У серверных 3D-моделей подсветку не рисуем — иначе куски. */
+    private static boolean mog$flat(List<?> qs) {
+        try {
+            if (qs.size() > 600) return false;
+            for (Object o : qs) { BakedQuad q = (BakedQuad) o; for (int i = 0; i < 4; i++) { var v = q.position(i); if (v.z() < 7f / 16 - 0.01f || v.z() > 9f / 16 + 0.01f || v.x() < -0.01f || v.x() > 1.01f || v.y() < -0.01f || v.y() > 1.01f) return false; } }
+            return true;
+        } catch (Throwable e) { return false; }
     }
 
     /** Ободок: пиксели на расстоянии 1–2 от формы предмета (0 — пусто, 1 — ближний, 2 — дальний). */

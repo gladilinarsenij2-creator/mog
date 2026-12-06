@@ -10,12 +10,15 @@ public final class Skins {
         { 0x2A0B4F, 0xA855F7, 0xF3E8FF }, { 0x4A2A00, 0xF5B301, 0xFFF4B8 }, { 0x050508, 0x3A3A48, 0x9A9AB0 },
         { 0x4A0A2A, 0xF472B6, 0xFFE4F1 }, null, null };
     private static final String[] SWORDS = { "wooden", "stone", "copper", "iron", "golden", "diamond", "netherite" };
-    private static String applied = ""; private static int tick;
+    private static String applied = ""; private static int tick; private static boolean spWarned;
 
     public static void tick() {
         if (++tick % 10 != 0) return;
         try {
-            boolean on = Modules.on("item_skins");
+            boolean sp = Mc.serverPack();
+            boolean on = Modules.on("item_skins") && !sp; // на сервере свой ресурспак — свои модели мечей, наши скины их ломают
+            if (sp && Modules.on("item_skins") && !spWarned) { spWarned = true; Mc.notify("На сервере свой ресурспак — скины меча и тотема выключены, чтобы предметы не ломались"); }
+            if (!sp) spWarned = false;
             Module m = Modules.get("item_skins");
             int sw = on ? m.s("sword").mode : 0, to = on ? m.s("totem").mode : 0, art = on ? m.s("sword_art").mode : 0, tart = on ? m.s("totem_art").mode : 0;
             String key = sw + ":" + art + ":" + to + ":" + tart + ":" + Mc.itemsAtlasStamp() + ":" + (sw == 8 || to == 8 ? Plates.ACC : 0);

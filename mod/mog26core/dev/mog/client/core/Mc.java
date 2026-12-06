@@ -178,6 +178,8 @@ public final class Mc {
     public static void reloadChunks() { try { mc().levelExtractor.allChanged(); } catch (Throwable ignored) {} }
     public static int guiW() { return mc().getWindow().getGuiScaledWidth(); }
     public static int guiH() { return mc().getWindow().getGuiScaledHeight(); }
+    /** На сервере свой ресурспак (свои модели мечей и т.п.)? */
+    public static boolean serverPack() { try { for (String id : mc().getResourcePackRepository().getSelectedIds()) { String l = id.toLowerCase(); if (l.startsWith("server") || l.startsWith("download") || l.contains("server/")) return true; } } catch (Throwable ignored) {} return false; }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

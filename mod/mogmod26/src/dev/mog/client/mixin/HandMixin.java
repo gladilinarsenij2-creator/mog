@@ -26,8 +26,9 @@ public class HandMixin {
         ps.translate(side * (float) m.s(pf + "x").num, (float) m.s(pf + "y").num, (float) m.s(pf + "z").num);
         // размер и наклон — вокруг самой руки, а не вокруг камеры (иначе меч уезжает и режется)
         float px = side * 0.56f, py = -0.52f, pz = -0.72f, k = (float) m.s(pf + "scale").num;
-        // размер — только на экране (по X и Y), глубина та же: меч не подлезает к камере и не режется
-        ps.translate(px, py, pz); ps.scale(k, k, 1f);
+        // размер — равномерно (у серверных 3D-мечей иначе ломается форма); большой меч отодвигаем, чтобы камера его не резала
+        if (k > 1) ps.translate(0, 0, -(k - 1) * 0.5f);
+        ps.translate(px, py, pz); ps.scale(k, k, k);
         ps.mulPose(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
         ps.translate(-px, -py, -pz);
         float[] r = dev.mog.client.core.Sky.swing(hand == InteractionHand.MAIN_HAND ? c : 0);

@@ -177,6 +177,7 @@ public final class Mc {
     public static void reloadChunks() { try { mc().field_1769.method_3279(); } catch (Throwable ignored) {} }
     public static int guiW() { return mc().method_22683().method_4486(); }
     public static int guiH() { return mc().method_22683().method_4502(); }
+    public static boolean serverPack() { try { for (String id : mc().method_1520().method_29210()) { String l = id.toLowerCase(); if (l.startsWith("server") || l.startsWith("download") || l.contains("server/")) return true; } } catch (Throwable ignored) {} return false; }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

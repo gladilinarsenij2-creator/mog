@@ -38,6 +38,7 @@ public final class MogMarkers {
     private static final long EVENT_MS = 15 * 60_000L, PING_MS = 40_000L;
     private static long lastPing;
 
+    public static int usersVersion() { return mogUsers.size() * 31 + MogSettings.friends.size(); }
     public static boolean isMogUser(String name) {
         if (name == null || name.isEmpty()) return false;
         Minecraft mc = Minecraft.getInstance();
