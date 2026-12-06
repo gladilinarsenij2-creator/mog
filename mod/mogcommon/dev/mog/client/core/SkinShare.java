@@ -78,8 +78,11 @@ public final class SkinShare {
     /** Общая очередь служебных /msg (скин, команда, голос) — одна на всё, чтобы сервер не посчитал спамом. */
     /** Служебные /msg только если игрок сам включил «Обмен с друзьями через ЛС». */
     public static boolean allowed() { return Modules.on("msg_share"); }
+    /** Служебные коды уходят ТОЛЬКО тем, кого ты сам добавил в друзья в лаунчере — никогда случайным игрокам. */
+    private static volatile Set<String> friendsRef = Set.of();
+    public static boolean okTo(String who) { return allowed() && who != null && friendsRef.contains(who.toLowerCase(Locale.ROOT)); }
     public static void send(String to, String text, boolean urgent) {
-        if (!allowed()) return;
+        if (!okTo(to)) return;
         String[] m = { to, text };
         if (urgent) queue.addFirst(m); else queue.add(m);
         while (queue.size() > 120) queue.pollLast();
@@ -88,7 +91,7 @@ public final class SkinShare {
 
     /** Поставить в очередь отправку своего скина игроку. */
     public static void sendTo(String who) {
-        if (mine == null || !allowed()) return;
+        if (mine == null || !okTo(who)) return;
         sentTo.add(who.toLowerCase(Locale.ROOT));
         int n = (mine.length() + CHUNK - 1) / CHUNK;
         for (int i = 0; i < n; i++) {
@@ -99,12 +102,13 @@ public final class SkinShare {
 
     /** Каждый тик: по одному сообщению раз в 1,2 с (чтобы сервер не посчитал спамом). */
     public static void tick(Set<String> mogUsers, Set<String> friends) {
+        if (friends != null) friendsRef = friends;
         if (host == null) return;
         if (!allowed()) { queue.clear(); return; }
         long now = System.currentTimeMillis();
         if (!queue.isEmpty() && now >= nextSend) {
             String[] m = queue.poll();
-            try { host.sendMsg(m[0], m[1]); } catch (Throwable ignored) {}
+            if (okTo(m[0])) try { host.sendMsg(m[0], m[1]); } catch (Throwable ignored) {}
             nextSend = now + (queue.size() > 6 ? 900 : 700);
         }
         if (mine != null && queue.isEmpty() && now >= nextScan) {

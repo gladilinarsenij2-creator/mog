@@ -92,7 +92,7 @@ public final class MogCosmetics {
     }
 
     private static void send(String who) {
-        if (!dev.mog.client.core.SkinShare.allowed()) return;
+        if (!dev.mog.client.core.SkinShare.okTo(who)) return;
         class_310 mc = class_310.method_1551();
         if (mc.method_1562() == null) return;
         sentTo.add(who.toLowerCase(Locale.ROOT));
