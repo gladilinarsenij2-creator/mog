@@ -106,16 +106,6 @@ public final class PulseGui {
         // иконки справа: поиск, настройки (лаунчер), аватар
         int ix = px + pw - 58;
         // большая кнопка: редактор плашек и меча (как карандаш в Pulse)
-        String el = "Редактор HUD"; int ew = g.width(el) + 24, ex = ix - 10 - ew;
-        boolean eh = in(mx, my, ex, py + 6, ew, 16);
-        g.round(ex, py + 6, ew, 16, eh ? 0xFF8E70FF : ACC);
-        Icons.draw(g, "sliders", ex + 6, py + 10, 0xFFFFFFFF); g.text(el, ex + 18, py + 10, 0xFFFFFFFF);
-        editRect = new int[] { ex, py + 6, ew, 16 };
-        String hl = "Меч и руки"; int hw = g.width(hl) + 24, hx = ex - 6 - hw;
-        boolean hh = in(mx, my, hx, py + 6, hw, 16);
-        g.round(hx, py + 6, hw, 16, hh ? 0xFF3A3450 : 0xFF2A2340);
-        Icons.draw(g, "user", hx + 6, py + 10, 0xFFFFFFFF); g.text(hl, hx + 18, py + 10, 0xFFFFFFFF);
-        handRect = new int[] { hx, py + 6, hw, 16 };
         if (page == Page.MODULES) Icons.draw(g, "search", ix, py + 10, query != null || in(mx, my, ix - 2, py + 7, 12, 14) ? TXT : DIM);
         Icons.draw(g, "gear", ix + 16, py + 10, in(mx, my, ix + 14, py + 7, 12, 14) ? TXT : DIM);
         g.round(px + pw - 28, py + 6, 18, 18, 0xFF000000);
@@ -318,6 +308,14 @@ public final class PulseGui {
             Icons.draw(g, DOCK_IC[i], bx + 6, y + 8, act ? 0xFFFFFFFF : DIM);
             if (hov && !act) { String t = DOCK_TIP[i]; int tw = g.width(t) + 10; g.round(bx + 10 - tw / 2, y - 16, tw, 13, POP); g.text(t, bx + 15 - tw / 2, y - 13, TXT); }
         }
+        // слева от панели — «Меч и руки», справа — «Редактор HUD»
+        String hl = "Меч и руки", el = "Редактор HUD";
+        int hw = g.width(hl) + 26, ew = g.width(el) + 26;
+        int hx = x - 8 - hw, ex = x + 12 + DOCK_N * 25 + 8;
+        boolean hh = in(mx, my, hx, y + 2, hw, 20), eh = in(mx, my, ex, y + 2, ew, 20);
+        g.round(hx, y + 2, hw, 20, hh ? 0xFF8E70FF : ACC); Icons.draw(g, "user", hx + 7, y + 8, 0xFFFFFFFF); g.text(hl, hx + 19, y + 8, 0xFFFFFFFF);
+        g.round(ex, y + 2, ew, 20, eh ? 0xFF8E70FF : ACC); Icons.draw(g, "sliders", ex + 7, y + 8, 0xFFFFFFFF); g.text(el, ex + 19, y + 8, 0xFFFFFFFF);
+        handRect = new int[] { hx, y + 2, hw, 20 }; editRect = new int[] { ex, y + 2, ew, 20 };
     }
 
     // ---------------- Кейбинд менеджер ----------------
