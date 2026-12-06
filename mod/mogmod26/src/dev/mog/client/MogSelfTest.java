@@ -148,16 +148,20 @@ public final class MogSelfTest {
             } else if (stage == 8) {
                 var H = dev.mog.client.core.Modules.get("custom_hand");
                 if (t == 1) {
-                    dev.mog.client.core.Modules.get("item_skins").set(false);
+                    dev.mog.client.core.Modules.get("item_skins").set(true); dev.mog.client.core.Modules.get("item_skins").s("sword_art").mode = 2;
                     dev.mog.client.core.Modules.get("motion_blur").set(false);
                     dev.mog.client.core.Modules.get("style_presets").set(false);
                     var d = mc.getResourcePackDirectory().resolve("hit3d");
                     var m = d.resolve("assets/minecraft/models/item"); Files.createDirectories(m);
                     Files.writeString(d.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"3d\",\"min_format\":[88,0],\"max_format\":[88,0]}}");
+                    var tx = d.resolve("assets/minecraft/textures/item"); Files.createDirectories(tx);
+                    var bi = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) bi.setRGB(x, y, 0xFF000000 | ((x + y) % 3 == 0 ? 0x7A3FE0 : 0xB088FF));
+                    javax.imageio.ImageIO.write(bi, "png", tx.resolve("netherite_sword.png").toFile());
                     StringBuilder el = new StringBuilder();
                     for (int i = 0; i < 11; i++) { int a = 2 + i; el.append(i > 0 ? "," : "").append("{\"from\":[" + a + "," + a + ",7],\"to\":[" + (a + 2) + "," + (a + 2) + ",9],\"faces\":{\"north\":{\"uv\":[0,0,2,2],\"texture\":\"#t\"},\"south\":{\"uv\":[0,0,2,2],\"texture\":\"#t\"},\"east\":{\"uv\":[0,0,2,2],\"texture\":\"#t\"},\"west\":{\"uv\":[0,0,2,2],\"texture\":\"#t\"},\"up\":{\"uv\":[0,0,2,2],\"texture\":\"#t\"},\"down\":{\"uv\":[0,0,2,2],\"texture\":\"#t\"}}}"); }
                     el.append(",{\"from\":[1,6,7.5],\"to\":[11,7,8.5],\"rotation\":{\"angle\":-45,\"axis\":\"z\",\"origin\":[6,6,8]},\"faces\":{\"north\":{\"uv\":[0,0,10,1],\"texture\":\"#g\"},\"south\":{\"uv\":[0,0,10,1],\"texture\":\"#g\"},\"up\":{\"uv\":[0,0,10,1],\"texture\":\"#g\"},\"down\":{\"uv\":[0,0,10,1],\"texture\":\"#g\"},\"east\":{\"uv\":[0,0,1,1],\"texture\":\"#g\"},\"west\":{\"uv\":[0,0,1,1],\"texture\":\"#g\"}}}");
-                    Files.writeString(m.resolve("netherite_sword.json"), "{\"parent\":\"minecraft:item/handheld\",\"textures\":{\"t\":\"minecraft:block/amethyst_block\",\"g\":\"minecraft:block/obsidian\",\"particle\":\"minecraft:block/amethyst_block\"},\"elements\":[" + el + "]}");
+                    Files.writeString(m.resolve("netherite_sword.json"), "{\"parent\":\"minecraft:item/handheld\",\"textures\":{\"t\":\"minecraft:item/netherite_sword\",\"g\":\"minecraft:block/obsidian\",\"particle\":\"minecraft:block/amethyst_block\"},\"elements\":[" + el + "]}");
                     var repo = mc.getResourcePackRepository(); repo.reload();
                     var sel = new java.util.ArrayList<>(repo.getSelectedIds()); sel.add("file/hit3d"); repo.setSelected(sel);
                     System.out.println("[MOGTEST] 3д-пак: " + repo.getSelectedIds());
@@ -167,7 +171,7 @@ public final class MogSelfTest {
                     mc.player.getInventory().setSelectedSlot(0);
                     H.set(false);
                 }
-                if (t == 60) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука выкл"); H.set(true); H.s("scale").num = 1.0; H.s("rx").num = 0; H.s("ry").num = 0; H.s("rz").num = 0; H.s("x").num = 0; H.s("y").num = 0; H.s("z").num = 0; }
+                if (t == 60) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука выкл, свой меч=" + dev.mog.client.core.Mc.customItem("netherite_sword")); H.set(true); H.s("scale").num = 1.0; H.s("rx").num = 0; H.s("ry").num = 0; H.s("rz").num = 0; H.s("x").num = 0; H.s("y").num = 0; H.s("z").num = 0; }
                 if (t == 66) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука вкл 1.0"); H.s("scale").num = 1.4; H.s("rx").num = -15; H.s("rz").num = 20; H.s("x").num = -0.1; }
                 if (t == 72) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука 1.4"); }
                 if (t > 80) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }

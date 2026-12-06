@@ -26,8 +26,12 @@ public final class Skins {
             boolean first = applied.isEmpty(); applied = key;
             if (first && sw == 0 && to == 0 && art == 0 && tart == 0) return;
             Mc.PixelMap swMap = art > 0 ? artMap(art) : sw == 0 ? null : map(sw, true);
-            for (String s : SWORDS) Mc.recolorItemSprite("minecraft:item/" + s + "_sword", swMap);
-            Mc.recolorItemSprite("minecraft:item/totem_of_undying", tart > 0 ? pxMap(TotemArt.PX[tart - 1]) : to == 0 ? null : map(to, false));
+            boolean skipped = false;
+            for (String s : SWORDS) { boolean cu = Mc.customItem(s + "_sword"); skipped |= cu && swMap != null; Mc.recolorItemSprite("minecraft:item/" + s + "_sword", cu ? null : swMap); }
+            boolean ct = Mc.customItem("totem_of_undying"); Mc.PixelMap tm = tart > 0 ? pxMap(TotemArt.PX[tart - 1]) : to == 0 ? null : map(to, false);
+            skipped |= ct && tm != null;
+            Mc.recolorItemSprite("minecraft:item/totem_of_undying", ct ? null : tm);
+            if (skipped && !spWarned) { spWarned = true; Mc.notify("Меч или тотем изменён ресурспаком — наш скин на него не ставлю, чтобы не ломать модель"); }
             Mc.invalidateGuiItems();
             swordArt = art > 0 ? SwordArt.PX[art - 1] : null; totemArt = tart > 0 ? TotemArt.PX[tart - 1] : null; version++;
         } catch (Throwable e) { applied = "err"; }

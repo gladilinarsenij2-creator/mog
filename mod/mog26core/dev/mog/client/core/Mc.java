@@ -179,6 +179,17 @@ public final class Mc {
     public static int guiW() { return mc().getWindow().getGuiScaledWidth(); }
     public static int guiH() { return mc().getWindow().getGuiScaledHeight(); }
     /** На сервере свой ресурспак (свои модели мечей и т.п.)? */
+    /** Предмет переделан ресурспаком (своя текстура, модель или 3D)? Тогда наш скин его ломает — не трогаем. */
+    public static boolean customItem(String name) {
+        try {
+            var rm = mc().getResourceManager();
+            for (String p : new String[] { "textures/item/" + name + ".png", "models/item/" + name + ".json", "items/" + name + ".json" }) {
+                var r = rm.getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", p));
+                if (r.isPresent() && !"vanilla".equals(r.get().sourcePackId())) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
     public static boolean serverPack() { try { for (String id : mc().getResourcePackRepository().getSelectedIds()) { String l = id.toLowerCase(); if (l.startsWith("server") || l.startsWith("download") || l.contains("server/")) return true; } } catch (Throwable ignored) {} return false; }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
