@@ -1,21 +1,21 @@
 // Список версий лаунчера. Все версии получают меню MogLauncher в игре.
 module.exports = [
   {
-    id: 'fabric-26.3',
-    title: '26.3',
-    subtitle: 'Fabric · самая новая',
-    desc: 'Minecraft 26.3 «Wilderness Bound» на Fabric: всё меню MogLauncher, HUD, метки, эмоции, свой скин, шейдеры и мини-карта (когда моды выйдут под 26.3).',
-    mc: '26.3',
+    id: 'fabric-26.2',
+    title: '26.2',
+    subtitle: 'Fabric · рекомендуем, всё работает',
+    desc: 'Minecraft 26.2 на Fabric: шейдеры, мини-карта, своё меню MogLauncher, подсветка блока, хитбокс цели, светло в темноте.',
+    mc: '26.2',
     loader: 'fabric',
     java: 25,
     visuals: true
   },
   {
-    id: 'fabric-26.2',
-    title: '26.2',
-    subtitle: 'Fabric · стабильная',
-    desc: 'Minecraft 26.2 на Fabric: шейдеры, мини-карта, своё меню MogLauncher, подсветка блока, хитбокс цели, светло в темноте.',
-    mc: '26.2',
+    id: 'fabric-26.3',
+    title: '26.3',
+    subtitle: 'Fabric · бета, может вылетать',
+    desc: 'Minecraft 26.3 «Wilderness Bound» на Fabric: всё меню MogLauncher, HUD, метки, эмоции, свой скин, шейдеры и мини-карта (когда моды выйдут под 26.3).',
+    mc: '26.3',
     loader: 'fabric',
     java: 25,
     visuals: true

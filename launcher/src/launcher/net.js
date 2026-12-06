@@ -26,6 +26,10 @@ const MIRRORS = [
   ['https://resources.download.minecraft.net', 'https://bmclapi2.bangbang93.com/assets'],
   ['https://libraries.minecraft.net', 'https://bmclapi2.bangbang93.com/maven']
 ];
+// GitHub (обновления лаунчера): если github не открывается без VPN — качаем через публичные прокси.
+// Файл проверяется по размеру и контрольной сумме, поэтому подменить его через прокси нельзя.
+const GH_PROXIES = ['https://ghfast.top/', 'https://gh-proxy.com/', 'https://ghproxy.net/', 'https://gh.llkk.cc/'];
+const isGitHub = (u) => /^https:\/\/(raw\.githubusercontent\.com|github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)\//.test(u);
 function mirrorOf(url) {
   for (const [a, b] of MIRRORS) if (url.startsWith(a)) return b + url.slice(a.length);
   return null;
@@ -45,6 +49,7 @@ function rawFetch(url, opts = {}) {
 
 // Порядок адресов: оригинал x2 → зеркало x2 (или зеркало первым, если оригинал уже подводил)
 function candidates(url) {
+  if (isGitHub(url)) return [url, ...GH_PROXIES.map((p) => p + url)];
   const m = mirrorOf(url);
   if (!m) return [url, url, url];
   return preferMirror ? [m, m, url] : [url, url, m, m];

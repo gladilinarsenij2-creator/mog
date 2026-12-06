@@ -15,9 +15,9 @@ $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,
 $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties,Windows.Media.Control,ContentType=WindowsRuntime]
 $mgr = Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
 if (-not $mgr) { '{"err":"no smtc"}'; exit }
-$in = [Console]::In
-$rd = $in.ReadLineAsync()
+$cmdFile = Join-Path $env:TEMP 'hit-media-cmd.txt'
 $last = ''
+$beat = 0
 function Pick() {
   $all = @($mgr.GetSessions())
   $play = $all | Where-Object { $_.GetPlaybackInfo().PlaybackStatus -eq 4 }
@@ -27,18 +27,16 @@ function Pick() {
   return $mgr.GetCurrentSession()
 }
 while ($true) {
-  if ($rd.IsCompleted) {
-    $c = $rd.Result
-    if ($null -eq $c) { exit }
+  if (Test-Path $cmdFile) {
+    $cmds = @(Get-Content $cmdFile -ErrorAction SilentlyContinue); Remove-Item $cmdFile -Force -ErrorAction SilentlyContinue
     $s = Pick
-    if ($s) {
-      switch ($c.Trim()) {
+    if ($s) { foreach ($c in $cmds) {
+      switch ("$c".Trim()) {
         'toggle' { $null = Await ($s.TryTogglePlayPauseAsync()) ([bool]) }
         'next'   { $null = Await ($s.TrySkipNextAsync()) ([bool]) }
         'prev'   { $null = Await ($s.TrySkipPreviousAsync()) ([bool]) }
       }
-    }
-    $rd = $in.ReadLineAsync()
+    } }
     $last = ''
   }
   $s = Pick
@@ -55,18 +53,20 @@ while ($true) {
     $o = @{ has = [bool]($p -and $p.Title); title = "$($p.Title)"; artist = "$($p.Artist)"; app = "$($s.SourceAppUserModelId)"; playing = $playing; pos = [math]::Round($pos, 1); dur = [math]::Round($dur, 1) }
   }
   $j = ConvertTo-Json $o -Compress
-  if ($j -ne $last) { $j; $last = $j }
+  $beat++
+  if ($j -ne $last -or $beat % 10 -eq 0) { [Console]::Out.WriteLine($j); [Console]::Out.Flush(); $last = $j }
   Start-Sleep -Milliseconds 400
 }
 `;
 
-let proc = null, state = { has: false }, buf = '', restarts = 0, stamp = 0;
+let proc = null, state = { has: false }, buf = '', restarts = 0, stamp = 0, lastErr = '';
 
 function start() {
   if (process.platform !== 'win32' || proc) return;
   const file = path.join(os.tmpdir(), 'hit-media.ps1');
   try { fs.writeFileSync(file, '﻿' + PS, 'utf8'); } catch { return; }
-  proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  proc.stderr.on('data', (d) => { lastErr = String(d).slice(0, 300); });
   proc.stdout.setEncoding('utf8');
   proc.stdout.on('data', (d) => {
     buf += d;
@@ -83,7 +83,7 @@ function start() {
 
 /** Текущий трек: { has, title, artist, app, playing, pos, dur } (pos сдвигаем, пока играет). */
 function get() {
-  if (!state.has) return { has: false };
+  if (!state.has || Date.now() - stamp > 15000) return { has: false };
   const s = { ...state };
   if (s.playing && stamp) { s.pos = Math.min(s.dur || 1e9, (s.pos || 0) + (Date.now() - stamp) / 1000); }
   const a = (s.app || '').toLowerCase();
@@ -93,9 +93,10 @@ function get() {
 
 function command(c) {
   if (!proc || !['toggle', 'next', 'prev'].includes(c)) return false;
-  try { proc.stdin.write(c + '\n'); return true; } catch { return false; }
+  try { fs.appendFileSync(path.join(os.tmpdir(), 'hit-media-cmd.txt'), c + '\r\n'); return true; } catch { return false; }
 }
 
 function stop() { try { proc && proc.kill(); } catch {} proc = null; restarts = 99; }
 
-module.exports = { start, get, command, stop };
+function debug() { return { running: !!proc, lastErr, state, age: stamp ? Date.now() - stamp : -1 }; }
+module.exports = { start, get, command, stop, debug };

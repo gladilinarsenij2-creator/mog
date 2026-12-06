@@ -46,6 +46,8 @@ let db = load();
 const allVersions = () => [...VERSIONS, ...(db.custom || []), ...(db.packs || [])];
 const catalog = require('./src/launcher/catalog');
 if (!allVersions().some((v) => v.id === db.selected)) db.selected = VERSIONS[0].id;
+// 26.3 вылетает — один раз переводим на стабильную 26.2
+if (!db.mig262) { if (db.selected === 'fabric-26.3') db.selected = 'fabric-26.2'; db.mig262 = true; try { save(db); } catch {} }
 if (!db.account) db.account = { type: 'offline', name: 'Player' };
 db.settings = { ...defaults.settings, ...db.settings };
 if (db.settings.closeOnLaunch && db.settings.afterLaunch === 'stay') db.settings.afterLaunch = 'hide';
@@ -62,14 +64,14 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'src', 'ui', 'index.html'));
   win.once('ready-to-show', () => win.show());
 }
-app.whenReady().then(() => {
+app.whenReady().then(() => { try { app.configureHostResolver({ secureDnsMode: 'automatic', secureDnsServers: ['https://dns.google/dns-query', 'https://cloudflare-dns.com/dns-query', 'https://dns.quad9.net/dns-query'] }); } catch {} }).then(() => {
   createWindow();
   // мост к моду в игре: музыка и голос
   bridge.start((data) => send('bridge:sync', data)).catch(() => {});
   try { require('./src/launcher/media').start(); } catch {}
   // микрофон для голосового чата — разрешаем только своему окну
   const { session } = require('electron');
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'audioCapture'));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'audioCapture' || perm === 'local-fonts'));
 });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { try { require('./src/launcher/media').stop(); } catch {} });

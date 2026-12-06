@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="pulse.css" />
+  <script src="fonts-picker.js"></script>
 </head>
 <body>
   <canvas id="bg"></canvas>
@@ -481,6 +482,10 @@
             <span><b>Оперативная память</b><small>Сколько ОЗУ отдать игре</small></span>
             <input type="range" id="ram" min="2" max="16" step="1" />
             <b id="ramVal" class="ram-val">4 ГБ</b>
+          </div>
+          <div class="setting">
+            <span><b>Шрифт лаунчера</b><small>Больше 100 шрифтов на выбор — с предпросмотром и поиском</small></span>
+            <button class="btn" id="fontPick"><b id="fontName">Обычный</b> · выбрать</button>
           </div>
           <div class="setting col">
             <span><b>Поведение лаунчера после запуска</b><small>Что делать с окном лаунчера, когда игра запустилась</small></span>
