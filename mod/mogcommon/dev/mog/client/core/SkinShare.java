@@ -76,7 +76,10 @@ public final class SkinShare {
     }
 
     /** Общая очередь служебных /msg (скин, команда, голос) — одна на всё, чтобы сервер не посчитал спамом. */
+    /** Служебные /msg только если игрок сам включил «Обмен с друзьями через ЛС». */
+    public static boolean allowed() { return Modules.on("msg_share"); }
     public static void send(String to, String text, boolean urgent) {
+        if (!allowed()) return;
         String[] m = { to, text };
         if (urgent) queue.addFirst(m); else queue.add(m);
         while (queue.size() > 120) queue.pollLast();
@@ -85,7 +88,7 @@ public final class SkinShare {
 
     /** Поставить в очередь отправку своего скина игроку. */
     public static void sendTo(String who) {
-        if (mine == null) return;
+        if (mine == null || !allowed()) return;
         sentTo.add(who.toLowerCase(Locale.ROOT));
         int n = (mine.length() + CHUNK - 1) / CHUNK;
         for (int i = 0; i < n; i++) {
@@ -97,6 +100,7 @@ public final class SkinShare {
     /** Каждый тик: по одному сообщению раз в 1,2 с (чтобы сервер не посчитал спамом). */
     public static void tick(Set<String> mogUsers, Set<String> friends) {
         if (host == null) return;
+        if (!allowed()) { queue.clear(); return; }
         long now = System.currentTimeMillis();
         if (!queue.isEmpty() && now >= nextSend) {
             String[] m = queue.poll();
@@ -109,7 +113,7 @@ public final class SkinShare {
             for (String nm : host.online()) {
                 String l = nm.toLowerCase(Locale.ROOT);
                 if (l.equalsIgnoreCase(me) || sentTo.contains(l)) continue;
-                if (mogUsers.contains(l) || friends.contains(l)) { sendTo(nm); break; }
+                if (mogUsers.contains(l)) { sendTo(nm); break; } // только тем, у кого точно MogLauncher — остальным коды не шлём
             }
         }
     }

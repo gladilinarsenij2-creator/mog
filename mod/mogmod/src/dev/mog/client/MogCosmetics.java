@@ -92,6 +92,7 @@ public final class MogCosmetics {
     }
 
     private static void send(String who) {
+        if (!dev.mog.client.core.SkinShare.allowed()) return;
         class_310 mc = class_310.method_1551();
         if (mc.method_1562() == null) return;
         sentTo.add(who.toLowerCase(Locale.ROOT));
@@ -107,7 +108,7 @@ public final class MogCosmetics {
         for (class_640 info : mc.method_1562().method_2880()) {
             String n = info.method_2966().name(), l = n.toLowerCase(Locale.ROOT);
             if (n.equalsIgnoreCase(me) || sentTo.contains(l)) continue;
-            if (MogSettings.friends.contains(l) || MogMarkers.mogUsers.contains(l)) { send(n); return; }
+            if (MogMarkers.mogUsers.contains(l)) { send(n); return; }
         }
     }
 

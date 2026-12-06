@@ -63,7 +63,7 @@ public class MogClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, c) -> dev.mog.client.core.SkinShare.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()));
         dev.mog.client.core.Bridge.configDir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
         dev.mog.client.core.SkinShare.host = new dev.mog.client.core.SkinShare.Host() {
-            public void sendMsg(String to, String text) { var c = net.minecraft.class_310.method_1551().method_1562(); if (c != null) c.method_45730("msg " + to + " " + text); }
+            public void sendMsg(String to, String text) { if (!dev.mog.client.core.SkinShare.allowed()) return; var c = net.minecraft.class_310.method_1551().method_1562(); if (c != null) c.method_45730("msg " + to + " " + text); }
             public java.util.List<String> online() { var c = net.minecraft.class_310.method_1551().method_1562(); java.util.List<String> l = new java.util.ArrayList<>(); if (c != null) for (var i : c.method_2880()) l.add(i.method_2966().name()); return l; }
             public String me() { var p = net.minecraft.class_310.method_1551().field_1724; return p == null ? "" : p.method_5820().toLowerCase(java.util.Locale.ROOT); }
             public Object texture(String key, int[] argb) {

@@ -223,7 +223,7 @@ public final class MogMarkers {
             if (n.equalsIgnoreCase(me) || sent >= 6) continue;
             boolean mate = MogSettings.friends.contains(n.toLowerCase(Locale.ROOT));
             if (!mate) for (var pl : MogTeam.mates(mc, 8)) if (pl.method_5820().equalsIgnoreCase(n)) mate = true;
-            if (mate) { mc.method_1562().method_45730("msg " + n + " " + msg); sent++; }
+            if (mate && dev.mog.client.core.SkinShare.allowed() && mogUsers.contains(n.toLowerCase(Locale.ROOT))) { mc.method_1562().method_45730("msg " + n + " " + msg); sent++; } // без MogLauncher у друга — не шлём ему коды
         }
     }
 

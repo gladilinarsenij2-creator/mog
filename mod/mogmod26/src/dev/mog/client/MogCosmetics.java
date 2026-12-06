@@ -89,6 +89,7 @@ public final class MogCosmetics {
     }
 
     private static void send(String who) {
+        if (!dev.mog.client.core.SkinShare.allowed()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() == null) return;
         sentTo.add(who.toLowerCase(Locale.ROOT));
@@ -104,7 +105,7 @@ public final class MogCosmetics {
         for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
             String n = info.getProfile().name(), l = n.toLowerCase(Locale.ROOT);
             if (n.equalsIgnoreCase(me) || sentTo.contains(l)) continue;
-            if (MogSettings.friends.contains(l) || MogMarkers.mogUsers.contains(l)) { send(n); return; }
+            if (MogMarkers.mogUsers.contains(l)) { send(n); return; }
         }
     }
 

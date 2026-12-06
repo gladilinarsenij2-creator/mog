@@ -71,7 +71,7 @@ public class MogClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, c) -> dev.mog.client.core.SkinShare.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()));
         dev.mog.client.core.Bridge.configDir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
         dev.mog.client.core.SkinShare.host = new dev.mog.client.core.SkinShare.Host() {
-            public void sendMsg(String to, String text) { var c = net.minecraft.client.Minecraft.getInstance().getConnection(); if (c != null) c.sendCommand("msg " + to + " " + text); }
+            public void sendMsg(String to, String text) { if (!dev.mog.client.core.SkinShare.allowed()) return; var c = net.minecraft.client.Minecraft.getInstance().getConnection(); if (c != null) c.sendCommand("msg " + to + " " + text); }
             public java.util.List<String> online() { var c = net.minecraft.client.Minecraft.getInstance().getConnection(); java.util.List<String> l = new java.util.ArrayList<>(); if (c != null) for (var i : c.getOnlinePlayers()) l.add(i.getProfile().name()); return l; }
             public String me() { var p = net.minecraft.client.Minecraft.getInstance().player; return p == null ? "" : p.getScoreboardName().toLowerCase(java.util.Locale.ROOT); }
             public Object texture(String key, int[] argb) {
