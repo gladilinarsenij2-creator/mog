@@ -786,7 +786,7 @@ public final class Features {
         double fd = Mc.fallDistance();
         if (Mc.onGround() || fd < 3.5) return y;
         int dmg = (int) Math.ceil(fd - 3);
-        String s = "Падение: −" + (dmg / 2.0) + "❤";
+        String s = "Падение: -" + (dmg / 2.0) + " серд.";
         g.textS(s, cx - g.width(s) / 2, y, dmg >= Mc.hp() ? RED : YELLOW);
         return y + 11;
     }

@@ -196,7 +196,7 @@ public final class MogSelfTest {
                     mc.getConnection().sendCommand("summon husk ^ ^ ^4 {NoAI:1b,PersistenceRequired:1b}"); }
                 if (t == 360) { for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.monster.zombie.Husk h && h.distanceTo(mc.player) < 8) { dev.mog.client.core.Features.deathTest(h, 2); System.out.println("[MOGTEST] смерть: телекинез"); break; } }
                 if (t == 378) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] телекинез + осень"); }
-                if (t == 400) { mc.getConnection().sendCommand("tp @s ~ ~25 ~"); }
+                if (t == 400) { mc.getConnection().sendCommand("tp @s ~ ~25 ~ ~ 80"); }
                 if (t == 412) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] круг приземления, падение=" + mc.player.fallDistance); }
                 if (t > 440) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
