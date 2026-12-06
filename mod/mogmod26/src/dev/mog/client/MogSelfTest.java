@@ -105,7 +105,7 @@ public final class MogSelfTest {
                 dev.mog.client.core.Modules.get("motion_blur").s("strength").num = 35;
                 dev.mog.client.core.Modules.get("item_skins").s("sword_art").mode = 2;
                 dev.mog.client.core.Modules.get("item_skins").s("totem_art").mode = 1;
-                dev.mog.client.core.Modules.get("hand_glow").set(true);
+                dev.mog.client.core.Modules.get("hand_glow").set(false);
                 dev.mog.client.core.Modules.get("style_presets").s("style").mode = 0;
                 dev.mog.client.core.Modules.get("style_presets").set(true);
                 dev.mog.client.core.Modules.get("custom_hand").set(true);
