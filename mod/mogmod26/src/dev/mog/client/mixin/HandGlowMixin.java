@@ -54,7 +54,7 @@ public class HandGlowMixin {
         for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
             if (solid[y * 16 + x]) continue;
             int best = 9;
-            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { if (dx != 0 && dy != 0) continue;
                 int xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx > 15 || yy > 15 || !solid[yy * 16 + xx]) continue;
                 best = Math.min(best, Math.max(Math.abs(dx), Math.abs(dy)));
             }
@@ -70,7 +70,7 @@ public class HandGlowMixin {
             float z = 0.5f;
             for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
                 int d = mask[y * 16 + x]; if (d == 0) continue;
-                int c = (d == 1 ? 0xA0 : 0x00) << 24 | rgb; if (d != 1) continue;
+                int c = 0x58 << 24 | rgb; if (d != 1) continue;
                 float x0 = x / 16f, x1 = (x + 1) / 16f, y0 = 1 - (y + 1) / 16f, y1 = 1 - y / 16f;
                 v.addVertex(pose, x0, y0, z).setColor(c); v.addVertex(pose, x1, y0, z).setColor(c); v.addVertex(pose, x1, y1, z).setColor(c); v.addVertex(pose, x0, y1, z).setColor(c);
                 v.addVertex(pose, x0, y1, z).setColor(c); v.addVertex(pose, x1, y1, z).setColor(c); v.addVertex(pose, x1, y0, z).setColor(c); v.addVertex(pose, x0, y0, z).setColor(c);

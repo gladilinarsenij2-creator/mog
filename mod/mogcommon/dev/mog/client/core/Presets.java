@@ -29,7 +29,6 @@ public final class Presets {
                 on("jump_circles", true); mode("jump_circles", "style", 2);
                 on("kill_effect", true); mode("kill_effect", "type", 4);
                 on("item_skins", true); mode("item_skins", "sword_art", 2);
-                on("hand_glow", true); mode("hand_glow", "color", 6);
                 on("trails", true); mode("trails", "type", 4);
             }
             case 1 -> { // космос
