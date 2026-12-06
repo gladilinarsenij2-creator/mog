@@ -95,6 +95,7 @@ public final class PulseGui {
                 tx += g.width(c.title) + 14;
             }
         } else {
+            tx += g.width(switch (page) { case MARKS -> "Метки"; case EVENTS -> "Текущие ивенты"; case CONFIGS -> "Конфигурации"; case BINDS -> "Кейбинд менеджер"; case COSMETICS -> "Косметика"; case ACCOUNTS -> "Аккаунты"; case TEAM -> "Команда и голос"; case MUSIC -> "Музыка"; case MODS -> "Установленные моды"; case HELP -> "Помощь"; default -> ""; }) + 10;
             String t = switch (page) { case MARKS -> "Метки"; case EVENTS -> "Текущие ивенты"; case CONFIGS -> "Конфигурации"; case BINDS -> "Кейбинд менеджер"; case COSMETICS -> "Косметика"; case ACCOUNTS -> "Аккаунты"; case TEAM -> "Команда и голос"; case MUSIC -> "Музыка"; case MODS -> "Установленные моды"; case HELP -> "Помощь"; default -> ""; };
             g.text(t, tx, py + 12, TXT);
             if (page == Page.CONFIGS) {
@@ -308,14 +309,6 @@ public final class PulseGui {
             Icons.draw(g, DOCK_IC[i], bx + 6, y + 8, act ? 0xFFFFFFFF : DIM);
             if (hov && !act) { String t = DOCK_TIP[i]; int tw = g.width(t) + 10; g.round(bx + 10 - tw / 2, y - 16, tw, 13, POP); g.text(t, bx + 15 - tw / 2, y - 13, TXT); }
         }
-        // слева от панели — «Меч и руки», справа — «Редактор HUD»
-        String hl = "Меч и руки", el = "Редактор HUD";
-        int hw = g.width(hl) + 26, ew = g.width(el) + 26;
-        int hx = x - 8 - hw, ex = x + 12 + DOCK_N * 25 + 8;
-        boolean hh = in(mx, my, hx, y + 2, hw, 20), eh = in(mx, my, ex, y + 2, ew, 20);
-        g.round(hx, y + 2, hw, 20, hh ? 0xFF8E70FF : ACC); Icons.draw(g, "user", hx + 7, y + 8, 0xFFFFFFFF); g.text(hl, hx + 19, y + 8, 0xFFFFFFFF);
-        g.round(ex, y + 2, ew, 20, eh ? 0xFF8E70FF : ACC); Icons.draw(g, "sliders", ex + 7, y + 8, 0xFFFFFFFF); g.text(el, ex + 19, y + 8, 0xFFFFFFFF);
-        handRect = new int[] { hx, y + 2, hw, 20 }; editRect = new int[] { ex, y + 2, ew, 20 };
     }
 
     // ---------------- Кейбинд менеджер ----------------
