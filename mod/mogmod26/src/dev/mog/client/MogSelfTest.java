@@ -181,12 +181,17 @@ public final class MogSelfTest {
             } else if (stage == 9) {
                 if (t == 1) {
                     dev.mog.client.core.Modules.get("custom_hand").set(false);
-                    mc.getConnection().sendCommand("fill ~-12 ~ ~-12 ~12 ~4 ~12 air"); mc.getConnection().sendCommand("tp @s ~ ~ ~ -90 15");
+                    var c = mc.getConnection();
+                    c.sendCommand("fill ~-14 ~ ~-14 ~14 ~4 ~14 air"); c.sendCommand("fill ~-14 ~-2 ~-14 ~14 ~-2 ~14 water"); c.sendCommand("fill ~-14 ~-1 ~-14 ~14 ~-1 ~14 ice");
+                    c.sendCommand("tp @s ~ ~ ~ -90 12");
                 }
-                if (t == 10) { var p = mc.player; double yaw = Math.toRadians(p.getYRot()); double lx = -Math.sin(yaw), lz = Math.cos(yaw);
-                    dev.mog.client.core.Bukhanka.start(p.getX() + lx * 6, p.getY(), p.getZ() + lz * 6, -lz, lx, null); System.out.println("[MOGTEST] буханка поехала"); }
-                for (int k : new int[] { 40, 66, 80, 100, 125, 140, 160 }) if (t == 10 + k) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] буханка t=" + k / 20.0 + " квадов=" + dev.mog.client.core.WorldFx.build(p0(mc)[0], p0(mc)[1], p0(mc)[2]).size()); }
-                if (t > 180) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                for (int st = 0; st < 3; st++) {
+                    int base = 20 + st * 300;
+                    if (t == base) { MogWorld.bukStage = st; var p = mc.player; double yaw = Math.toRadians(p.getYRot()); double lx = -Math.sin(yaw), lz = Math.cos(yaw);
+                        dev.mog.client.core.Bukhanka.start(p.getX() + lx * 6, p.getY(), p.getZ() + lz * 6, -lz, lx, null); System.out.println("[MOGTEST] буханка, этап " + st); }
+                    for (int k : new int[] { 60, 100 }) if (t == base + k) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] буханка этап=" + st + " t=" + k / 20.0); }
+                }
+                if (t > 920) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

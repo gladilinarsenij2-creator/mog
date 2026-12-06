@@ -189,7 +189,7 @@ public final class WorldFx {
         try { if (Modules.on("target_ring")) targetRing(out, cx, cy, cz, now, t); } catch (Throwable ignored) {}
         try { if (Modules.on("jump_circles")) jumpRings(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { killFx(out, cx, cy, cz, now); } catch (Throwable ignored) {}
-        try { if (Bukhanka.count() > 0) Bukhanka.build((p, c) -> { Quad q = new Quad(); System.arraycopy(p, 0, q.p, 0, 12); System.arraycopy(c, 0, q.c, 0, 4); out.add(q); }, cx, cy, cz, now); } catch (Throwable ignored) {}
+
         try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hitboxes")) hitboxes(out, cx, cy, cz, t); } catch (Throwable ignored) {}
         try { if (Modules.on("trails") && Modules.get("trails").s("type").mode == 4) ribbon(out, cx, cy, cz, now); } catch (Throwable ignored) {}
@@ -197,6 +197,13 @@ public final class WorldFx {
         return out;
     }
 
+    /** Квады «Буханки» — рисуются отдельно, после воды и льда, иначе полупрозрачные блоки их закрашивают. */
+    public static List<Quad> buildLate(double cx, double cy, double cz) {
+        List<Quad> out = new ArrayList<>();
+        if (!Mc.inGame() || Bukhanka.count() == 0) return out;
+        try { Bukhanka.build((p, c) -> { Quad q = new Quad(); System.arraycopy(p, 0, q.p, 0, 12); System.arraycopy(c, 0, q.c, 0, 4); out.add(q); }, cx, cy, cz, System.currentTimeMillis()); } catch (Throwable ignored) {}
+        return out;
+    }
     private static final List<double[]> trail = new ArrayList<>();
     /** «Trails: Лента» — плавная лента за спиной (видно в F5). */
     private static void ribbon(List<Quad> out, double cx, double cy, double cz, long now) {

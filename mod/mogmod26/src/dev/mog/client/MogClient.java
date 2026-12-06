@@ -129,6 +129,9 @@ public class MogClient implements ClientModInitializer {
         LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register(MogWorld::blockOutline);
         LevelRenderEvents.AFTER_SOLID_FEATURES.register(MogWorld::targetBox);
         LevelRenderEvents.AFTER_SOLID_FEATURES.register(MogWorld::fx);
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(c -> MogWorld.fxLate(c, 0));
+        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(c -> MogWorld.fxLate(c, 1));
+        LevelRenderEvents.AFTER_TRANSLUCENT_FEATURES.register(c -> MogWorld.fxLate(c, 2));
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> r)
                 { helper.register(new MogCosmeticLayer((net.minecraft.client.renderer.entity.RenderLayerParent) r)); }

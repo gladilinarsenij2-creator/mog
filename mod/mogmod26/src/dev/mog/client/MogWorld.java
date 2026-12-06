@@ -77,6 +77,17 @@ public final class MogWorld {
         ps.popPose();
     }
 
+    /** 0 — после твёрдых, 1 — после полупрозрачного ландшафта (вода, лёд), 2 — после полупрозрачных фич. */
+    public static int bukStage = 1;
+    public static void fxLate(LevelRenderContext ctx, int stage) {
+        if (stage != bukStage) return;
+        Vec3 c = cam(ctx);
+        var qs = dev.mog.client.core.WorldFx.buildLate(c.x, c.y, c.z);
+        if (qs.isEmpty()) return;
+        ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.debugQuads(), (pose, v) -> {
+            for (var q : qs) for (int i = 0; i < 4; i++) v.addVertex(pose, q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]).setColor(q.c[i]);
+        });
+    }
     /** Круг на цели, метка и круги прыжка (геометрия из WorldFx). */
     public static void fx(LevelRenderContext ctx) {
         Vec3 c = cam(ctx);
