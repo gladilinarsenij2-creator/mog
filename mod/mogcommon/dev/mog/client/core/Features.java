@@ -555,10 +555,10 @@ public final class Features {
         if (Modules.on("cooldowns_hud")) cooldowns(g); HudLayout.flush();
         if (Modules.on("keystrokes")) keystrokes(g); HudLayout.flush();
         if (Modules.on("players_near")) playersNear(g); HudLayout.flush();
-        try { if (Modules.on("coords_hud")) coordsHud(g); } catch (Throwable ignored) {} HudLayout.flush();
-        try { if (Modules.on("module_list")) moduleList(g); } catch (Throwable ignored) {} HudLayout.flush();
-        try { if (Modules.on("session_stats")) sessionStats(g); } catch (Throwable ignored) {} HudLayout.flush();
-        try { totemTracker(g); } catch (Throwable ignored) {} HudLayout.flush();
+        if (Modules.on("coords_hud")) scaled(g, () -> coordsHud(g));
+        if (Modules.on("module_list")) scaled(g, () -> moduleList(g));
+        if (Modules.on("session_stats")) scaled(g, () -> sessionStats(g));
+        scaled(g, () -> totemTracker(g));
         if (Modules.on("hotkeys")) hotkeys(g); HudLayout.flush();
         Module lm = Modules.get("launcher_music");
         if (lm.s("hud").bool && lm.s("style").mode == 0) {
@@ -876,6 +876,17 @@ public final class Features {
         }
     }
 
+    /** Новые плашки рисуются в том же размере, что и остальные (PK). */
+    private static boolean scaledOn;
+    private static void scaled(Gx g, Runnable r) {
+        g.push(PK); scaledOn = true;
+        try { r.run(); } catch (Throwable ignored) {} finally { scaledOn = false; g.pop(); HudLayout.flush(); }
+    }
+    /** Место плашки с учётом масштаба PK: возвращает x,y уже в масштабе. */
+    private static int[] at(String id, int w, int h) {
+        int[] p = HudLayout.pos(id, Math.round(w * PK), Math.round(h * PK));
+        return new int[] { Math.round(p[0] / PK), Math.round(p[1] / PK) };
+    }
     // ---------- координаты ----------
     private static void coordsHud(Gx g) {
         Module m = Modules.get("coords_hud"); double[] p = Mc.myPos();
@@ -893,7 +904,7 @@ public final class Features {
         }
         int w = 30; for (String[] r : rows) w = Math.max(w, g.width(r[1]) + 44);
         int h = 8 + rows.size() * 11;
-        int[] pos = HudLayout.pos("coords_hud", w, h); int x = pos[0], y = pos[1];
+        int[] pos = at("coords_hud", w, h); int x = pos[0], y = pos[1];
         g.round(x, y, w, h, BG); g.round(x, y + 3, 2, h - 6, ACC);
         int yy = y + 5;
         for (String[] r : rows) { g.text(r[0], x + 7, yy, DIM); g.text(r[1], x + 38, yy, TEXT); yy += 11; }
@@ -908,7 +919,7 @@ public final class Features {
         if (m.s("sort").mode == 0) names.sort((a, b) -> g.width(b) - g.width(a)); else names.sort(String::compareTo);
         int n = Math.min(names.size(), (int) m.s("max").num), w = 0;
         for (int i = 0; i < n; i++) w = Math.max(w, g.width(names.get(i)) + 12);
-        int[] pos = HudLayout.pos("module_list", w, n * 12); int x = pos[0], y = pos[1];
+        int[] pos = at("module_list", w, n * 12); int x = pos[0], y = pos[1];
         double t = System.currentTimeMillis() / 1000.0;
         for (int i = 0; i < n; i++) {
             String s = names.get(i); int lw = g.width(s) + 12, lx = x + w - lw;
@@ -928,7 +939,7 @@ public final class Features {
         String kd = sessDeaths == 0 ? String.valueOf(sessKills) : String.format("%.2f", sessKills / (double) sessDeaths);
         String[][] rows = { { "Убийства", String.valueOf(sessKills) }, { "Смерти", String.valueOf(sessDeaths) }, { "У/С", kd }, { "В игре", time } };
         int w = 120, h = 22 + rows.length * 11;
-        int[] pos = HudLayout.pos("session_stats", w, h); int x = pos[0], y = pos[1];
+        int[] pos = at("session_stats", w, h); int x = pos[0], y = pos[1];
         box(g, x, y, w, h, "Сессия");
         int yy = y + 21;
         for (String[] r : rows) { g.text(r[0], x + 7, yy, DIM); g.text(r[1], x + w - 7 - g.width(r[1]), yy, TEXT); yy += 11; }
@@ -955,7 +966,7 @@ public final class Features {
         List<String> live = new ArrayList<>(); for (var e : pops.entrySet()) if (now - popAt.getOrDefault(e.getKey(), 0L) < 120_000) live.add(e.getKey());
         if (live.isEmpty()) return;
         int n = Math.min(6, live.size()), w = 130, h = 22 + n * 12;
-        int[] pos = HudLayout.pos("totem_tracker", w, h); int x = pos[0], y = pos[1];
+        int[] pos = at("totem_tracker", w, h); int x = pos[0], y = pos[1];
         box(g, x, y, w, h, "Снос тотемов");
         int yy = y + 21;
         for (int i = live.size() - n; i < live.size(); i++) {
