@@ -189,7 +189,6 @@ public final class WorldFx {
         try { if (Modules.on("target_ring")) targetRing(out, cx, cy, cz, now, t); } catch (Throwable ignored) {}
         try { if (Modules.on("jump_circles")) jumpRings(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { killFx(out, cx, cy, cz, now); } catch (Throwable ignored) {}
-        try { landing(out, cx, cy, cz, t); } catch (Throwable ignored) {}
 
         try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hitboxes")) hitboxes(out, cx, cy, cz, t); } catch (Throwable ignored) {}
@@ -202,6 +201,7 @@ public final class WorldFx {
     public static List<Quad> buildLate(double cx, double cy, double cz) {
         List<Quad> out = new ArrayList<>();
         if (!Mc.inGame() || Bukhanka.count() == 0) return out;
+        try { landing(out, cx, cy, cz, System.currentTimeMillis() / 1000.0); } catch (Throwable ignored) {}
         try { Bukhanka.build((p, c) -> { Quad q = new Quad(); System.arraycopy(p, 0, q.p, 0, 12); System.arraycopy(c, 0, q.c, 0, 4); out.add(q); }, cx, cy, cz, System.currentTimeMillis()); } catch (Throwable ignored) {}
         return out;
     }
@@ -213,7 +213,7 @@ public final class WorldFx {
         double fall = Mc.fallDistance() + (p[1] - gy); if (fall < 3.5) return;
         double dmg = Math.ceil(fall - 3); boolean lethal = dmg >= Mc.hp() + Mc.absorb();
         int col = lethal ? 0xFF3B4E : dmg >= 6 ? 0xFACC15 : 0x4ADE80;
-        double x = p[0] - cx, y = gy - cy + 0.03, z = p[2] - cz, pulse = 0.08 * Math.sin(t * 8);
+        double x = p[0] - cx, y = gy - cy + 0.06, z = p[2] - cz, pulse = 0.08 * Math.sin(t * 8);
         ring(out, x, y, z, 0.55 + pulse, 0.7 + pulse, argb(220, col), argb(60, col), 40);
         ring(out, x, y, z, 0, 0.5, argb(40, col), argb(90, col), 40);
     }
