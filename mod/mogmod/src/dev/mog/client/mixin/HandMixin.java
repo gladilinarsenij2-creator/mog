@@ -25,9 +25,8 @@ public class HandMixin {
         ps.method_46416(side * (float) m.s(pf + "x").num, (float) m.s(pf + "y").num, (float) m.s(pf + "z").num);
         // размер и наклон — вокруг самой руки, а не вокруг камеры (иначе меч уезжает и режется)
         float px = side * 0.56f, py = -0.52f, pz = -0.72f, k = (float) m.s(pf + "scale").num;
-        // размер — равномерно (у серверных 3D-мечей иначе ломается форма); большой меч отодвигаем, чтобы камера его не резала
-        if (k > 1) ps.method_46416(0, 0, -(k - 1) * 0.5f);
-        ps.method_46416(px, py, pz); ps.method_22905(k, k, k);
+        // размер — только на экране (по X и Y), глубина та же: меч не подлезает к камере и не режется
+        ps.method_46416(px, py, pz); ps.method_22905(k, k, 1f);
         ps.method_22907(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
         ps.method_46416(-px, -py, -pz);
         float[] r = dev.mog.client.core.Sky.swing(hand == class_1268.field_5808 ? c : 0);
@@ -36,5 +35,10 @@ public class HandMixin {
     @Inject(method = "method_3228", at = @At("RETURN"), require = 0, remap = false)
     private void mog$handOut(class_742 p, float a, float b, class_1268 hand, float c, class_1799 st, float d, class_4587 ps, class_11659 out, int light, CallbackInfo ci) {
         ps.method_22909();
+    }
+    @Inject(method = "method_22976", at = @At("HEAD"), require = 0, remap = false)
+    private void mog$noLag(float pt, class_4587 ps, class_11659 out, net.minecraft.class_746 p, int light, CallbackInfo ci) {
+        if (!Modules.on("motion_blur") || p == null) return;
+        p.field_3916 = p.field_3914 = p.method_36455(); p.field_3932 = p.field_3931 = p.method_36454();
     }
 }
