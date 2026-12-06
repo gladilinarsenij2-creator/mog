@@ -119,6 +119,8 @@ public final class MogSelfTest {
                 if (best != null) mc.gameMode.attack(mc.player, best);
             } else if (stage == 6 && t == 10) {
                 System.out.println("[MOGTEST] эффектов убийства в очереди: " + dev.mog.client.core.WorldFx.killCount());
+            } else if (stage == 6 && (t == 41 || t == 52)) {
+                if (t == 41) mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)); else mc.gui.setScreen(null);
             } else if (stage == 6 && (t == 12 || t == 24 || t == 36 || t == 46 || t == 60)) {
                 if (t == 36 || t == 46) mc.player.setYRot(mc.player.getYRot() + 25);
                 net.minecraft.client.Screenshot.grab(mc, false);

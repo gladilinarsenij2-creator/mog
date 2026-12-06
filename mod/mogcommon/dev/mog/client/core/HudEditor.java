@@ -37,27 +37,34 @@ public final class HudEditor {
     private int[] tabRect, skinRect;
     public static Runnable openSkins;
     /** Полоска снизу: «Основная рука | ЛКМ Двигать | Колесо Размер | ПКМ Настройки | СКМ Сброс». */
+    private static void pill(Gx g, int x, int y, int w, int h, int c) {
+        int r = RoundRect.radius; RoundRect.radius = 64; try { g.round(x, y, w, h, c); } finally { RoundRect.radius = r; }
+    }
     private void handBar(Gx g, int mx, int my, int y) {
         String tab = handTab == 0 ? "Основная рука" : "Вторая рука";
         String[][] hints = { { "ЛКМ", "Двигать" }, { "Колесо", "Размер" }, { "ПКМ", "Настройки" }, { "СКМ", "Сброс" } };
-        int tw = g.width(tab) + 22, sw = g.width("Скины") + 22, total = tw + 8 + sw + 8;
-        for (String[] hh : hints) total += g.width(hh[0]) + 8 + g.width(hh[1]) + 14;
-        int x = g.w() / 2 - total / 2;
-        g.round(x - 4, y - 3, total + 8, 18, 0xF0111116);
-        boolean th = mx >= x && mx < x + tw && my >= y - 2 && my < y + 14;
-        g.round(x, y - 1, tw, 14, th ? 0xFF9B7BFF : 0xFF7C5CFF);
-        Icons.draw(g, "sliders", x + 4, y + 2, 0xFFFFFFFF);
-        g.text(tab, x + 16, y + 2, 0xFFFFFFFF);
-        tabRect = new int[] { x, y - 1, tw, 14 };
-        int sx = x + tw + 6; boolean sh = mx >= sx && mx < sx + sw && my >= y - 2 && my < y + 14;
-        g.round(sx, y - 1, sw, 14, sh ? 0xFF3A3450 : 0xFF2A2340); Icons.draw(g, "shirt", sx + 4, y + 2, 0xFFFFFFFF); g.text("Скины", sx + 16, y + 2, 0xFFFFFFFF);
-        skinRect = new int[] { sx, y - 1, sw, 14 };
-        int cx = sx + sw + 8;
+        int H = 22, ph = 16, pad = 3;
+        int tw = 8 + 10 + 4 + g.width(tab) + 9, total = pad + tw + 8;
+        for (String[] hh : hints) total += (g.width(hh[0]) + 12) + 5 + g.width(hh[1]) + 10;
+        total += pad - 4;
+        int x = g.w() / 2 - total / 2, by = y - 4;
+        // капсула
+        pill(g, x - 1, by - 1, total + 2, H + 2, 0x30FFFFFF);
+        pill(g, x, by, total, H, 0xF0121018);
+        int px = x + pad, py = by + (H - ph) / 2;
+        boolean th = mx >= px && mx < px + tw && my >= py && my < py + ph;
+        pill(g, px, py, tw, ph, th ? 0xFF8E70FF : 0xFF7C5CFF);
+        Icons.draw(g, "check", px + 7, py + 4, 0xFFFFFFFF);
+        g.text(tab, px + 8 + 10 + 4, py + 4, 0xFFFFFFFF);
+        tabRect = new int[] { px, py, tw, ph };
+        skinRect = null;
+        int cx = px + tw + 8;
         for (String[] hh : hints) {
-            int kw = g.width(hh[0]) + 6;
-            g.round(cx, y - 1, kw, 14, 0xFF26242E); g.text(hh[0], cx + 3, y + 2, 0xFFE9E7F2);
-            g.text(hh[1], cx + kw + 3, y + 2, 0xFF8B86A0);
-            cx += kw + 3 + g.width(hh[1]) + 11;
+            int kw = g.width(hh[0]) + 12;
+            pill(g, cx, py, kw, ph, 0x55FFFFFF); pill(g, cx + 1, py + 1, kw - 2, ph - 2, 0xFF24222C);
+            g.text(hh[0], cx + 6, py + 4, 0xFFF2F0F8);
+            g.text(hh[1], cx + kw + 5, py + 4, 0xFFD9D6E4);
+            cx += kw + 5 + g.width(hh[1]) + 10;
         }
         // рамка вокруг области руки
         int w = g.w(), h = g.h();
