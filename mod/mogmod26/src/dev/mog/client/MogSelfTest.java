@@ -109,7 +109,11 @@ public final class MogSelfTest {
                 dev.mog.client.core.Modules.get("style_presets").s("style").mode = 0;
                 dev.mog.client.core.Modules.get("style_presets").set(true);
                 dev.mog.client.core.Modules.get("custom_hand").set(true);
-                dev.mog.client.core.Modules.get("custom_hand").s("scale").num = 2.0;
+                dev.mog.client.core.Modules.get("custom_hand").s("scale").num = 1.6;
+                dev.mog.client.core.Modules.get("custom_hand").s("rx").num = -25;
+                dev.mog.client.core.Modules.get("custom_hand").s("ry").num = 30;
+                dev.mog.client.core.Modules.get("custom_hand").s("rz").num = 35;
+                dev.mog.client.core.Modules.get("custom_hand").s("x").num = -0.2;
                 c.sendCommand("give @s totem_of_undying 1");
                 c.sendCommand("item replace entity @s weapon.offhand with totem_of_undying");
                 c.sendCommand("give @s diamond_sword 1");
