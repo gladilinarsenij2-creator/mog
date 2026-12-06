@@ -123,6 +123,7 @@ public class MogClient implements ClientModInitializer {
         dev.mog.client.core.Modules.load();
         dev.mog.client.core.HudEditor.openHandSettings = () -> { net.minecraft.class_310.method_1551().method_1507(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES)); dev.mog.client.core.PulseGui.openSettings(dev.mog.client.core.Modules.get("custom_hand")); };
         dev.mog.client.core.HudEditor.openSkins = () -> { net.minecraft.class_310.method_1551().method_1507(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES)); dev.mog.client.core.PulseGui.openSettings(dev.mog.client.core.Modules.get("item_skins")); };
+        dev.mog.client.core.HudEditor.openModule = (mod) -> { net.minecraft.class_310.method_1551().method_1507(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES)); dev.mog.client.core.PulseGui.openSettings(mod); };
         dev.mog.client.core.Modules.get("hud_editor").action = () -> net.minecraft.class_310.method_1551().method_1507(new MogHudScreen(null));
         dev.mog.client.core.Modules.get("friends_inv").action = () -> net.minecraft.class_310.method_1551().method_1507(new MogFriendsScreen(null));
         dev.mog.client.core.Modules.get("cosmetics").action = () -> net.minecraft.class_310.method_1551().method_1507(new MogCosmeticsScreen(null));

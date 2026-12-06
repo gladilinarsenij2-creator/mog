@@ -40,6 +40,7 @@ public class MogClient implements ClientModInitializer {
         dev.mog.client.core.Modules.load();
         dev.mog.client.core.HudEditor.openHandSettings = () -> { net.minecraft.client.Minecraft.getInstance().gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES)); dev.mog.client.core.PulseGui.openSettings(dev.mog.client.core.Modules.get("custom_hand")); };
         dev.mog.client.core.HudEditor.openSkins = () -> { net.minecraft.client.Minecraft.getInstance().gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES)); dev.mog.client.core.PulseGui.openSettings(dev.mog.client.core.Modules.get("item_skins")); };
+        dev.mog.client.core.HudEditor.openModule = (mod) -> { net.minecraft.client.Minecraft.getInstance().gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODULES)); dev.mog.client.core.PulseGui.openSettings(mod); };
         dev.mog.client.core.Modules.get("hud_editor").action = () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new MogHudScreen(null));
         dev.mog.client.core.Modules.get("friends_inv").action = () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new MogFriendsScreen(null));
         dev.mog.client.core.Modules.get("cosmetics").action = () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new MogCosmeticsScreen(null));

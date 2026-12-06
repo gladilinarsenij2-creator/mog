@@ -1,6 +1,6 @@
 package dev.mog.client.core;
 
-/** Редактор HUD: перетаскивай плашки мышкой, они липнут к краям, центру и друг к другу. ПКМ — вернуть на место. */
+/** Редактор HUD: перетаскивай плашки мышкой, они липнут к краям, центру и друг к другу. ПКМ — настройки плашки, СКМ — вернуть на место. */
 public final class HudEditor {
     private HudLayout.El drag; private int offX, offY;
     private static final int SNAP = 5;
@@ -25,9 +25,16 @@ public final class HudEditor {
             if (hov) { String ttl = e.title + "  " + Math.round(e.s * 100) + "%"; int tw = g.width(ttl) + 8; int ty = e.y > 14 ? e.y - 13 : e.y + e.h + 2; g.round(e.x, ty, tw, 11, 0xF0111116); g.text(ttl, e.x + 4, ty + 2, 0xFFE9E7F2); }
         }
         handBar(g, mx, my, h - 40);
-        String t = "Плашки: тащи мышкой  ·  колёсико — размер  ·  ПКМ — на место  ·  R — сбросить всё  ·  Esc — готово";
+        String t = "Плашки: тащи мышкой  ·  колёсико — размер  ·  ПКМ — настройки плашки  ·  СКМ — на место  ·  R — сбросить всё  ·  Esc — готово";
         int tw = g.width(t) + 16;
         g.round(w / 2 - tw / 2, h - 58, tw, 14, 0xD0111116); g.text(t, w / 2 - tw / 2 + 8, h - 55, 0xFF8B86A0);
+    }
+
+    /** ПКМ по плашке — её настройки. */
+    public static java.util.function.Consumer<Module> openModule;
+    private static void openPlateSettings(String id) {
+        String mid = switch (id) { case "armor" -> "armor_hud"; case "music_card" -> "launcher_music"; default -> id; };
+        try { Module m = Modules.get(mid); if (m != null && openModule != null) openModule.accept(m); } catch (Throwable ignored) {}
     }
 
     // ---------------- Рука и меч: двигать прямо на экране ----------------
@@ -172,7 +179,8 @@ public final class HudEditor {
         double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K;
         HudLayout.El e = at(mx, my);
         if (e == null) { handClick(mx, my, button, (int) (Mc.guiW() / HudLayout.K), (int) (Mc.guiH() / HudLayout.K)); return true; }
-        if (button == 1) { HudLayout.reset(e); HudLayout.save(); return true; }
+        if (button == 2) { HudLayout.reset(e); HudLayout.save(); return true; }
+        if (button == 1) { openPlateSettings(e.id); return true; }
         drag = e; offX = (int) mx - e.x; offY = (int) my - e.y;
         return true;
     }

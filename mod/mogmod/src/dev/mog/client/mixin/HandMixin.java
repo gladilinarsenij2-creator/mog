@@ -18,7 +18,7 @@ public class HandMixin {
     @Inject(method = "method_3228", at = @At("HEAD"), require = 0, remap = false)
     private void mog$handIn(class_742 p, float a, float b, class_1268 hand, float c, class_1799 st, float d, class_4587 ps, class_11659 out, int light, CallbackInfo ci) {
         ps.method_22903();
-        if (!Modules.on("custom_hand")) return;
+        if (!Modules.on("custom_hand") || !dev.mog.client.core.Features.handApplies(st)) return;
         Module m = Modules.get("custom_hand");
         float side = hand == class_1268.field_5808 ? 1 : -1;
         String pf = side > 0 ? "" : "o";

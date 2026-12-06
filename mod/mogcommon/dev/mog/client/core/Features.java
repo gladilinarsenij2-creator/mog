@@ -274,6 +274,15 @@ public final class Features {
         if (k != winterKey) { if (winterKey != -1) Mc.reloadChunks(); winterKey = k; }
     }
 
+    /** «Рука и меч»: двигать этот предмет? (по умолчанию — только оружие, остальное стоит стандартно) */
+    public static boolean handApplies(Object stack) {
+        try {
+            if (Modules.get("custom_hand").s("apply").mode == 1) return true;
+            String k = Mc.itemKey(stack);
+            return k.endsWith("_sword") || k.endsWith("_axe") || k.equals("mace") || k.equals("trident");
+        } catch (Throwable e) { return true; }
+    }
+
     /** «Эффект тотема»: вызывает мод, когда у тебя сработал тотем. true — спрятать ванильный тотем на экране. */
     public static boolean onTotem() {
         if (!Modules.on("totem_effect")) return false;
