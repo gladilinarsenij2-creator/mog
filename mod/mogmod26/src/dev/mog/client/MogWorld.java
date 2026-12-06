@@ -85,7 +85,7 @@ public final class MogWorld {
         try {
             var f = net.minecraft.client.renderer.RenderPipelines.class.getDeclaredField("DEBUG_FILLED_SNIPPET"); f.setAccessible(true);
             var pipe = com.mojang.blaze3d.pipeline.RenderPipeline.builder((com.mojang.blaze3d.pipeline.RenderPipeline.Snippet) f.get(null))
-                .withLocation("moglauncher:pipeline/solid_quads").withDepthStencilState(com.mojang.blaze3d.pipeline.DepthStencilState.DEFAULT).withCull(false).build();
+                .withLocation("pipeline/mog_solid_quads").withDepthStencilState(com.mojang.blaze3d.pipeline.DepthStencilState.DEFAULT).withCull(false).build();
             var m = net.minecraft.client.renderer.rendertype.RenderType.class.getDeclaredMethod("create", String.class, net.minecraft.client.renderer.rendertype.RenderSetup.class); m.setAccessible(true);
             solid = (net.minecraft.client.renderer.rendertype.RenderType) m.invoke(null, "mog_solid_quads", net.minecraft.client.renderer.rendertype.RenderSetup.builder(pipe).createRenderSetup());
             System.out.println("[MOG] solid quads ok");
