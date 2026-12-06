@@ -57,6 +57,7 @@ public final class Mc {
     private static final EquipmentSlot[] ARMOR = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
     public static Object entityArmor(Object e, int i) { return e instanceof LivingEntity l ? l.getItemBySlot(ARMOR[i]) : null; }
     public static Object entityHand(Object e) { return e instanceof LivingEntity l ? l.getMainHandItem() : null; }
+    public static Object entityOffhand(Object e) { return e instanceof LivingEntity l ? l.getOffhandItem() : null; }
     public static boolean empty(Object st) { return ((ItemStack) st).isEmpty(); }
 
     public static double[] myPos() { Player p = mc().player; return new double[] { p.getX(), p.getY(), p.getZ() }; }

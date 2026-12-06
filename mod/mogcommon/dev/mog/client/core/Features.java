@@ -179,7 +179,7 @@ public final class Features {
         if (lastTarget != null) {
             if (!Mc.alive(lastTarget) && !Mc.dead(lastTarget)) { lastTarget = null; return; } // просто пропал из вида (телепорт, ушёл) — это не убийство
             if (Mc.dead(lastTarget) && now - lastHitAt < 3000) {
-                System.out.println("[MOG] убийство: " + Mc.entityName(lastTarget));
+                System.out.println("[MOG] убийство: " + Mc.entityName(lastTarget)); sessKills++;
                 Module ke = Modules.get("kill_effect");
                 boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;
                 if (ke.on() && who) {
@@ -555,6 +555,10 @@ public final class Features {
         if (Modules.on("cooldowns_hud")) cooldowns(g); HudLayout.flush();
         if (Modules.on("keystrokes")) keystrokes(g); HudLayout.flush();
         if (Modules.on("players_near")) playersNear(g); HudLayout.flush();
+        try { if (Modules.on("coords_hud")) coordsHud(g); } catch (Throwable ignored) {} HudLayout.flush();
+        try { if (Modules.on("module_list")) moduleList(g); } catch (Throwable ignored) {} HudLayout.flush();
+        try { if (Modules.on("session_stats")) sessionStats(g); } catch (Throwable ignored) {} HudLayout.flush();
+        try { totemTracker(g); } catch (Throwable ignored) {} HudLayout.flush();
         if (Modules.on("hotkeys")) hotkeys(g); HudLayout.flush();
         Module lm = Modules.get("launcher_music");
         if (lm.s("hud").bool && lm.s("style").mode == 0) {
@@ -869,6 +873,94 @@ public final class Features {
                 g.push(0.6f); g.textS(pc, Math.round((x + 9) / 0.6f) - g.width(pc) / 2, Math.round((y + 17) / 0.6f), d < 0.2f ? Plates.ACC2 : Plates.TXT); g.pop();
             }
             x += cell;
+        }
+    }
+
+    // ---------- координаты ----------
+    private static void coordsHud(Gx g) {
+        Module m = Modules.get("coords_hud"); double[] p = Mc.myPos();
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[] { "XYZ", (int) Math.floor(p[0]) + "  " + (int) Math.floor(p[1]) + "  " + (int) Math.floor(p[2]) });
+        boolean nether = false; try { nether = Mc.serverId().endsWith("the_nether"); } catch (Throwable ignored) {}
+        if (m.s("nether").bool) {
+            double k = nether ? 8 : 1 / 8.0;
+            rows.add(new String[] { nether ? "Верх" : "Ад", (int) Math.floor(p[0] * k) + "  " + (int) Math.floor(p[2] * k) });
+        }
+        if (m.s("facing").bool) {
+            float yaw = ((Mc.myYaw() % 360) + 360) % 360;
+            String[] dirs = { "Юг (+Z)", "Юго-запад", "Запад (-X)", "Северо-запад", "Север (-Z)", "Северо-восток", "Восток (+X)", "Юго-восток" };
+            rows.add(new String[] { "Вид", dirs[(int) Math.round(yaw / 45.0) % 8] });
+        }
+        int w = 30; for (String[] r : rows) w = Math.max(w, g.width(r[1]) + 44);
+        int h = 8 + rows.size() * 11;
+        int[] pos = HudLayout.pos("coords_hud", w, h); int x = pos[0], y = pos[1];
+        g.round(x, y, w, h, BG); g.round(x, y + 3, 2, h - 6, ACC);
+        int yy = y + 5;
+        for (String[] r : rows) { g.text(r[0], x + 7, yy, DIM); g.text(r[1], x + 38, yy, TEXT); yy += 11; }
+    }
+
+    // ---------- список включённых модулей ----------
+    private static void moduleList(Gx g) {
+        Module m = Modules.get("module_list");
+        List<String> names = new ArrayList<>();
+        for (Module x : Modules.ALL) if (x.on() && x.action == null && !x.id.equals("module_list") && !x.id.equals("hud_editor")) names.add(x.name);
+        if (names.isEmpty()) return;
+        if (m.s("sort").mode == 0) names.sort((a, b) -> g.width(b) - g.width(a)); else names.sort(String::compareTo);
+        int n = Math.min(names.size(), (int) m.s("max").num), w = 0;
+        for (int i = 0; i < n; i++) w = Math.max(w, g.width(names.get(i)) + 12);
+        int[] pos = HudLayout.pos("module_list", w, n * 12); int x = pos[0], y = pos[1];
+        double t = System.currentTimeMillis() / 1000.0;
+        for (int i = 0; i < n; i++) {
+            String s = names.get(i); int lw = g.width(s) + 12, lx = x + w - lw;
+            int col = WorldFx.mix(0xA855F7, 0x22D3EE, 0.5 + 0.5 * Math.sin(t * 2 + i * 0.45));
+            g.fill(lx, y + i * 12, x + w, y + i * 12 + 12, 0x9C0E0E14);
+            g.fill(x + w - 2, y + i * 12, x + w, y + i * 12 + 12, 0xFF000000 | col);
+            g.text(s, lx + 4, y + i * 12 + 2, 0xFF000000 | WorldFx.mix(col, 0xFFFFFF, 0.55));
+        }
+    }
+
+    // ---------- статистика сессии ----------
+    static int sessKills, sessDeaths; private static long sessStart = System.currentTimeMillis(); private static boolean wasDead;
+    private static void sessionStats(Gx g) {
+        boolean dead = Mc.hp() <= 0; if (dead && !wasDead) sessDeaths++; wasDead = dead;
+        long min = (System.currentTimeMillis() - sessStart) / 60000;
+        String time = min >= 60 ? (min / 60) + " ч " + (min % 60) + " мин" : min + " мин";
+        String kd = sessDeaths == 0 ? String.valueOf(sessKills) : String.format("%.2f", sessKills / (double) sessDeaths);
+        String[][] rows = { { "Убийства", String.valueOf(sessKills) }, { "Смерти", String.valueOf(sessDeaths) }, { "У/С", kd }, { "В игре", time } };
+        int w = 120, h = 22 + rows.length * 11;
+        int[] pos = HudLayout.pos("session_stats", w, h); int x = pos[0], y = pos[1];
+        box(g, x, y, w, h, "Сессия");
+        int yy = y + 21;
+        for (String[] r : rows) { g.text(r[0], x + 7, yy, DIM); g.text(r[1], x + w - 7 - g.width(r[1]), yy, TEXT); yy += 11; }
+    }
+
+    // ---------- снос тотемов у других игроков ----------
+    private static final java.util.Map<String, Boolean> hadTotem = new java.util.HashMap<>();
+    private static final java.util.Map<String, Integer> pops = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, Long> popAt = new java.util.HashMap<>();
+    private static boolean isTotem(Object st) { try { return st != null && Mc.itemKey(st).equals("totem_of_undying"); } catch (Throwable e) { return false; } }
+    private static void totemTracker(Gx g) {
+        Module m = Modules.get("totem_tracker"); if (!m.on()) { hadTotem.clear(); return; }
+        long now = System.currentTimeMillis();
+        for (Mc.Near p : Mc.nearPlayers(m.s("radius").num)) {
+            boolean has = isTotem(Mc.entityOffhand(p.player())) || isTotem(Mc.entityHand(p.player()));
+            Boolean before = hadTotem.put(p.name(), has);
+            // тотем был в руке и пропал, а игрок жив — тотем снесли
+            if (before != null && before && !has && Mc.alive(p.player())) {
+                int c = pops.merge(p.name(), 1, Integer::sum); popAt.put(p.name(), now);
+                notify(p.name() + " снёс тотем" + (c > 1 ? " ×" + c : ""));
+            }
+        }
+        if (!m.s("hud").bool) return;
+        List<String> live = new ArrayList<>(); for (var e : pops.entrySet()) if (now - popAt.getOrDefault(e.getKey(), 0L) < 120_000) live.add(e.getKey());
+        if (live.isEmpty()) return;
+        int n = Math.min(6, live.size()), w = 130, h = 22 + n * 12;
+        int[] pos = HudLayout.pos("totem_tracker", w, h); int x = pos[0], y = pos[1];
+        box(g, x, y, w, h, "Снос тотемов");
+        int yy = y + 21;
+        for (int i = live.size() - n; i < live.size(); i++) {
+            String name = live.get(i), c = "×" + pops.get(name); if (g.width(name) > 90) name = name.substring(0, 13) + "…";
+            g.text(name, x + 7, yy, TEXT); g.text(c, x + w - 7 - g.width(c), yy, YELLOW); yy += 12;
         }
     }
 

@@ -48,6 +48,10 @@ public final class HudLayout {
         el("totem_bar", "Тотемы", A.BC, 98, 22);
         el("saturation_hud", "Насыщение", A.BC, 98, 34);
         el("cooldowns_hud", "Перезарядка", A.C, 120, -112);
+        el("coords_hud", "Координаты", A.BL, 0, -60);
+        el("module_list", "Список модулей", A.TR, 0, 0);
+        el("session_stats", "Статистика сессии", A.ML, 0, 60);
+        el("totem_tracker", "Снос тотемов", A.MR, 0, 0);
         load();
     }
 

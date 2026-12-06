@@ -52,6 +52,7 @@ public final class Mc {
     private static final class_1304[] ARMOR = { class_1304.field_6169, class_1304.field_6174, class_1304.field_6172, class_1304.field_6166 };
     public static Object entityArmor(Object e, int i) { return e instanceof class_1309 l ? l.method_6118(ARMOR[i]) : null; }
     public static Object entityHand(Object e) { return e instanceof class_1309 l ? l.method_6047() : null; }
+    public static Object entityOffhand(Object e) { return e instanceof class_1309 l ? l.method_6079() : null; }
     public static boolean empty(Object st) { return ((class_1799) st).method_7960(); }
 
     public static double[] myPos() { class_1657 p = mc().field_1724; return new double[] { p.method_23317(), p.method_23318(), p.method_23321() }; }

@@ -181,6 +181,7 @@ public final class MogSelfTest {
             } else if (stage == 9) {
                 if (t == 1) {
                     dev.mog.client.core.Modules.get("custom_hand").set(false);
+                    for (String id : new String[] { "coords_hud", "module_list", "session_stats", "totem_tracker" }) dev.mog.client.core.Modules.get(id).set(true);
                     var c = mc.getConnection();
                     c.sendCommand("fill ~-14 ~ ~-14 ~14 ~4 ~14 air"); c.sendCommand("fill ~-14 ~-2 ~-14 ~14 ~-2 ~14 water"); c.sendCommand("fill ~-14 ~-1 ~-14 ~14 ~-1 ~14 ice");
                     c.sendCommand("tp @s ~ ~ ~ -90 12");
