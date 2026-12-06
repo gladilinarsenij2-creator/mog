@@ -22,11 +22,12 @@ public class HandMixin {
         Module m = Modules.get("custom_hand");
         float side = hand == class_1268.field_5808 ? 1 : -1;
         String pf = side > 0 ? "" : "o";
-        ps.method_46416(side * (float) m.s(pf + "x").num, (float) m.s(pf + "y").num, (float) m.s(pf + "z").num);
-        // размер и наклон — вокруг самой руки, а не вокруг камеры (иначе меч уезжает и режется)
+        ps.method_46416(side * (float) m.s(pf + "x").num, (float) m.s(pf + "y").num, Math.min(0f, (float) m.s(pf + "z").num));
         float px = side * 0.56f, py = -0.52f, pz = -0.72f, k = (float) m.s(pf + "scale").num;
-        // размер — только на экране (по X и Y), глубина та же: меч не подлезает к камере и не режется
-        ps.method_46416(px, py, pz); ps.method_22905(k, k, 1f);
+        float D = 0.8f, f = (0.72f + D) / 0.72f, s0x = px / 0.72f, s0y = py / 0.72f;
+        ps.method_34425(new org.joml.Matrix4f().m00(k * f).m11(k * f).m20(-(1 - k) * s0x).m21(-(1 - k) * s0y));
+        ps.method_46416(0f, 0f, -D);
+        ps.method_46416(px, py, pz);
         ps.method_22907(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
         ps.method_46416(-px, -py, -pz);
         float[] r = dev.mog.client.core.Sky.swing(hand == class_1268.field_5808 ? c : 0);

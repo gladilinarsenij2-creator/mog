@@ -23,11 +23,15 @@ public class HandMixin {
         Module m = Modules.get("custom_hand");
         float side = hand == InteractionHand.MAIN_HAND ? 1 : -1;
         String pf = side > 0 ? "" : "o";
-        ps.translate(side * (float) m.s(pf + "x").num, (float) m.s(pf + "y").num, (float) m.s(pf + "z").num);
-        // размер и наклон — вокруг самой руки, а не вокруг камеры (иначе меч уезжает и режется)
+        // Ближе к камере не пускаем: иначе перспектива растягивает толщину меча и он выглядит кривым
+        ps.translate(side * (float) m.s(pf + "x").num, (float) m.s(pf + "y").num, Math.min(0f, (float) m.s(pf + "z").num));
         float px = side * 0.56f, py = -0.52f, pz = -0.72f, k = (float) m.s(pf + "scale").num;
-        // размер — только на экране (по X и Y), глубина та же: меч не подлезает к камере и не режется
-        ps.translate(px, py, pz); ps.scale(k, k, 1f);
+        // Меч рисуем дальше от камеры и увеличиваем картинку ровно настолько же — размер тот же, а искажений перспективы почти нет.
+        // Размер меча — честный зум картинки вокруг руки: форма не плющится при любых поворотах.
+        float D = 0.8f, f = (0.72f + D) / 0.72f, s0x = px / 0.72f, s0y = py / 0.72f;
+        ps.mulPose(new org.joml.Matrix4f().m00(k * f).m11(k * f).m20(-(1 - k) * s0x).m21(-(1 - k) * s0y));
+        ps.translate(0f, 0f, -D);
+        ps.translate(px, py, pz);
         ps.mulPose(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
         ps.translate(-px, -py, -pz);
         float[] r = dev.mog.client.core.Sky.swing(hand == InteractionHand.MAIN_HAND ? c : 0);

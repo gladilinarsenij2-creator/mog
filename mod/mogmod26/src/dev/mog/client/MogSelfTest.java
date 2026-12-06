@@ -173,7 +173,7 @@ public final class MogSelfTest {
                 }
                 if (t > 2 && t < 1000) { if (mogReload == null || !mogReload.isDone()) { t = 3; return; } if (++mogWait < 80) return; t = 1000; }
                 if (t == 1020) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука выкл, свой меч=" + dev.mog.client.core.Mc.customItem("netherite_sword")); H.set(true); H.s("scale").num = 1.0; H.s("rx").num = 0; H.s("ry").num = 0; H.s("rz").num = 0; H.s("x").num = 0; H.s("y").num = 0; H.s("z").num = 0; }
-                if (t == 1026) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука вкл 1.0"); H.s("scale").num = 1.4; H.s("rx").num = -15; H.s("rz").num = 20; H.s("x").num = -0.1; }
+                if (t == 1026) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука вкл 1.0"); H.s("scale").num = 1.6; H.s("rx").num = -25; H.s("ry").num = 45; H.s("rz").num = 35; H.s("x").num = -0.1; H.s("z").num = 0.35; }
                 if (t == 1032) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука 1.4"); }
                 if (t > 1040) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
