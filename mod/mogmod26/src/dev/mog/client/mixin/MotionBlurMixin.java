@@ -8,6 +8,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Motion Blur: снять кадр мира до руки и HUD — размывается только мир, меч не двоится. */
 @Mixin(net.minecraft.client.renderer.GameRenderer.class)
 public class MotionBlurMixin {
-    @Inject(remap = false, method = "renderItemInHand", at = @At("HEAD"), require = 0)
+    @Inject(remap = false, method = "renderLevel", at = @At("TAIL"), require = 0)
     private void mog$cap(CallbackInfo ci) { dev.mog.client.core.Gx.motionBlurCapture(); }
 }

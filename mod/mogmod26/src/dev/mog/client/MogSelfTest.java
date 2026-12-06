@@ -102,7 +102,7 @@ public final class MogSelfTest {
                 c.sendCommand("summon husk ^ ^ ^2.5 {NoAI:1b}");
                 for (int i = 0; i < 4; i++) c.sendCommand("summon item ^" + (i - 1.5) + " ^2 ^3 {Item:{id:\"minecraft:diamond_sword\",count:1},Motion:[0.0,0.5,0.0],PickupDelay:32767s}");
                 dev.mog.client.core.Modules.get("motion_blur").set(true);
-                dev.mog.client.core.Modules.get("motion_blur").s("strength").num = 80;
+                dev.mog.client.core.Modules.get("motion_blur").s("strength").num = 35;
                 dev.mog.client.core.Modules.get("item_skins").s("sword_art").mode = 2;
                 dev.mog.client.core.Modules.get("item_skins").s("totem_art").mode = 1;
                 dev.mog.client.core.Modules.get("hand_glow").set(true);

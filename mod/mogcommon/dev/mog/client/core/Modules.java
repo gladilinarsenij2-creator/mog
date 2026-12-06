@@ -260,7 +260,7 @@ public final class Modules {
             .add(Setting.mode("totem_art", "Рисунок тотема", 0, TotemArt.NAMES))
             .add(Setting.mode("totem", "Цвет тотема (если рисунок «Обычный»)", 0, Skins.NAMES));
         m("motion_blur", "Motion Blur", V, false, "Размытие в движении: картинка плавно тянется за поворотом камеры")
-            .add(Setting.num("strength", "Сила %", 45, 10, 85, 5));
+            .add(Setting.num("strength", "Сила %", 35, 10, 60, 5));
         m("china_hat", "China Hat", V, false, "Китайская шапка или нимб над головой (видно в F5)")
             .add(Setting.mode("style", "Вид", 0, "Китайская шапка", "Нимб"))
             .add(Setting.num("size", "Размер", 0.6, 0.3, 1.2, 0.05))
