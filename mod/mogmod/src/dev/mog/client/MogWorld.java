@@ -92,6 +92,7 @@ public final class MogWorld {
     public static void fx(WorldRenderContext ctx) {
         class_243 c = cam(ctx);
         var qs = dev.mog.client.core.WorldFx.build(c.field_1352, c.field_1351, c.field_1350);
+        qs.addAll(dev.mog.client.core.WorldFx.buildLate(c.field_1352, c.field_1351, c.field_1350));
         if (qs.isEmpty()) return;
         var v = ctx.consumers().method_73477(class_12249.method_76023());
         var e = ctx.matrices().method_23760();

@@ -185,13 +185,13 @@ public final class MogSelfTest {
                     c.sendCommand("fill ~-14 ~ ~-14 ~14 ~4 ~14 air"); c.sendCommand("fill ~-14 ~-2 ~-14 ~14 ~-2 ~14 water"); c.sendCommand("fill ~-14 ~-1 ~-14 ~14 ~-1 ~14 ice");
                     c.sendCommand("tp @s ~ ~ ~ -90 12");
                 }
-                for (int st = 0; st < 3; st++) {
+                for (int st = 0; st < 1; st++) {
                     int base = 20 + st * 300;
-                    if (t == base) { MogWorld.bukStage = st; var p = mc.player; double yaw = Math.toRadians(p.getYRot()); double lx = -Math.sin(yaw), lz = Math.cos(yaw);
+                    if (t == base) { var p = mc.player; double yaw = Math.toRadians(p.getYRot()); double lx = -Math.sin(yaw), lz = Math.cos(yaw);
                         dev.mog.client.core.Bukhanka.start(p.getX() + lx * 6, p.getY(), p.getZ() + lz * 6, -lz, lx, null); System.out.println("[MOGTEST] буханка, этап " + st); }
                     for (int k : new int[] { 60, 100 }) if (t == base + k) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] буханка этап=" + st + " t=" + k / 20.0); }
                 }
-                if (t > 920) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t > 330) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

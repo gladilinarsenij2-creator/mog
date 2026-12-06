@@ -78,13 +78,25 @@ public final class MogWorld {
     }
 
     /** 0 — после твёрдых, 1 — после полупрозрачного ландшафта (вода, лёд), 2 — после полупрозрачных фич. */
-    public static int bukStage = 1;
-    public static void fxLate(LevelRenderContext ctx, int stage) {
-        if (stage != bukStage) return;
+    private static net.minecraft.client.renderer.rendertype.RenderType solid;
+    /** Как debugQuads, но пишет глубину: вода и лёд, которые рисуются позже, не закрашивают машину. */
+    static net.minecraft.client.renderer.rendertype.RenderType solidQuads() {
+        if (solid != null) return solid;
+        try {
+            var f = net.minecraft.client.renderer.RenderPipelines.class.getDeclaredField("DEBUG_FILLED_SNIPPET"); f.setAccessible(true);
+            var pipe = com.mojang.blaze3d.pipeline.RenderPipeline.builder((com.mojang.blaze3d.pipeline.RenderPipeline.Snippet) f.get(null))
+                .withLocation("moglauncher:pipeline/solid_quads").withDepthStencilState(com.mojang.blaze3d.pipeline.DepthStencilState.DEFAULT).withCull(false).build();
+            var m = net.minecraft.client.renderer.rendertype.RenderType.class.getDeclaredMethod("create", String.class, net.minecraft.client.renderer.rendertype.RenderSetup.class); m.setAccessible(true);
+            solid = (net.minecraft.client.renderer.rendertype.RenderType) m.invoke(null, "mog_solid_quads", net.minecraft.client.renderer.rendertype.RenderSetup.builder(pipe).createRenderSetup());
+            System.out.println("[MOG] solid quads ok");
+        } catch (Throwable t) { System.out.println("[MOG] solid quads: " + t); solid = RenderTypes.debugQuads(); }
+        return solid;
+    }
+    public static void fxLate(LevelRenderContext ctx) {
         Vec3 c = cam(ctx);
         var qs = dev.mog.client.core.WorldFx.buildLate(c.x, c.y, c.z);
         if (qs.isEmpty()) return;
-        ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.debugQuads(), (pose, v) -> {
+        ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), solidQuads(), (pose, v) -> {
             for (var q : qs) for (int i = 0; i < 4; i++) v.addVertex(pose, q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]).setColor(q.c[i]);
         });
     }

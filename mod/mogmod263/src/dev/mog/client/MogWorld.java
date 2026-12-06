@@ -81,6 +81,7 @@ public final class MogWorld {
     public static void fx(LevelRenderContext ctx) {
         Vec3 c = cam(ctx);
         var qs = dev.mog.client.core.WorldFx.build(c.x, c.y, c.z);
+        try { qs.addAll(dev.mog.client.core.WorldFx.buildLate(c.x, c.y, c.z)); } catch (Throwable ignored) {}
         if (qs.isEmpty()) return;
         ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.debugQuads(), (pose, v) -> {
             for (var q : qs) for (int i = 0; i < 4; i++) v.addVertex(pose, q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]).setColor(q.c[i]);
