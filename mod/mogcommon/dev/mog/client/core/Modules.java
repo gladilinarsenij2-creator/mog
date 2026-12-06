@@ -96,7 +96,8 @@ public final class Modules {
             .add(Setting.bool("players", "Для игроков", true))
             .add(Setting.bool("mobs", "Для мобов", true))
             .add(Setting.bool("animals", "Для животных", false))
-            .add(Setting.bool("cam", "Камера смотрит на взрыв", false));
+            .add(Setting.bool("cam", "Камера смотрит на взрыв", false))
+            .add(Setting.mode("death", "Анимация смерти", 0, "Нет", "Отброс", "Телекинез", "Падает на колени", "Растворение"));
         m("kill_test", "Показать эффект убийства", V, false, "Самолёт сбросит бомбу в 7 блоках перед тобой — посмотреть, как выглядит");
         get("kill_test").action = () -> { if (!Mc.inGame()) return; double[] p = Mc.myPos(); double a = Math.toRadians(Mc.myYaw()); WorldFx.onKill(p[0] - Math.sin(a) * 7, p[1], p[2] + Math.cos(a) * 7, 900); Mc.notify("Закрой меню — сейчас прилетит самолёт"); };
         m("kill_preview", "Показать эффект убийства", V, false, "Нажми — эффект убийства покажется перед тобой (для проверки)");
@@ -140,11 +141,12 @@ public final class Modules {
             .add(Setting.mode("type", "Частицы", 0, "Светлячки", "Снег", "Осень", "Звёзды", "Доллары", "Ноты"))
             .add(Setting.num("amount", "Плотность", 3, 1, 10, 1));
         m("weather", "Погода", V, false, "Своя погода только у тебя: ясно, дождь, гроза, снегопад, метель и «Зимний мир» — трава и листья в снегу, идёт снег")
-            .add(Setting.mode("mode", "Погода", 0, "Ясно", "Дождь", "Гроза", "Снегопад", "Метель", "Зимний мир"))
+            .add(Setting.mode("mode", "Погода", 0, "Ясно", "Дождь", "Гроза", "Снегопад", "Метель", "Зимний мир", "Осень"))
             .add(Setting.num("frost", "Зимний мир: сколько снега на траве %", 75, 20, 100, 5));
         m("totem_effect", "Эффект тотема", V, true, "Красивый эффект, когда у тебя сработал тотем")
             .add(Setting.mode("type", "Эффект", 0, "Феникс", "Оковы", "Сбой", "Душа", "Обычный"))
-            .add(Setting.bool("hide_vanilla", "Убрать тотем на весь экран", false));
+            .add(Setting.bool("hide_vanilla", "Убрать тотем на весь экран", false))
+            .add(Setting.bool("others", "И у других игроков рядом", true));
         m("tab_customizer", "Значок в Tab", V, true, "Буква M в Tab у игроков с MogLauncher").bind(() -> MogSettings.tabBadge, v -> MogSettings.tabBadge = v);
         m("event_markers", "Метки ивентов", V, true, "Метки ивентов из чата").bind(() -> MogSettings.eventMarks, v -> MogSettings.eventMarks = v);
         m("structure_markers", "Метки построек", V, true, "Метки адских крепостей, бастионов, затонувших кораблей и подводных крепостей рядом (в прогруженных чанках)")
@@ -203,7 +205,8 @@ public final class Modules {
         m("heal_helper", "Помощник лечения", H, false, "Когда мало здоровья — подсвечивает в хотбаре, что съесть (яблоко, зелье)")
             .add(Setting.num("hp", "Порог (сердца)", 6, 2, 10, 1));
         m("effect_notify", "Конец эффекта", H, true, "Предупреждение, когда эффект заканчивается");
-        m("fall_damage", "Урон от падения", H, true, "Сколько урона получишь при падении");
+        m("fall_damage", "Урон от падения", H, true, "Сколько урона получишь при падении и круг, куда приземлишься")
+            .add(Setting.bool("circle", "Круг приземления", true));
         m("hits", "Комбо", H, false, "Счётчик комбо ударов");
         m("tnt_timer", "Таймер ТНТ", H, true, "Время до взрыва над динамитом");
         m("use_progress", "Прогресс использования", H, true, "Прогресс еды, лука, зелья под прицелом");

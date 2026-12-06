@@ -144,6 +144,7 @@ public final class Features {
             switch (wm) {
                 case 1 -> Mc.setWeather(1f, 0f);
                 case 2 -> Mc.setWeather(1f, 1f);
+                case 6 -> { Mc.setWeather(0f, 0f); for (int i = 0; i < 9; i++) Mc.particle("leaf", wp[0] + (Math.random() - .5) * 22, wp[1] + 3 + Math.random() * 9, wp[2] + (Math.random() - .5) * 22, 0.02, -0.03, 0.01); }
                 case 3, 4, 5 -> { Mc.setWeather(0f, 0f); int n = wm == 3 ? 12 : wm == 5 ? 22 : 40; for (int i = 0; i < n; i++) Mc.particle("snow", wp[0] + (Math.random() - .5) * 24, wp[1] + 4 + Math.random() * 8, wp[2] + (Math.random() - .5) * 24, wm == 4 ? 0.25 : 0, -0.08, wm == 4 ? 0.1 : 0); }
                 default -> Mc.noRain();
             }
@@ -184,7 +185,10 @@ public final class Features {
                 boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;
                 if (ke.on() && who) {
                     double[] pos = lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget);
-                    if (ke.s("type").mode == 11) bukhanka(lastTarget, pos); else if (ke.s("type").mode == 0 && ke.s("flee").bool) flee(lastTarget, pos); else killEffect(pos);
+                    int kt = ke.s("type").mode, da = ke.s("death").mode;
+                    if (kt == 11) bukhanka(lastTarget, pos);
+                    else if (kt == 0 && ke.s("flee").bool) flee(lastTarget, pos);
+                    else { if (da > 0) deathAnim(lastTarget, pos, da); killEffect(pos); }
                 }
                 lastTarget = null;
             } else if (now - lastHitAt > 8000) lastTarget = null;
@@ -211,7 +215,48 @@ public final class Features {
         WorldFx.onKill(ex, p[1], ez, (long) (WALK * 1000), Math.atan2(-dz, -dx)); // шахед заходит сзади-сверху по ходу движения
         if (g != null) fleeing.add(new Object[] { g, System.currentTimeMillis(), p[0], p[1], p[2], dx, dz, yaw });
     }
+    // ---------- анимации смерти: отброс, телекинез, на колени, растворение ----------
+    private static final java.util.List<Object[]> dying = new java.util.ArrayList<>(); // ghost, start, x,y,z, dx,dz, yaw, mode
+    private static void deathAnim(Object victim, double[] p, int mode) {
+        Object g = Mc.ghost(victim); if (g == null) return;
+        double[] me = Mc.myPos(); double dx = p[0] - me[0], dz = p[2] - me[2], l = Math.max(0.01, Math.hypot(dx, dz)); dx /= l; dz /= l;
+        dying.add(new Object[] { g, System.currentTimeMillis(), p[0], p[1], p[2], dx, dz, (float) Math.toDegrees(Math.atan2(dx, -dz)), mode });
+    }
+    public static void deathTest(Object v, int mode) { deathAnim(v, Mc.entityPos(v), mode); }
+    static void dyingTick() {
+        long now = System.currentTimeMillis();
+        for (java.util.Iterator<Object[]> it = dying.iterator(); it.hasNext(); ) {
+            Object[] d = it.next(); double t = (now - (Long) d[1]) / 1000.0; int mode = (Integer) d[8];
+            double x = (Double) d[2], y = (Double) d[3], z = (Double) d[4], dx = (Double) d[5], dz = (Double) d[6]; float yaw = (Float) d[7];
+            double dur = mode == 1 ? 1.1 : mode == 2 ? 1.8 : mode == 3 ? 1.6 : 1.6;
+            if (t >= dur) {
+                for (int i = 0; i < 25; i++) try { Mc.particle(mode == 2 ? "soul" : "cloud", x + (Math.random() - .5), y + Math.random() * 1.5, z + (Math.random() - .5), 0, 0.05, 0); } catch (Throwable ignored) {}
+                Mc.ghostRemove(d[0]); it.remove(); continue;
+            }
+            double k = t / dur;
+            switch (mode) {
+                case 1 -> { // отброс: улетает от тебя по дуге и кувыркается
+                    double fly = 1 - Math.pow(1 - k, 2);
+                    Mc.ghostMove(d[0], x + dx * 5 * fly, y + 1.6 * Math.sin(Math.PI * Math.min(1, k * 1.1)), z + dz * 5 * fly, yaw + (float) (720 * k), 0f);
+                }
+                case 2 -> { // телекинез: поднимается и крутится, из него летят души
+                    double up = 2.8 * (k * k * (3 - 2 * k));
+                    Mc.ghostMove(d[0], x + Math.sin(t * 9) * 0.05, y + up, z + Math.cos(t * 9) * 0.05, yaw + (float) (540 * k * k), 0f);
+                    if (Math.random() < 0.6) try { Mc.particle("soul", x + (Math.random() - .5) * .6, y + up + Math.random() * 1.6, z + (Math.random() - .5) * .6, 0, 0.04, 0); } catch (Throwable ignored) {}
+                }
+                case 3 -> { // падает на колени и опускается
+                    double down = Math.min(1, k * 2.2) * 0.55 + Math.max(0, k - 0.6) * 1.8;
+                    Mc.ghostMove(d[0], x, y - down, z, yaw, 0f);
+                }
+                default -> { // растворение: уходит в землю, поднимаются искры
+                    Mc.ghostMove(d[0], x, y - 1.9 * k * k, z, yaw, 0f);
+                    if (Math.random() < 0.8) try { Mc.particle(Math.random() < .5 ? "end_rod" : "magic", x + (Math.random() - .5) * .7, y + Math.random() * 1.8 * (1 - k), z + (Math.random() - .5) * .7, 0, 0.06, 0); } catch (Throwable ignored) {}
+                }
+            }
+        }
+    }
     static void fleeTick() {
+        try { dyingTick(); } catch (Throwable ignored) {}
         long now = System.currentTimeMillis();
         for (java.util.Iterator<Object[]> it = fleeing.iterator(); it.hasNext(); ) {
             Object[] f = it.next(); double t = (now - (Long) f[1]) / 1000.0;
@@ -294,7 +339,15 @@ public final class Features {
     public static boolean onTotem() {
         if (!Modules.on("totem_effect")) return false;
         try {
-            Module m = Modules.get("totem_effect"); double[] p = Mc.myPos(); double x = p[0], y = p[1], z = p[2];
+            Module m = Modules.get("totem_effect"); double[] p = Mc.myPos();
+            totemFx(p[0], p[1], p[2]);
+            return m.s("hide_vanilla").bool;
+        } catch (Throwable e) { return false; }
+    }
+    /** Эффект тотема в точке (у себя или у другого игрока). */
+    static void totemFx(double x, double y, double z) {
+        try {
+            Module m = Modules.get("totem_effect");
             switch (m.s("type").mode) {
                 case 0 -> { for (int i = 0; i < 120; i++) { double a = i * 0.35, r = 0.9 - i * 0.004; Mc.particle(i % 3 == 0 ? "lava" : "flame", x + Math.cos(a) * r, y + i * 0.022, z + Math.sin(a) * r, Math.cos(a) * 0.05, 0.08, Math.sin(a) * 0.05); } }
                 case 1 -> { for (int k = 0; k < 4; k++) for (int i = 0; i < 18; i++) { double a = k * Math.PI / 2 + i * 0.1; Mc.particle("magic", x + Math.cos(a) * (1.4 - i * 0.07), y + 0.2 + i * 0.09, z + Math.sin(a) * (1.4 - i * 0.07), 0, 0, 0); } for (int i = 0; i < 40; i++) { double a = i * Math.PI * 2 / 40; Mc.particle("glow", x + Math.cos(a) * 1.2, y + 0.1, z + Math.sin(a) * 1.2, 0, 0, 0); } }
@@ -302,8 +355,7 @@ public final class Features {
                 case 3 -> { for (int i = 0; i < 70; i++) { double a = Math.random() * Math.PI * 2; Mc.particle("soul", x + Math.cos(a) * .5, y + Math.random() * 1.8, z + Math.sin(a) * .5, Math.cos(a) * .08, .12, Math.sin(a) * .08); } }
                 default -> {}
             }
-            return m.s("hide_vanilla").bool;
-        } catch (Throwable e) { return false; }
+        } catch (Throwable ignored) {}
     }
 
     private static void killEffect(double[] p) {
@@ -951,18 +1003,21 @@ public final class Features {
     private static final java.util.Map<String, Long> popAt = new java.util.HashMap<>();
     private static boolean isTotem(Object st) { try { return st != null && Mc.itemKey(st).equals("totem_of_undying"); } catch (Throwable e) { return false; } }
     private static void totemTracker(Gx g) {
-        Module m = Modules.get("totem_tracker"); if (!m.on()) { hadTotem.clear(); return; }
+        Module m = Modules.get("totem_tracker"); Module te = Modules.get("totem_effect");
+        boolean fxOthers = te.on() && te.s("others").bool;
+        if (!m.on() && !fxOthers) { hadTotem.clear(); return; }
         long now = System.currentTimeMillis();
-        for (Mc.Near p : Mc.nearPlayers(m.s("radius").num)) {
+        for (Mc.Near p : Mc.nearPlayers(m.on() ? m.s("radius").num : 24)) {
             boolean has = isTotem(Mc.entityOffhand(p.player())) || isTotem(Mc.entityHand(p.player()));
             Boolean before = hadTotem.put(p.name(), has);
             // тотем был в руке и пропал, а игрок жив — тотем снесли
             if (before != null && before && !has && Mc.alive(p.player())) {
                 int c = pops.merge(p.name(), 1, Integer::sum); popAt.put(p.name(), now);
-                notify(p.name() + " снёс тотем" + (c > 1 ? " ×" + c : ""));
+                if (fxOthers) { double[] ep = Mc.entityPos(p.player()); totemFx(ep[0], ep[1], ep[2]); }
+                if (m.on()) notify(p.name() + " снёс тотем" + (c > 1 ? " ×" + c : ""));
             }
         }
-        if (!m.s("hud").bool) return;
+        if (!m.on() || !m.s("hud").bool) return;
         List<String> live = new ArrayList<>(); for (var e : pops.entrySet()) if (now - popAt.getOrDefault(e.getKey(), 0L) < 120_000) live.add(e.getKey());
         if (live.isEmpty()) return;
         int n = Math.min(6, live.size()), w = 130, h = 22 + n * 12;

@@ -192,7 +192,13 @@ public final class MogSelfTest {
                         dev.mog.client.core.Bukhanka.start(p.getX() + lx * 6, p.getY(), p.getZ() + lz * 6, -lz, lx, null); System.out.println("[MOGTEST] буханка, этап " + st); }
                     for (int k : new int[] { 60, 100 }) if (t == base + k) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] буханка этап=" + st + " t=" + k / 20.0); }
                 }
-                if (t > 330) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 340) { dev.mog.client.core.Modules.get("weather").set(true); dev.mog.client.core.Modules.get("weather").s("mode").mode = 6;
+                    mc.getConnection().sendCommand("summon husk ^ ^ ^4 {NoAI:1b,PersistenceRequired:1b}"); }
+                if (t == 360) { for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.monster.zombie.Husk h && h.distanceTo(mc.player) < 8) { dev.mog.client.core.Features.deathTest(h, 2); System.out.println("[MOGTEST] смерть: телекинез"); break; } }
+                if (t == 378) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] телекинез + осень"); }
+                if (t == 400) { mc.getConnection().sendCommand("tp @s ~ ~25 ~"); }
+                if (t == 412) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] круг приземления, падение=" + mc.player.fallDistance); }
+                if (t > 440) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

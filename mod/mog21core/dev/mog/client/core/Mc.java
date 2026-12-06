@@ -211,11 +211,16 @@ public final class Mc {
         return out;
     }
 
+    public static double groundY(double x, double y, double z) {
+        var lvl = mc().field_1687; var pos = new net.minecraft.class_2338.class_2339((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        for (int i = 0; i < 128; i++) { var st = lvl.method_8320(pos); if (!st.method_26220(lvl, pos).method_1110()) return pos.method_10264() + 1; pos.method_10100(0, -1, 0); }
+        return Double.NaN;
+    }
     public static void particle(String kind, double x, double y, double z, double vx, double vy, double vz) {
         class_2394 p = switch (kind) {
             case "heart" -> class_2398.field_11201; case "magic" -> class_2398.field_11208; case "flame" -> class_2398.field_11240;
             case "end_rod" -> class_2398.field_11207; case "cloud" -> class_2398.field_11204; case "firefly" -> class_2398.field_56509;
-            case "soul" -> class_2398.field_22246; case "explosion" -> class_2398.field_11236; case "smoke" -> class_2398.field_11237; case "lava" -> class_2398.field_11239; case "totem" -> class_2398.field_11220; case "explosion_big" -> class_2398.field_11221; case "ink" -> class_2398.field_11233; case "cosy" -> class_2398.field_17430; case "happy" -> class_2398.field_11211; case "note" -> class_2398.field_11224; case "snow" -> class_2398.field_28013; case "glow" -> class_2398.field_28479; case "cherry" -> class_2398.field_43379; default -> class_2398.field_11205;
+            case "soul" -> class_2398.field_22246; case "explosion" -> class_2398.field_11236; case "smoke" -> class_2398.field_11237; case "lava" -> class_2398.field_11239; case "totem" -> class_2398.field_11220; case "explosion_big" -> class_2398.field_11221; case "ink" -> class_2398.field_11233; case "cosy" -> class_2398.field_17430; case "happy" -> class_2398.field_11211; case "note" -> class_2398.field_11224; case "snow" -> class_2398.field_28013; case "glow" -> class_2398.field_28479; case "cherry", "leaf" -> class_2398.field_43379; default -> class_2398.field_11205;
         };
         mc().field_1687.method_8406(p, x, y, z, vx, vy, vz);
     }

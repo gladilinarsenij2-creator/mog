@@ -222,11 +222,17 @@ public final class Mc {
         return out;
     }
 
+    /** Высота земли под точкой (верх первого твёрдого блока вниз), NaN — пропасть. */
+    public static double groundY(double x, double y, double z) {
+        var lvl = mc().level; var pos = new net.minecraft.core.BlockPos.MutableBlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        for (int i = 0; i < 128; i++) { var st = lvl.getBlockState(pos); if (!st.getCollisionShape(lvl, pos).isEmpty()) return pos.getY() + 1; pos.move(0, -1, 0); }
+        return Double.NaN;
+    }
     public static void particle(String kind, double x, double y, double z, double vx, double vy, double vz) {
         ParticleOptions p = switch (kind) {
             case "heart" -> ParticleTypes.HEART; case "magic" -> ParticleTypes.ENCHANTED_HIT; case "flame" -> ParticleTypes.FLAME;
             case "end_rod" -> ParticleTypes.END_ROD; case "cloud" -> ParticleTypes.CLOUD; case "firefly" -> ParticleTypes.FIREFLY;
-            case "soul" -> ParticleTypes.SOUL_FIRE_FLAME; case "explosion" -> ParticleTypes.EXPLOSION; case "smoke" -> ParticleTypes.LARGE_SMOKE; case "lava" -> ParticleTypes.LAVA; case "totem" -> ParticleTypes.TOTEM_OF_UNDYING; case "explosion_big" -> ParticleTypes.EXPLOSION_EMITTER; case "ink" -> ParticleTypes.SQUID_INK; case "cosy" -> ParticleTypes.CAMPFIRE_COSY_SMOKE; case "happy" -> ParticleTypes.HAPPY_VILLAGER; case "note" -> ParticleTypes.NOTE; case "snow" -> ParticleTypes.SNOWFLAKE; case "glow" -> ParticleTypes.GLOW; case "cherry" -> ParticleTypes.CHERRY_LEAVES; default -> ParticleTypes.CRIT;
+            case "soul" -> ParticleTypes.SOUL_FIRE_FLAME; case "explosion" -> ParticleTypes.EXPLOSION; case "smoke" -> ParticleTypes.LARGE_SMOKE; case "lava" -> ParticleTypes.LAVA; case "totem" -> ParticleTypes.TOTEM_OF_UNDYING; case "explosion_big" -> ParticleTypes.EXPLOSION_EMITTER; case "ink" -> ParticleTypes.SQUID_INK; case "cosy" -> ParticleTypes.CAMPFIRE_COSY_SMOKE; case "happy" -> ParticleTypes.HAPPY_VILLAGER; case "note" -> ParticleTypes.NOTE; case "snow" -> ParticleTypes.SNOWFLAKE; case "glow" -> ParticleTypes.GLOW; case "cherry" -> ParticleTypes.CHERRY_LEAVES; case "leaf" -> net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, new int[] { 0xFFD97706, 0xFFEA580C, 0xFFB91C1C, 0xFFCA8A04, 0xFF92400E }[(int) (Math.random() * 5)]); default -> ParticleTypes.CRIT;
         };
         mc().level.addParticle(p, x, y, z, vx, vy, vz);
     }
