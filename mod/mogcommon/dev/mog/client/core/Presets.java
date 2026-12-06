@@ -38,13 +38,13 @@ public final class Presets {
                 on("weather", false);
                 on("kill_effect", true); mode("kill_effect", "type", 5);
                 on("china_hat", true); mode("china_hat", "style", 1);
-                on("hand_glow", true); mode("hand_glow", "color", 8);
+               
                 on("target_ring", true); mode("target_ring", "style", 3);
             }
             case 2 -> { // неон
                 on("sky", true); mode("sky", "color", 1);
                 on("client_color", true); mode("client_color", "color", 1);
-                on("hand_glow", true); mode("hand_glow", "color", 9);
+               
                 on("target_ring", true); mode("target_ring", "style", 1);
                 on("trails", true); mode("trails", "type", 4);
                 on("jump_circles", true); mode("jump_circles", "style", 0);
@@ -55,13 +55,13 @@ public final class Presets {
                 on("sky", true); mode("sky", "color", 2);
                 on("client_color", true); mode("client_color", "color", 3);
                 on("item_skins", true); mode("item_skins", "sword_art", 0); mode("item_skins", "sword", 1); mode("item_skins", "totem", 1);
-                on("hand_glow", true); mode("hand_glow", "color", 3);
+               
                 on("kill_effect", true); mode("kill_effect", "type", 6);
                 on("trails", true); mode("trails", "type", 1);
                 on("world_particles", false);
             }
             default -> { // минимал: только полезное, без лишних эффектов
-                for (String id : new String[] { "weather", "world_particles", "trails", "china_hat", "motion_blur", "hand_glow", "jump_circles" }) on(id, false);
+                for (String id : new String[] { "weather", "world_particles", "trails", "china_hat", "motion_blur", "jump_circles" }) on(id, false);
                 on("target_ring", true); mode("target_ring", "style", 0);
                 on("kill_effect", false);
                 on("hud_style", true); num("hud_style", "alpha", 70);

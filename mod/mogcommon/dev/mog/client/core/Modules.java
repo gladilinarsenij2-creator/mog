@@ -20,7 +20,13 @@ public final class Modules {
 
     public static final List<Module> ALL = new ArrayList<>();
     private static Module m(String id, String name, Module.Cat c, boolean def, String desc) { Module x = new Module(id, name, c, def, desc); ALL.add(x); return x; }
-    public static Module get(String id) { for (Module x : ALL) if (x.id.equals(id)) return x; return null; }
+    private static final java.util.Map<String, Module> BY_ID = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Быстрый поиск модуля (раньше перебирался весь список сотни раз за кадр — это ело FPS). */
+    public static Module get(String id) {
+        Module m = BY_ID.get(id); if (m != null) return m;
+        if (BY_ID.size() != ALL.size()) { for (Module x : ALL) BY_ID.putIfAbsent(x.id, x); m = BY_ID.get(id); }
+        return m;
+    }
     public static boolean on(String id) { Module x = get(id); return x != null && x.on(); }
 
     static {
@@ -250,11 +256,6 @@ public final class Modules {
         m("chat_editor", "Редактор в чате", H, true, "Открыл чат — можно двигать плашки и меч мышкой, колесом менять размер");
         m("style_presets", "Готовый стиль", V, false, "Ноль настроек: выбери стиль и включи — всё само включится и настроится (Зима, Космос, Неон, Огонь, Минимал)")
             .add(Setting.mode("style", "Стиль", 0, Presets.NAMES));
-        m("hand_glow", "Подсветка в руках", V, false, "Светящийся контур вокруг меча и предмета в левой руке — цвет на твой вкус")
-            .add(Setting.bool("main", "Правая рука (меч)", true))
-            .add(Setting.bool("off", "Левая рука", true))
-            .add(Setting.mode("color", "Цвет", 0, "Цвет клиента", "Белый", "Красный", "Оранжевый", "Жёлтый", "Зелёный", "Голубой", "Синий", "Фиолетовый", "Розовый", "Радуга"))
-            .add(Setting.mode("color2", "Цвет левой руки", 0, "Как у правой", "Цвет клиента", "Белый", "Красный", "Оранжевый", "Жёлтый", "Зелёный", "Голубой", "Синий", "Фиолетовый", "Розовый", "Радуга"));
         m("item_skins", "Скины меча и тотема", V, true, "Скин меча (готовые рисунки или цвет) и скин тотема — меняются в руке, в хотбаре и в инвентаре")
             .add(Setting.mode("sword_art", "Рисунок меча", 0, SwordArt.NAMES))
             .add(Setting.mode("sword", "Цвет меча (если рисунок «Обычная»)", 0, Skins.NAMES))
