@@ -146,6 +146,8 @@ public final class HudEditor {
         double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K; int w = (int) (sw0 / HudLayout.K), h = (int) (sh0 / HudLayout.K);
         if (my0 > sh0 - 16) return false;
         if (CHAT.at(mx, my) != null) { CHAT.click(mx0, my0, button); chatWasDown = true; return true; }
+        // слева снизу — сообщения чата: туда кликают по ссылкам, вторую руку там не ловим
+        if (handAt(mx, my, w, h) == 1 && mx0 < 340) return false;
         if (CHAT.handClick(mx, my, button, w, h)) { chatWasDown = true; return true; }
         return false;
     }
@@ -153,6 +155,7 @@ public final class HudEditor {
         if (!Modules.on("chat_editor")) return false;
         double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K; int w = (int) (sw0 / HudLayout.K), h = (int) (sh0 / HudLayout.K);
         if (CHAT.at(mx, my) != null) return CHAT.scrolled(mx0, my0, v);
+        if (handAt(mx, my, w, h) == 1 && mx0 < 340) return false; // колесо над чатом — листает чат
         return CHAT.handScroll(mx, my, v, w, h);
     }
 

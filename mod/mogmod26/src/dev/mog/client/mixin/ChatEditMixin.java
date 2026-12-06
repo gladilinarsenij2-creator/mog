@@ -14,8 +14,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class ChatEditMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"), require = 0)
     private void mog$draw(GuiGraphicsExtractor g, int mx, int my, float d, CallbackInfo ci) { try { dev.mog.client.core.HudEditor.chatRender(new dev.mog.client.core.Gx(g), mx, my); } catch (Throwable ignored) {} }
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "mouseClicked", at = @At("RETURN"), cancellable = true, require = 0)
     private void mog$click(MouseButtonEvent e, boolean dbl, CallbackInfoReturnable<Boolean> cir) {
+        // сначала чат: ссылки, кнопки, поле ввода. Только если чат клик не взял — двигаем плашки и меч
+        if (Boolean.TRUE.equals(cir.getReturnValue())) return;
         if (dev.mog.client.core.HudEditor.chatClick(e.x(), e.y(), e.button(), dev.mog.client.core.Mc.guiW(), dev.mog.client.core.Mc.guiH())) cir.setReturnValue(true);
     }
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true, require = 0)
