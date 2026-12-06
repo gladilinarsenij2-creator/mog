@@ -26,6 +26,7 @@ public class HandMixin {
         ps.translate(side * (float) m.s(pf + "x").num, (float) m.s(pf + "y").num, (float) m.s(pf + "z").num);
         // размер и наклон — вокруг самой руки, а не вокруг камеры (иначе меч уезжает и режется)
         float px = side * 0.56f, py = -0.52f, pz = -0.72f, k = (float) m.s(pf + "scale").num;
+        if (k > 1) ps.translate(0, -(k - 1) * 0.15f, -(k - 1) * 0.75f); // большой меч отодвигаем, чтобы камера его не резала
         ps.translate(px, py, pz); ps.scale(k, k, k);
         ps.mulPose(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
         ps.translate(-px, -py, -pz);

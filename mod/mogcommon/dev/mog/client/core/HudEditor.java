@@ -115,7 +115,7 @@ public final class HudEditor {
 
     // ---------------- В чате: то же самое, поверх чата ----------------
     private static final HudEditor CHAT = new HudEditor();
-    private static boolean chatWasDown;
+    private static boolean chatWasDown; private static long handArmed;
     /** Рисуется поверх открытого чата (если включено «Редактор в чате»). */
     public static void chatRender(Gx gx, int mx0, int my0) {
         if (!Modules.on("chat_editor")) return;
@@ -148,7 +148,7 @@ public final class HudEditor {
         if (CHAT.at(mx, my) != null) { CHAT.click(mx0, my0, button); chatWasDown = true; return true; }
         // слева снизу — сообщения чата: туда кликают по ссылкам, вторую руку там не ловим
         if (handAt(mx, my, w, h) == 1 && mx0 < 340) return false;
-        if (CHAT.handClick(mx, my, button, w, h)) { chatWasDown = true; return true; }
+        if (CHAT.handClick(mx, my, button, w, h)) { chatWasDown = true; handArmed = System.currentTimeMillis(); return true; }
         return false;
     }
     public static boolean chatScroll(double mx0, double my0, double v, int sw0, int sh0) {
@@ -156,6 +156,8 @@ public final class HudEditor {
         double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K; int w = (int) (sw0 / HudLayout.K), h = (int) (sh0 / HudLayout.K);
         if (CHAT.at(mx, my) != null) return CHAT.scrolled(mx0, my0, v);
         if (handAt(mx, my, w, h) == 1 && mx0 < 340) return false; // колесо над чатом — листает чат
+        if (System.currentTimeMillis() - handArmed > 8000) return false; // размер руки — только после клика по руке
+        handArmed = System.currentTimeMillis();
         return CHAT.handScroll(mx, my, v, w, h);
     }
 
