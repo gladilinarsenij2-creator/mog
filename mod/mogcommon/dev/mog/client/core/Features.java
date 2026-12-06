@@ -195,8 +195,9 @@ public final class Features {
     /** «Буханка»: убитый идёт дальше от тебя, за ним приезжает УАЗ. */
     private static void bukhanka(Object victim, double[] p) {
         Object g = Mc.ghost(victim);
+        // идёт поперёк взгляда: машина подъезжает сбоку, дверь со стороны игрока — всё видно
         double[] me = Mc.myPos(); double dx = p[0] - me[0], dz = p[2] - me[2];
-        Bukhanka.start(p[0], p[1], p[2], dx, dz, g);
+        Bukhanka.start(p[0], p[1], p[2], -dz, dx, g);
     }
     // убитый «вскакивает» и бежит от тебя, шахед догоняет его
     private static final double WALK = 0.9, WALK_SPEED = 2.2; // моб «как ни в чём не бывало» уходит, потом прилетает шахед

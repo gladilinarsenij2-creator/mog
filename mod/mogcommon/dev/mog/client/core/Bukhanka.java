@@ -293,15 +293,15 @@ public final class Bukhanka {
         // ---- частицы: пыль из-под колёс, выхлоп, звуки двери ----
         try {
             double wx = cx, wz = cz;
-            if (speed > 1.5 && Math.random() < Math.min(1, speed / 10)) for (int sd = -1; sd <= 1; sd += 2) {
+            if (speed > 3 && Math.random() < Math.min(0.35, speed / 40)) for (int sd = -1; sd <= 1; sd += 2) {
                 double px = vx + fx * (REAR_AX - 0.4) + rx * 0.8 * sd, pz = vz + fz * (REAR_AX - 0.4) + rz * 0.8 * sd;
                 Mc.particle("cloud", px + wx, oy + cy + 0.15, pz + wz, -fx * 0.05 + (Math.random() - .5) * 0.05, 0.03, -fz * 0.05 + (Math.random() - .5) * 0.05);
             }
-            if (Math.random() < (speed > 0.5 ? 0.6 : 0.25) && t < END - 1.5) {
+            if (Math.random() < (speed > 0.5 ? 0.12 : 0.05) && t < END - 1.5) { // лёгкий выхлоп
                 double px = vx - fx * 2.25 - rx * 0.55, pz = vz - fz * 2.25 - rz * 0.55;
-                Mc.particle("smoke", px + wx, oy + cy + 0.3, pz + wz, -fx * 0.04, 0.02, -fz * 0.04);
+                Mc.particle("cloud", px + wx, oy + cy + 0.3, pz + wz, -fx * 0.02, 0.01, -fz * 0.02);
             }
-            if (t > VAN_IN - 0.3 && t < VAN_IN && Math.random() < 0.7) { // тормозной дымок
+            if (t > VAN_IN - 0.3 && t < VAN_IN && Math.random() < 0.25) { // тормозной дымок
                 double px = vx + fx * FRONT_AX + rx * 0.8, pz = vz + fz * FRONT_AX + rz * 0.8;
                 Mc.particle("cloud", px + wx, oy + cy + 0.1, pz + wz, 0, 0.02, 0);
             }
