@@ -208,7 +208,7 @@ public final class WorldFx {
     /** «Урон от падения»: круг там, куда приземлишься. Красный — если падение смертельное. */
     private static void landing(List<Quad> out, double cx, double cy, double cz, double t) {
         Module m = Modules.get("fall_damage"); if (!m.on() || !m.s("circle").bool) return;
-        if (Mc.onGround() || Mc.yVel() > -0.2) return;
+        if (Mc.onGround()) return;
         double[] p = Mc.myPos(); double gy = Mc.groundY(p[0], p[1], p[2]); if (Double.isNaN(gy)) return;
         double fall = Mc.fallDistance() + (p[1] - gy); if (fall < 3.5) return;
         double dmg = Math.ceil(fall - 3); boolean lethal = dmg >= Mc.hp() + Mc.absorb();
