@@ -17,7 +17,7 @@
     "LoadMixin",
     "PoofMixin",
     "NameBadgeMixin",
-    "HoloBadgeMixin", "ElytraWingsMixin", "SkyMixin", "DropMixin", "OverlayMixin", "BossMixin", "StreamerMixin", "SlotMixin", "ShulkerMixin", "TimeMixin", "AspectMixin", "FreeLookCamMixin", "MotionBlurMixin", "WinterMixin", "HandGlowMixin", "FreeLookTurnMixin", "LavaFogMixin"
+    "HoloBadgeMixin", "ElytraWingsMixin", "SkyMixin", "DropMixin", "OverlayMixin", "BossMixin", "StreamerMixin", "SlotMixin", "ShulkerMixin", "TimeMixin", "AspectMixin", "FreeLookCamMixin", "MotionBlurMixin", "ChatEditMixin", "WinterMixin", "HandGlowMixin", "FreeLookTurnMixin", "LavaFogMixin"
   ],
   "injectors": {
     "defaultRequire": 0

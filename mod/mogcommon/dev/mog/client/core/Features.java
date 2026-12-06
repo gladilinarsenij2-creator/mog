@@ -652,6 +652,7 @@ public final class Features {
         if (t == null || !Mc.alive(t)) { t = lastTarget; if (t == null || !Mc.alive(t) || System.currentTimeMillis() - lastHitAt > 5000) return; }
         float hp = Mc.entityHp(t), max = Math.max(1, Mc.entityMaxHp(t));
         if (trailOf != t || trailHp < hp) { trailOf = t; trailHp = hp; } else trailHp += (hp - trailHp) * 0.06f;
+        if (Modules.get("target_hud").s("style").mode == 0) { targetHudNew(g, t, hp, max); return; }
         int w = 136, h = 40;
         int[] p = HudLayout.pos("target_hud", Math.round(w * PK), Math.round(h * PK));
         g.push(PK);
@@ -666,6 +667,39 @@ public final class Features {
         g.round(bx, by, bw, 4, 0x1CFFFFFF);
         if (tf > f) g.round(bx, by, Math.max(4, (int) (bw * tf)), 4, 0x60A78BFA);
         if (bw * f >= 1) g.round(bx, by, Math.max(4, (int) (bw * f)), 4, Plates.ACC);
+        g.pop();
+    }
+
+    /** Карточка цели как в новом Pulse: голова, ник, «17hp», полоска; справа кружок с предметом в руке; снизу броня. */
+    private static void targetHudNew(Gx g, Object t, float hp, float max) {
+        int w = 126, h = 30, cs = 30, tw = w + 4 + cs, th = h + 4 + 20;
+        int[] p = HudLayout.pos("target_hud", Math.round(tw * PK), Math.round(th * PK));
+        g.push(PK);
+        int x = Math.round(p[0] / PK), y = Math.round(p[1] / PK);
+        Plates.card(g, x, y, w, h);
+        if (Mc.isPlayer(t)) g.face(t, x + 6, y + 6, 18);
+        else { g.round(x + 6, y + 6, 18, 18, 0xFF2A2140); String L = Mc.entityName(t).isEmpty() ? "?" : Mc.entityName(t).substring(0, 1).toUpperCase(); g.textB(L, x + 15 - g.widthB(L) / 2, y + 11, Plates.ACC2); }
+        String hs = Math.round(hp) + "hp"; int hw = g.width(hs);
+        g.textB(Plates.fitB(g, Mc.entityName(t), w - 40 - hw), x + 29, y + 6, Plates.TXT);
+        g.text(hs, x + w - 7 - hw, y + 7, Plates.ACC2);
+        int bx = x + 29, by = y + 20, bw = w - 36;
+        double f = Math.min(1, hp / max), tf = Math.min(1, trailHp / max);
+        g.round(bx, by, bw, 4, 0x1CFFFFFF);
+        if (tf > f) g.round(bx, by, Math.max(4, (int) (bw * tf)), 4, 0x60A78BFA);
+        if (bw * f >= 1) g.round(bx, by, Math.max(4, (int) (bw * f)), 4, Plates.ACC);
+        // кружок с предметом в руке
+        int cx = x + w + 4;
+        g.round(cx, y, cs, cs, Plates.ACC | 0xFF000000); g.round(cx + 2, y + 2, cs - 4, cs - 4, Plates.bg() | 0xFF000000);
+        Object held = Mc.entityHand(t);
+        if (held != null && !Mc.itemKey(held).endsWith("air")) g.item(held, cx + cs / 2 - 8, y + cs / 2 - 8);
+        // броня
+        int n = 0; Object[] it = new Object[4];
+        for (int i = 0; i < 4; i++) { Object a = Mc.entityArmor(t, i); if (a != null && !Mc.itemKey(a).endsWith("air")) it[n++] = a; }
+        if (n > 0) {
+            int aw = n * 17 + 6, ax = x + w / 2 - aw / 2 + 14, ay = y + h + 4;
+            Plates.card(g, ax, ay, aw, 20);
+            for (int i = 0; i < n; i++) g.item(it[i], ax + 3 + i * 17, ay + 2);
+        }
         g.pop();
     }
 

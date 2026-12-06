@@ -132,7 +132,7 @@ public final class MogSelfTest {
             } else if (stage == 7) {
                 dev.mog.client.core.Bridge.connected = true;
                 if (t == 30) net.minecraft.client.Screenshot.grab(mc, false);
-                if (t == 35) mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.MODS));
+                if (t == 35) mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false));
                 if (t == 60) net.minecraft.client.Screenshot.grab(mc, false);
                 if (t == 72) mc.reloadResourcePacks();
                 if (t == 90) net.minecraft.client.Screenshot.grab(mc, false);

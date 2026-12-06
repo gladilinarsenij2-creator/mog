@@ -24,9 +24,129 @@ public final class HudEditor {
             g.fill(e.x - 1, e.y, e.x, e.y + e.h, c); g.fill(e.x + e.w, e.y, e.x + e.w + 1, e.y + e.h, c);
             if (hov) { String ttl = e.title + "  " + Math.round(e.s * 100) + "%"; int tw = g.width(ttl) + 8; int ty = e.y > 14 ? e.y - 13 : e.y + e.h + 2; g.round(e.x, ty, tw, 11, 0xF0111116); g.text(ttl, e.x + 4, ty + 2, 0xFFE9E7F2); }
         }
-        String t = "Редактор HUD  ·  тащи мышкой  ·  колёсико — размер  ·  ПКМ — на место  ·  R — сбросить всё  ·  Esc — готово";
+        handBar(g, mx, my, h - 40);
+        String t = "Плашки: тащи мышкой  ·  колёсико — размер  ·  ПКМ — на место  ·  R — сбросить всё  ·  Esc — готово";
         int tw = g.width(t) + 16;
-        g.round(w / 2 - tw / 2, h - 40, tw, 16, 0xF0111116); g.text(t, w / 2 - tw / 2 + 8, h - 36, 0xFFB9B5CC);
+        g.round(w / 2 - tw / 2, h - 58, tw, 14, 0xD0111116); g.text(t, w / 2 - tw / 2 + 8, h - 55, 0xFF8B86A0);
+    }
+
+    // ---------------- Рука и меч: двигать прямо на экране ----------------
+    public static int handTab; // 0 — основная рука, 1 — вторая
+    public static Runnable openHandSettings;
+    private boolean handDrag; private double hx, hy;
+    private int[] tabRect, skinRect;
+    public static Runnable openSkins;
+    /** Полоска снизу: «Основная рука | ЛКМ Двигать | Колесо Размер | ПКМ Настройки | СКМ Сброс». */
+    private void handBar(Gx g, int mx, int my, int y) {
+        String tab = handTab == 0 ? "Основная рука" : "Вторая рука";
+        String[][] hints = { { "ЛКМ", "Двигать" }, { "Колесо", "Размер" }, { "ПКМ", "Настройки" }, { "СКМ", "Сброс" } };
+        int tw = g.width(tab) + 22, sw = g.width("Скины") + 22, total = tw + 8 + sw + 8;
+        for (String[] hh : hints) total += g.width(hh[0]) + 8 + g.width(hh[1]) + 14;
+        int x = g.w() / 2 - total / 2;
+        g.round(x - 4, y - 3, total + 8, 18, 0xF0111116);
+        boolean th = mx >= x && mx < x + tw && my >= y - 2 && my < y + 14;
+        g.round(x, y - 1, tw, 14, th ? 0xFF9B7BFF : 0xFF7C5CFF);
+        Icons.draw(g, "sliders", x + 4, y + 2, 0xFFFFFFFF);
+        g.text(tab, x + 16, y + 2, 0xFFFFFFFF);
+        tabRect = new int[] { x, y - 1, tw, 14 };
+        int sx = x + tw + 6; boolean sh = mx >= sx && mx < sx + sw && my >= y - 2 && my < y + 14;
+        g.round(sx, y - 1, sw, 14, sh ? 0xFF3A3450 : 0xFF2A2340); Icons.draw(g, "shirt", sx + 4, y + 2, 0xFFFFFFFF); g.text("Скины", sx + 16, y + 2, 0xFFFFFFFF);
+        skinRect = new int[] { sx, y - 1, sw, 14 };
+        int cx = sx + sw + 8;
+        for (String[] hh : hints) {
+            int kw = g.width(hh[0]) + 6;
+            g.round(cx, y - 1, kw, 14, 0xFF26242E); g.text(hh[0], cx + 3, y + 2, 0xFFE9E7F2);
+            g.text(hh[1], cx + kw + 3, y + 2, 0xFF8B86A0);
+            cx += kw + 3 + g.width(hh[1]) + 11;
+        }
+        // рамка вокруг области руки
+        int w = g.w(), h = g.h();
+        boolean over = handAt(mx, my, w, h) >= 0;
+        if (over || handDrag) {
+            int side = handDrag ? handTab : handAt(mx, my, w, h);
+            int ax = side == 0 ? (int) (w * 0.58) : (int) (w * 0.02), aw = (int) (w * 0.40);
+            int ay = (int) (h * 0.42), ah = (int) (h * 0.50);
+            int c = 0x707C5CFF;
+            g.fill(ax, ay, ax + aw, ay + 1, c); g.fill(ax, ay + ah, ax + aw, ay + ah + 1, c); g.fill(ax, ay, ax + 1, ay + ah, c); g.fill(ax + aw, ay, ax + aw + 1, ay + ah, c);
+            String l = side == 0 ? "Основная рука" : "Вторая рука"; g.round(ax + 4, ay + 4, g.width(l) + 8, 11, 0xF0111116); g.text(l, ax + 8, ay + 6, 0xFFE9E7F2);
+        }
+    }
+    /** Какая рука под мышкой: 0 — правая (основная), 1 — левая, -1 — нет. */
+    private static int handAt(double mx, double my, int w, int h) {
+        if (my < h * 0.42 || my > h * 0.92) return -1;
+        if (mx > w * 0.58) return 0;
+        if (mx < w * 0.42) return 1;
+        return -1;
+    }
+    private static Module hm() { return Modules.get("custom_hand"); }
+    private static String k(String base) { return handTab == 0 ? base : "o" + base; }
+    private boolean handClick(double mx, double my, int button, int w, int h) {
+        if (skinRect != null && mx >= skinRect[0] && mx < skinRect[0] + skinRect[2] && my >= skinRect[1] && my < skinRect[1] + skinRect[3]) { if (openSkins != null) openSkins.run(); return true; }
+        if (tabRect != null && mx >= tabRect[0] && mx < tabRect[0] + tabRect[2] && my >= tabRect[1] && my < tabRect[1] + tabRect[3]) { handTab = 1 - handTab; return true; }
+        int side = handAt(mx, my, w, h); if (side < 0) return false;
+        handTab = side;
+        Module m = hm(); if (!m.on()) m.set(true);
+        if (button == 0) { handDrag = true; hx = mx; hy = my; return true; }
+        if (button == 1) { if (openHandSettings != null) openHandSettings.run(); return true; }
+        if (button == 2) { for (String b : new String[] { "x", "y", "z" }) m.s(k(b)).num = 0; m.s(k("scale")).num = 1; Modules.save(); Mc.notify((handTab == 0 ? "Основная" : "Вторая") + " рука на месте"); return true; }
+        return false;
+    }
+    private void handDragged(double mx, double my, int w, int h) {
+        Module m = hm();
+        double dx = (mx - hx) / w * 2.2, dy = (my - hy) / h * 1.6; hx = mx; hy = my;
+        var sx = m.s(k("x")); var sy = m.s(k("y"));
+        double side = handTab == 0 ? 1 : -1;
+        sx.num = Math.max(sx.min, Math.min(sx.max, sx.num + dx * side));
+        sy.num = Math.max(sy.min, Math.min(sy.max, sy.num - dy));
+    }
+    private boolean handScroll(double mx, double my, double v, int w, int h) {
+        int side = handAt(mx, my, w, h); if (side < 0) return false;
+        handTab = side; Module m = hm(); if (!m.on()) m.set(true);
+        var sc = m.s(k("scale")); sc.num = Math.max(sc.min, Math.min(sc.max, Math.round((sc.num + (v > 0 ? 0.05 : -0.05)) * 100) / 100.0));
+        Modules.save(); return true;
+    }
+
+    // ---------------- В чате: то же самое, поверх чата ----------------
+    private static final HudEditor CHAT = new HudEditor();
+    private static boolean chatWasDown;
+    /** Рисуется поверх открытого чата (если включено «Редактор в чате»). */
+    public static void chatRender(Gx gx, int mx0, int my0) {
+        if (!Modules.on("chat_editor")) return;
+        float K = HudLayout.K; gx.k = K; gx.push(K);
+        try {
+            int mx = (int) (mx0 / K), my = (int) (my0 / K), w = gx.w(), h = gx.h();
+            long now = System.currentTimeMillis();
+            for (HudLayout.El e : HudLayout.ALL.values()) {
+                if (now - e.seen > 1500 && e != CHAT.drag) continue;
+                boolean hov = e == CHAT.drag || (mx >= e.x && mx < e.x + e.w && my >= e.y && my < e.y + e.h);
+                if (!hov) continue;
+                int c = 0xFF7C5CFF;
+                gx.fill(e.x - 1, e.y - 1, e.x + e.w + 1, e.y, c); gx.fill(e.x - 1, e.y + e.h, e.x + e.w + 1, e.y + e.h + 1, c);
+                gx.fill(e.x - 1, e.y, e.x, e.y + e.h, c); gx.fill(e.x + e.w, e.y, e.x + e.w + 1, e.y + e.h, c);
+            }
+            CHAT.handBar(gx, mx, my, h - 46);
+            // перетаскивание: следим за кнопкой мыши сами
+            boolean down = Mc.mouseDown(0);
+            if (down && (CHAT.handDrag || CHAT.drag != null)) {
+                if (CHAT.handDrag) CHAT.handDragged(mx, my, w, h); else CHAT.dragged(mx0, my0, (int) (w * K), (int) (h * K));
+            } else if (!down && chatWasDown) { if (CHAT.handDrag) { CHAT.handDrag = false; Modules.save(); } CHAT.released(); }
+            chatWasDown = down;
+        } finally { gx.pop(); }
+    }
+    /** Клик в чате: true — съели (плашка или рука). Строку ввода снизу не трогаем. */
+    public static boolean chatClick(double mx0, double my0, int button, int sw0, int sh0) {
+        if (!Modules.on("chat_editor")) return false;
+        double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K; int w = (int) (sw0 / HudLayout.K), h = (int) (sh0 / HudLayout.K);
+        if (my0 > sh0 - 16) return false;
+        if (CHAT.at(mx, my) != null) { CHAT.click(mx0, my0, button); chatWasDown = true; return true; }
+        if (CHAT.handClick(mx, my, button, w, h)) { chatWasDown = true; return true; }
+        return false;
+    }
+    public static boolean chatScroll(double mx0, double my0, double v, int sw0, int sh0) {
+        if (!Modules.on("chat_editor")) return false;
+        double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K; int w = (int) (sw0 / HudLayout.K), h = (int) (sh0 / HudLayout.K);
+        if (CHAT.at(mx, my) != null) return CHAT.scrolled(mx0, my0, v);
+        return CHAT.handScroll(mx, my, v, w, h);
     }
 
     private HudLayout.El at(double mx, double my) {
@@ -39,7 +159,7 @@ public final class HudEditor {
     public boolean click(double mx0, double my0, int button) {
         double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K;
         HudLayout.El e = at(mx, my);
-        if (e == null) return true;
+        if (e == null) { handClick(mx, my, button, (int) (Mc.guiW() / HudLayout.K), (int) (Mc.guiH() / HudLayout.K)); return true; }
         if (button == 1) { HudLayout.reset(e); HudLayout.save(); return true; }
         drag = e; offX = (int) mx - e.x; offY = (int) my - e.y;
         return true;
@@ -47,6 +167,7 @@ public final class HudEditor {
 
     public void dragged(double mx0, double my0, int sw0, int sh0) {
         double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K; int sw = (int) (sw0 / HudLayout.K), sh = (int) (sh0 / HudLayout.K);
+        if (handDrag) { handDragged(mx, my, sw, sh); return; }
         if (drag == null) return;
         int x = (int) mx - offX, y = (int) my - offY, w = drag.w, h = drag.h;
         // магнит: края экрана, центр, края соседей
@@ -69,13 +190,14 @@ public final class HudEditor {
     /** Колёсико над плашкой — больше/меньше. */
     public boolean scrolled(double mx0, double my0, double v) {
         HudLayout.El e = at(mx0 / HudLayout.K, my0 / HudLayout.K);
+        if (e == null && v != 0) { handScroll(mx0 / HudLayout.K, my0 / HudLayout.K, v, (int) (Mc.guiW() / HudLayout.K), (int) (Mc.guiH() / HudLayout.K)); return true; }
         if (e == null || v == 0) return true;
         e.s = Math.max(0.4f, Math.min(2.5f, Math.round((e.s + (v > 0 ? 0.05f : -0.05f)) * 100) / 100f));
         HudLayout.save();
         return true;
     }
 
-    public void released() { if (drag != null) { drag = null; HudLayout.save(); } }
+    public void released() { if (handDrag) { handDrag = false; Modules.save(); } if (drag != null) { drag = null; HudLayout.save(); } }
 
     public boolean key(int key) {
         if (key == 82) { HudLayout.resetAll(); Mc.notify("HUD вернулся на места по умолчанию"); return true; }

@@ -175,6 +175,8 @@ public final class Mc {
     public static Object currentScreen() { return mc().field_1755; }
     public static void showScreen(Object s) { mc().method_1507((net.minecraft.class_437) s); }
     public static void reloadChunks() { try { mc().field_1769.method_3279(); } catch (Throwable ignored) {} }
+    public static int guiW() { return mc().method_22683().method_4486(); }
+    public static int guiH() { return mc().method_22683().method_4502(); }
     public static float cooldown(Object st) { class_1799 s = (class_1799) st; return s.method_7960() ? 0 : mc().field_1724.method_7357().method_7905(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

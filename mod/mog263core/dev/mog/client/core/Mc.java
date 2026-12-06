@@ -186,6 +186,8 @@ public final class Mc {
     public static void reloadChunks() {
         try { Object m = mc(); for (String fn : new String[] { "levelExtractor", "levelRenderer" }) try { Object o = m.getClass().getField(fn).get(m); o.getClass().getMethod("allChanged").invoke(o); return; } catch (NoSuchFieldException | NoSuchMethodException ignored) {} } catch (Throwable ignored) {}
     }
+    public static int guiW() { return mc().getWindow().getGuiScaledWidth(); }
+    public static int guiH() { return mc().getWindow().getGuiScaledHeight(); }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

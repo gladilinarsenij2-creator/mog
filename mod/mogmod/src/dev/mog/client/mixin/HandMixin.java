@@ -21,8 +21,13 @@ public class HandMixin {
         if (!Modules.on("custom_hand")) return;
         Module m = Modules.get("custom_hand");
         float side = hand == class_1268.field_5808 ? 1 : -1;
-        ps.method_46416(side * (float) m.s("x").num, (float) m.s("y").num, (float) m.s("z").num);
-        float k = (float) m.s("scale").num; ps.method_22905(k, k, k); ps.method_22907(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
+        String pf = side > 0 ? "" : "o";
+        ps.method_46416(side * (float) m.s(pf + "x").num, (float) m.s(pf + "y").num, (float) m.s(pf + "z").num);
+        // размер и наклон — вокруг самой руки, а не вокруг камеры (иначе меч уезжает и режется)
+        float px = side * 0.56f, py = -0.52f, pz = -0.72f, k = (float) m.s(pf + "scale").num;
+        ps.method_46416(px, py, pz); ps.method_22905(k, k, k);
+        ps.method_22907(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
+        ps.method_46416(-px, -py, -pz);
         float[] r = dev.mog.client.core.Sky.swing(hand == class_1268.field_5808 ? c : 0);
         if (r != null) { float rad = (float) Math.toRadians(r[1]) * side; var q = new org.joml.Quaternionf(); if (r[0] == 0) q.rotateX(rad); else if (r[0] == 1) q.rotateY(rad); else q.rotateZ(rad); ps.method_22907(q); }
     }
