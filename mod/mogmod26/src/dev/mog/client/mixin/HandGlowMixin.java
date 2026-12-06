@@ -75,7 +75,9 @@ public class HandGlowMixin {
     private static void mog$ring(SubmitNodeCollector out, PoseStack ps, BakedQuad q, int col) throws Exception {
         byte[] mask = mog$mask(q);
         int rgb = col & 0xFFFFFF;
-        out.submitCustomGeometry(ps, RenderTypes.lightning(), (pose, v) -> {
+        // снимок положения руки прямо сейчас: игра рисует позже, а стек к тому моменту уже сброшен (из-за этого ободок уезжал)
+        PoseStack snap = new PoseStack(); snap.last().set(ps.last());
+        out.submitCustomGeometry(snap, RenderTypes.lightning(), (pose, v) -> {
             float z = 0.5f;
             for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
                 int d = mask[y * 16 + x]; if (d == 0) continue;
