@@ -16,7 +16,7 @@
     "EffectsMixin",
     "LoadMixin",
     "NameBadgeMixin",
-    "ElytraWingsMixin", "SkyMixin", "DropMixin", "OverlayMixin", "BossMixin", "StreamerMixin", "SlotMixin", "ShulkerMixin", "TimeMixin", "AspectMixin", "FreeLookCamMixin", "MotionBlurMixin", "FreeLookTurnMixin"
+    "ElytraWingsMixin", "SkyMixin", "DropMixin", "OverlayMixin", "BossMixin", "StreamerMixin", "SlotMixin", "ShulkerMixin", "TimeMixin", "AspectMixin", "FreeLookCamMixin", "MotionBlurMixin", "WinterMixin", "FreeLookTurnMixin"
   ],
   "injectors": {
     "defaultRequire": 0

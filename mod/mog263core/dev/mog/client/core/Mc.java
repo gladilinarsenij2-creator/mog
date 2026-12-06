@@ -183,6 +183,9 @@ public final class Mc {
     }
     public static Object currentScreen() { return mc().gui.screen(); }
     public static void showScreen(Object s) { mc().gui.setScreen((net.minecraft.client.gui.screens.Screen) s); }
+    public static void reloadChunks() {
+        try { Object m = mc(); for (String fn : new String[] { "levelExtractor", "levelRenderer" }) try { Object o = m.getClass().getField(fn).get(m); o.getClass().getMethod("allChanged").invoke(o); return; } catch (NoSuchFieldException | NoSuchMethodException ignored) {} } catch (Throwable ignored) {}
+    }
     public static float cooldown(Object st) { ItemStack s = (ItemStack) st; return s.isEmpty() ? 0 : mc().player.getCooldowns().getCooldownPercent(s, 0f); }
 
     public static List<Near> nearPlayers(double r) {

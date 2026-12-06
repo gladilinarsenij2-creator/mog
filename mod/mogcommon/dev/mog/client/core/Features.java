@@ -99,6 +99,8 @@ public final class Features {
         Streamer.tick();
         FreeLook.tick();
         Skins.tick();
+        winterTick();
+        Presets.tick();
         ModList.tick();
         if (Mc.inGame() && Modules.on("armor_notifier")) armorNotifier();
         if (!Mc.inGame()) { invPrev = null; return; }
@@ -142,7 +144,7 @@ public final class Features {
             switch (wm) {
                 case 1 -> Mc.setWeather(1f, 0f);
                 case 2 -> Mc.setWeather(1f, 1f);
-                case 3, 4 -> { Mc.setWeather(0f, 0f); int n = wm == 3 ? 12 : 40; for (int i = 0; i < n; i++) Mc.particle("snow", wp[0] + (Math.random() - .5) * 24, wp[1] + 4 + Math.random() * 8, wp[2] + (Math.random() - .5) * 24, wm == 4 ? 0.25 : 0, -0.08, wm == 4 ? 0.1 : 0); }
+                case 3, 4, 5 -> { Mc.setWeather(0f, 0f); int n = wm == 3 ? 12 : wm == 5 ? 22 : 40; for (int i = 0; i < n; i++) Mc.particle("snow", wp[0] + (Math.random() - .5) * 24, wp[1] + 4 + Math.random() * 8, wp[2] + (Math.random() - .5) * 24, wm == 4 ? 0.25 : 0, -0.08, wm == 4 ? 0.1 : 0); }
                 default -> Mc.noRain();
             }
         }
@@ -251,6 +253,25 @@ public final class Features {
             int c = mode == 0 ? Plates.ACC & 0xFFFFFF : GLOW[mode] == -1 ? java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 3000) / 3000f, 0.8f, 1f) & 0xFFFFFF : GLOW[mode];
             return 0xFF000000 | c;
         } catch (Throwable e) { return 0; }
+    }
+
+    private static int winterKey = -1;
+    /** «Зимний мир»: 0 — выкл, иначе сила снега (0..1), для цвета травы и листвы. */
+    public static float winter() {
+        try { if (Modules.on("weather") && Modules.get("weather").s("mode").mode == 5) return (float) (Modules.get("weather").s("frost").num / 100.0); } catch (Throwable ignored) {}
+        return 0;
+    }
+    /** Подкрасить цвет травы/листвы/воды под зиму. kind: 0 — трава и листья, 1 — вода. */
+    public static int winterColor(int orig, int kind) {
+        float f = winter(); if (f <= 0) return orig;
+        int target = kind == 1 ? 0x8FC3E6 : 0xEEF4F8;
+        if (kind == 1) f *= 0.6f;
+        int r = (int) ((orig >> 16 & 255) + ((target >> 16 & 255) - (orig >> 16 & 255)) * f), g = (int) ((orig >> 8 & 255) + ((target >> 8 & 255) - (orig >> 8 & 255)) * f), b = (int) ((orig & 255) + ((target & 255) - (orig & 255)) * f);
+        return (orig & 0xFF000000) | r << 16 | g << 8 | b;
+    }
+    private static void winterTick() {
+        int k = Math.round(winter() * 100);
+        if (k != winterKey) { if (winterKey != -1) Mc.reloadChunks(); winterKey = k; }
     }
 
     /** «Эффект тотема»: вызывает мод, когда у тебя сработал тотем. true — спрятать ванильный тотем на экране. */

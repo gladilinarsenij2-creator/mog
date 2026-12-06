@@ -106,6 +106,8 @@ public final class MogSelfTest {
                 dev.mog.client.core.Modules.get("item_skins").s("sword_art").mode = 2;
                 dev.mog.client.core.Modules.get("item_skins").s("totem_art").mode = 1;
                 dev.mog.client.core.Modules.get("hand_glow").set(true);
+                dev.mog.client.core.Modules.get("style_presets").s("style").mode = 0;
+                dev.mog.client.core.Modules.get("style_presets").set(true);
                 c.sendCommand("give @s totem_of_undying 1");
                 c.sendCommand("item replace entity @s weapon.offhand with totem_of_undying");
                 c.sendCommand("give @s diamond_sword 1");
