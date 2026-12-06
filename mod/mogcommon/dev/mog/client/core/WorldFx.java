@@ -214,8 +214,10 @@ public final class WorldFx {
         double dmg = Math.ceil(fall - 3); boolean lethal = dmg >= Mc.hp() + Mc.absorb();
         int col = lethal ? 0xFF3B4E : dmg >= 6 ? 0xFACC15 : 0x4ADE80;
         double x = p[0] - cx, y = gy - cy + 0.06, z = p[2] - cz, pulse = 0.08 * Math.sin(t * 8);
-        ring(out, x, y, z, 0.55 + pulse, 0.7 + pulse, argb(220, col), argb(60, col), 40);
-        ring(out, x, y, z, 0, 0.5, argb(40, col), argb(90, col), 40);
+        double k = 1 + Math.min(1.5, (p[1] - gy) * 0.04); // сверху круг чуть больше, чтобы было видно
+        ring(out, x, y, z, (0.62 + pulse) * k, (0.8 + pulse) * k, argb(255, col), argb(255, col), 48);
+        ring(out, x, y + 0.005, z, (0.8 + pulse) * k, (0.86 + pulse) * k, argb(200, 0x101018), argb(200, 0x101018), 48);
+        ring(out, x, y, z, 0, 0.55 * k, argb(70, col), argb(150, col), 48);
     }
     private static final List<double[]> trail = new ArrayList<>();
     /** «Trails: Лента» — плавная лента за спиной (видно в F5). */
