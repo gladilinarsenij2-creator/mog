@@ -88,7 +88,7 @@ public final class Modules {
             .add(Setting.mode("type", "Частицы", 0, "Криты", "Сердечки", "Магия", "Огонь", "Доллары", "Звёзды", "Ноты", "Снежинки", "Сияние", "Лепестки"))
             .add(Setting.num("count", "Количество", 12, 2, 40, 1));
         m("kill_effect", "Эффект убийства", V, true, "Эффект, когда убиваешь цель")
-            .add(Setting.mode("type", "Эффект", 0, "Дрон-камикадзе", "Взрыв душ", "Тотем", "Сердечки", "Заморозка", "Сингулярность", "Феникс", "Кровь", "Звёзды", "Ударная волна", "Дух"))
+            .add(Setting.mode("type", "Эффект", 0, "Дрон-камикадзе", "Взрыв душ", "Тотем", "Сердечки", "Заморозка", "Сингулярность", "Феникс", "Кровь", "Звёзды", "Ударная волна", "Дух", "Буханка"))
             .add(Setting.num("height", "Высота дрона", 9, 5, 20, 1))
             .add(Setting.num("plane_size", "Размер дрона", 1, 0.5, 2, 0.1))
             .add(Setting.bool("boom_particles", "Частицы взрыва", true))
@@ -100,7 +100,9 @@ public final class Modules {
         m("kill_test", "Показать эффект убийства", V, false, "Самолёт сбросит бомбу в 7 блоках перед тобой — посмотреть, как выглядит");
         get("kill_test").action = () -> { if (!Mc.inGame()) return; double[] p = Mc.myPos(); double a = Math.toRadians(Mc.myYaw()); WorldFx.onKill(p[0] - Math.sin(a) * 7, p[1], p[2] + Math.cos(a) * 7, 900); Mc.notify("Закрой меню — сейчас прилетит самолёт"); };
         m("kill_preview", "Показать эффект убийства", V, false, "Нажми — эффект убийства покажется перед тобой (для проверки)");
-        get("kill_preview").action = () -> { Mc.closeScreen(); double[] p = Mc.myPos(), l = Mc.look(); double n = Math.max(0.01, Math.hypot(l[0], l[2])); WorldFx.onKill(p[0] + l[0] / n * 7, p[1], p[2] + l[2] / n * 7); };
+        get("kill_preview").action = () -> { Mc.closeScreen(); double[] p = Mc.myPos(), l = Mc.look(); double n = Math.max(0.01, Math.hypot(l[0], l[2]));
+            if (get("kill_effect").s("type").mode == 11) { double lx = l[0] / n, lz = l[2] / n; Bukhanka.start(p[0] + lx * 6, p[1], p[2] + lz * 6, -lz, lx, null); return; }
+            WorldFx.onKill(p[0] + l[0] / n * 7, p[1], p[2] + l[2] / n * 7); };
         m("clear_water", "Без тумана в воде и лаве", V, true, "Под водой и в лаве нет мутного тумана — видно далеко (No Fluid)");
         m("hit_color", "Цвет урона", V, false, "Свой цвет, которым подсвечивается игрок или моб при ударе (вместо красного)")
             .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Розовый", "Голубой", "Белый", "Зелёный", "Жёлтый"));

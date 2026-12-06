@@ -178,6 +178,9 @@ public final class Mc {
     public static int guiW() { return mc().method_22683().method_4486(); }
     public static int guiH() { return mc().method_22683().method_4502(); }
     /** Предмет переделан ресурспаком (своя текстура, модель или 3D)? Тогда наш скин его ломает — не трогаем. */
+    public static java.io.InputStream resourceStream(String ns, String path) {
+        try { var r = mc().method_1478().method_14486(net.minecraft.class_2960.method_60655(ns, path)); return r.isPresent() ? r.get().method_14482() : null; } catch (Throwable t) { return null; }
+    }
     public static boolean customItem(String name) {
         try {
             var rm = mc().method_1478();

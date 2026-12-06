@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 /** Самопроверка для GitHub Actions: только если есть config/moglauncher-selftest.txt (у игроков его нет). */
 public final class MogSelfTest {
     private MogSelfTest() {}
+    private static double[] p0(net.minecraft.client.Minecraft mc) { var c = mc.gameRenderer.mainCamera().position(); return new double[] { c.x, c.y, c.z }; }
     private static int stage = -1, t, mogWait; private static java.util.concurrent.CompletableFuture<?> mogReload;
     public static void tick(Minecraft mc) {
         if (stage == -1) {
@@ -175,7 +176,17 @@ public final class MogSelfTest {
                 if (t == 1020) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука выкл, свой меч=" + dev.mog.client.core.Mc.customItem("netherite_sword")); H.set(true); H.s("scale").num = 1.0; H.s("rx").num = 0; H.s("ry").num = 0; H.s("rz").num = 0; H.s("x").num = 0; H.s("y").num = 0; H.s("z").num = 0; }
                 if (t == 1026) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука вкл 1.0"); H.s("scale").num = 1.6; H.s("rx").num = -25; H.s("ry").num = 45; H.s("rz").num = 35; H.s("x").num = -0.1; H.s("z").num = 0.35; }
                 if (t == 1032) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] 3d: рука 1.4"); }
-                if (t > 1040) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t > 1040) { stage = 9; t = 0; }
+
+            } else if (stage == 9) {
+                if (t == 1) {
+                    dev.mog.client.core.Modules.get("custom_hand").set(false);
+                    mc.getConnection().sendCommand("fill ~-12 ~ ~-12 ~12 ~4 ~12 air"); mc.getConnection().sendCommand("tp @s ~ ~ ~ -90 15");
+                }
+                if (t == 10) { var p = mc.player; double yaw = Math.toRadians(p.getYRot()); double lx = -Math.sin(yaw), lz = Math.cos(yaw);
+                    dev.mog.client.core.Bukhanka.start(p.getX() + lx * 6, p.getY(), p.getZ() + lz * 6, -lz, lx, null); System.out.println("[MOGTEST] буханка поехала"); }
+                for (int k : new int[] { 40, 66, 80, 100, 125, 140, 160 }) if (t == 10 + k) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] буханка t=" + k / 20.0 + " квадов=" + dev.mog.client.core.WorldFx.build(p0(mc)[0], p0(mc)[1], p0(mc)[2]).size()); }
+                if (t > 180) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

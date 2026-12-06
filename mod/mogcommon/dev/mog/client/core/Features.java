@@ -184,7 +184,7 @@ public final class Features {
                 boolean who = Mc.isPlayer(lastTarget) ? ke.s("players").bool : Mc.isEnemy(lastTarget) ? ke.s("mobs").bool : ke.s("animals").bool;
                 if (ke.on() && who) {
                     double[] pos = lastTargetPos != null ? lastTargetPos : Mc.entityPos(lastTarget);
-                    if (ke.s("type").mode == 0 && ke.s("flee").bool) flee(lastTarget, pos); else killEffect(pos);
+                    if (ke.s("type").mode == 11) bukhanka(lastTarget, pos); else if (ke.s("type").mode == 0 && ke.s("flee").bool) flee(lastTarget, pos); else killEffect(pos);
                 }
                 lastTarget = null;
             } else if (now - lastHitAt > 8000) lastTarget = null;
@@ -192,6 +192,12 @@ public final class Features {
         }
     }
 
+    /** «Буханка»: убитый идёт дальше от тебя, за ним приезжает УАЗ. */
+    private static void bukhanka(Object victim, double[] p) {
+        Object g = Mc.ghost(victim);
+        double[] me = Mc.myPos(); double dx = p[0] - me[0], dz = p[2] - me[2];
+        Bukhanka.start(p[0], p[1], p[2], dx, dz, g);
+    }
     // убитый «вскакивает» и бежит от тебя, шахед догоняет его
     private static final double WALK = 0.9, WALK_SPEED = 2.2; // моб «как ни в чём не бывало» уходит, потом прилетает шахед
     private static final java.util.List<Object[]> fleeing = new java.util.ArrayList<>(); // ghost, start, x,y,z, dx,dz, yaw
