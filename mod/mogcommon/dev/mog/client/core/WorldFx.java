@@ -200,9 +200,9 @@ public final class WorldFx {
     /** Квады «Буханки» — рисуются отдельно, после воды и льда, иначе полупрозрачные блоки их закрашивают. */
     public static List<Quad> buildLate(double cx, double cy, double cz) {
         List<Quad> out = new ArrayList<>();
-        if (!Mc.inGame() || Bukhanka.count() == 0) return out;
+        if (!Mc.inGame()) return out;
         try { landing(out, cx, cy, cz, System.currentTimeMillis() / 1000.0); } catch (Throwable ignored) {}
-        try { Bukhanka.build((p, c) -> { Quad q = new Quad(); System.arraycopy(p, 0, q.p, 0, 12); System.arraycopy(c, 0, q.c, 0, 4); out.add(q); }, cx, cy, cz, System.currentTimeMillis()); } catch (Throwable ignored) {}
+        if (Bukhanka.count() > 0) try { Bukhanka.build((p, c) -> { Quad q = new Quad(); System.arraycopy(p, 0, q.p, 0, 12); System.arraycopy(c, 0, q.c, 0, 4); out.add(q); }, cx, cy, cz, System.currentTimeMillis()); } catch (Throwable ignored) {}
         return out;
     }
     /** «Урон от падения»: круг там, куда приземлишься. Красный — если падение смертельное. */
