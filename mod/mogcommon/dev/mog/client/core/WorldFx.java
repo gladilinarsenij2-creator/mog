@@ -192,7 +192,7 @@ public final class WorldFx {
 
         try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hitboxes")) hitboxes(out, cx, cy, cz, t); } catch (Throwable ignored) {}
-        try { if (Modules.on("trails") && Modules.get("trails").s("type").mode == 4) ribbon(out, cx, cy, cz, now); } catch (Throwable ignored) {}
+        try { if (Modules.on("trails") && Modules.get("trails").s("type").mode >= 4) ribbon(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("china_hat") && Mc.camMode() != 0) chinaHat(out, cx, cy, cz, t); } catch (Throwable ignored) {}
         return out;
     }
@@ -220,22 +220,73 @@ public final class WorldFx {
         ring(out, x, y, z, 0, 0.55 * k, argb(70, col), argb(150, col), 48);
     }
     private static final List<double[]> trail = new ArrayList<>();
-    /** «Trails: Лента» — плавная лента за спиной (видно в F5). */
+    private static final int[] TRAIL_COLORS = { 0x8B5CF6, 0xEC4899, 0x22D3EE, 0xEF4444, 0x22C55E, 0xF97316, 0xFFFFFF, 0xFACC15 };
+    /** Цвет следа в точке k (0 — хвост, 1 — у игрока): свой цвет, цвет клиента и перелив во второй цвет. */
+    private static int trailColor(Module m, double k, double t) {
+        boolean cc = m.s("client_color").bool;
+        int c1 = cc ? (Plates.ACC & 0xFFFFFF) : TRAIL_COLORS[m.s("color1").mode];
+        if (!m.s("second").bool) return c1;
+        int c2 = cc ? (Plates.ACC2 & 0xFFFFFF) : TRAIL_COLORS[m.s("color2").mode];
+        return mix(c1, c2, 0.5 + 0.5 * Math.sin(t * m.s("speed").num * 2.5 + k * 6));
+    }
+    /** «След»: лента, кристаллы, аврора, плазма — по точкам пути за игроком. */
     private static void ribbon(List<Quad> out, double cx, double cy, double cz, long now) {
         Object me = Mc.player(); if (me == null) return;
+        Module m = Modules.get("trails"); int type = m.s("type").mode;
         double[] p = Mc.lerpPos(me); double h = Mc.entityHeight(me);
         double[] last = trail.isEmpty() ? null : trail.get(trail.size() - 1);
         if (last == null || Math.abs(last[0] - p[0]) + Math.abs(last[1] - p[1]) + Math.abs(last[2] - p[2]) > 0.08) trail.add(new double[] { p[0], p[1], p[2], now });
-        int max = (int) Modules.get("trails").s("length").num;
+        int max = (int) m.s("length").num;
         while (trail.size() > max) trail.remove(0);
         trail.removeIf(q -> now - q[3] > 1500);
-        if (Mc.camMode() == 0 || trail.size() < 2) return;
-        int n = trail.size();
+        if ((Mc.camMode() == 0 && !m.s("first_person").bool) || trail.size() < 2) return;
+        int n = trail.size(); double t = now / 1000.0, wd = m.s("width").num;
+        if (type == 5) { // кристаллы: маленькие октаэдры у ног, крутятся и тают
+            for (int i = 0; i < n; i += 2) {
+                double[] a = trail.get(i); double k = (double) i / n, life = 1 - (now - a[3]) / 1500.0;
+                if (life <= 0) continue;
+                double r = wd * 0.35 * (0.4 + 0.6 * life), x = a[0] - cx + Math.sin(i * 1.7) * 0.25, y = a[1] - cy + 0.15 + Math.sin(i * 2.3) * 0.08 + (1 - life) * 0.25, z = a[2] - cz + Math.cos(i * 1.3) * 0.25;
+                int c = trailColor(m, k, t + i), al = (int) (220 * life), ce = argb(al, c), cs = argb((int) (al * 0.55), mix(c, 0xFFFFFF, 0.35));
+                double rot = t * 2 + i;
+                double[][] eq = new double[4][];
+                for (int j = 0; j < 4; j++) { double an = rot + j * Math.PI / 2; eq[j] = new double[] { x + Math.cos(an) * r, y, z + Math.sin(an) * r }; }
+                double[] top = { x, y + r * 1.8, z }, bot = { x, y - r * 1.8, z };
+                for (int j = 0; j < 4; j++) {
+                    double[] e0 = eq[j], e1 = eq[(j + 1) % 4];
+                    quad(out, top, e0, e1, e1, cs, ce, ce, ce); quad(out, top, e1, e0, e0, cs, ce, ce, ce);
+                    quad(out, bot, e1, e0, e0, ce, cs, cs, cs); quad(out, bot, e0, e1, e1, ce, cs, cs, cs);
+                }
+            }
+            return;
+        }
         for (int i = 1; i < n; i++) {
             double[] a = trail.get(i - 1), b = trail.get(i);
-            int al0 = (int) (200.0 * (i - 1) / n) << 24, al1 = (int) (200.0 * i / n) << 24;
-            int c0 = al0 | (Plates.ACC & 0xFFFFFF), c1 = al1 | (Plates.ACC & 0xFFFFFF);
-            double y0 = h * 0.55, y1 = h * 0.85;
+            double ka = (double) (i - 1) / n, kb = (double) i / n;
+            int ca = trailColor(m, ka, t), cb = trailColor(m, kb, t);
+            double y0, y1;
+            if (type == 6) { // аврора: высокая волнистая лента
+                double wa = Math.sin(t * 3 + i * 0.5) * 0.12, wb = Math.sin(t * 3 + (i + 1) * 0.5) * 0.12;
+                y0 = h * 0.15; y1 = h * 0.15 + wd * 3;
+                double[] a0 = { a[0] - cx, a[1] - cy + y0 + wa, a[2] - cz }, a1 = { a[0] - cx, a[1] - cy + y1 + wa, a[2] - cz };
+                double[] b0 = { b[0] - cx, b[1] - cy + y0 + wb, b[2] - cz }, b1 = { b[0] - cx, b[1] - cy + y1 + wb, b[2] - cz };
+                int a0c = argb((int) (210 * ka), ca), b0c = argb((int) (210 * kb), cb), a1c = argb(0, ca), b1c = argb(0, cb);
+                quad(out, a0, b0, b1, a1, a0c, b0c, b1c, a1c); quad(out, a1, b1, b0, a0, a1c, b1c, b0c, a0c);
+                continue;
+            }
+            if (type == 7) { // плазма: яркая середина и мягкое свечение по краям
+                double mid = h * 0.55;
+                for (int layer = 0; layer < 2; layer++) {
+                    double hw = layer == 0 ? wd * 0.9 : wd * 0.3; int alA = (int) ((layer == 0 ? 90 : 230) * ka), alB = (int) ((layer == 0 ? 90 : 230) * kb);
+                    int cA = layer == 0 ? ca : mix(ca, 0xFFFFFF, 0.5), cB = layer == 0 ? cb : mix(cb, 0xFFFFFF, 0.5);
+                    double[] a0 = { a[0] - cx, a[1] - cy + mid - hw, a[2] - cz }, a1 = { a[0] - cx, a[1] - cy + mid + hw, a[2] - cz };
+                    double[] b0 = { b[0] - cx, b[1] - cy + mid - hw, b[2] - cz }, b1 = { b[0] - cx, b[1] - cy + mid + hw, b[2] - cz };
+                    quad(out, a0, b0, b1, a1, argb(alA, cA), argb(alB, cB), argb(alB, cB), argb(alA, cA)); quad(out, a1, b1, b0, a0, argb(alA, cA), argb(alB, cB), argb(alB, cB), argb(alA, cA));
+                }
+                continue;
+            }
+            // лента
+            y0 = h * 0.7 - wd; y1 = h * 0.7 + wd;
+            int c0 = argb((int) (200 * ka), ca), c1 = argb((int) (200 * kb), cb);
             double[] a0 = { a[0] - cx, a[1] - cy + y0, a[2] - cz }, a1 = { a[0] - cx, a[1] - cy + y1, a[2] - cz };
             double[] b0 = { b[0] - cx, b[1] - cy + y0, b[2] - cz }, b1 = { b[0] - cx, b[1] - cy + y1, b[2] - cz };
             quad(out, a0, b0, b1, a1, c0, c1, c1, c0);

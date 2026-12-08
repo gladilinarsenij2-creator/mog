@@ -590,6 +590,7 @@ public final class Features {
         if (!Mc.inGame() || Mc.hudHidden()) return;
         int w = g.w(), h = g.h(), cx = w / 2, cy = h / 2;
         try { Snow.render(g); } catch (Throwable ignored) {}
+        try { if (Modules.on("debuff_notify")) debuff(g); } catch (Throwable ignored) {} HudLayout.flush();
         Rec.render(g);
         if (Modules.on("low_hp")) lowHp(g, w, h);
         if (Modules.on("tnt_timer")) tnt(g); HudLayout.flush();
@@ -681,6 +682,39 @@ public final class Features {
     }
 
     private static final java.util.Map<String, Integer> fxMax = new java.util.HashMap<>();
+    // ---------- «Дебафф»: карточка, когда наложили плохой эффект ----------
+    private static final java.util.Set<String> badSeen = new java.util.HashSet<>();
+    private static String debuffName; private static long debuffAt; private static int debuffColor;
+    private static String debuffHint(String n) {
+        String l = n.toLowerCase(java.util.Locale.ROOT);
+        if (l.contains("замедлен") || l.contains("slowness")) return "Сними молоком или выпей зелье скорости";
+        if (l.contains("слабост") || l.contains("weakness")) return "Сними молоком или съешь золотое яблоко";
+        if (l.contains("отравл") || l.contains("яд") || l.contains("poison")) return "Сними молоком, лечись едой";
+        if (l.contains("иссуш") || l.contains("wither")) return "Сними молоком — оно убирает все эффекты";
+        if (l.contains("слепот") || l.contains("тьма") || l.contains("blind") || l.contains("dark")) return "Сними молоком или подожди";
+        if (l.contains("утомл") || l.contains("fatigue")) return "Сними молоком";
+        if (l.contains("голод") || l.contains("hunger")) return "Поешь или сними молоком";
+        if (l.contains("тошнот") || l.contains("nausea")) return "Сними молоком";
+        if (l.contains("левитац") || l.contains("levitation")) return "Сними молоком или жди";
+        return "Молоко снимает все эффекты";
+    }
+    private static void debuff(Gx g) {
+        java.util.Set<String> now = new java.util.HashSet<>();
+        for (Mc.Fx f : Mc.effects()) if (f.bad()) { now.add(f.name()); if (!badSeen.contains(f.name())) { debuffName = f.name(); debuffAt = System.currentTimeMillis(); debuffColor = f.color(); } }
+        badSeen.retainAll(now); badSeen.addAll(now);
+        if (debuffName == null) return;
+        long age = System.currentTimeMillis() - debuffAt; if (age > 3600) { debuffName = null; return; }
+        float a = age < 200 ? age / 200f : age > 3200 ? (3600 - age) / 400f : 1f;
+        String t1 = "Дебафф: " + debuffName.toLowerCase(java.util.Locale.ROOT), t2 = debuffHint(debuffName);
+        int w = Math.max(g.widthB(t1), g.width(t2)) + 34, h = 28;
+        int[] p = HudLayout.pos("debuff_notify", w, h); int x = p[0], y = p[1] - Math.round((1 - a) * 6);
+        Plates.card(g, x, y, w, h);
+        int ac = 0xF59E0B;
+        g.round(x + 7, y + 8, 12, 12, ((int) (a * 255) << 24) | ac); g.center("!", x + 13, y + 10, ((int) (a * 255) << 24) | 0x111116);
+        g.textB(t1, x + 25, y + 5, ((int) (a * 255) << 24) | 0xF2F0F7);
+        g.text(t2, x + 25, y + 16, ((int) (a * 200) << 24) | 0x9893A8);
+        int bw = (int) ((w - 14) * Math.max(0, 1 - age / 3600f)); g.fill(x + 7, y + h - 2, x + 7 + bw, y + h - 1, ((int) (a * 160) << 24) | ac);
+    }
     private static void potions(Gx g) {
         Module m = Modules.get("potions");
         List<Mc.Fx> fx = new java.util.ArrayList<>(Mc.effects());
