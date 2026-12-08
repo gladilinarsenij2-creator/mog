@@ -192,7 +192,6 @@ public final class WorldFx {
 
         try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hitboxes")) hitboxes(out, cx, cy, cz, t); } catch (Throwable ignored) {}
-        try { if (Modules.on("trails") && Modules.get("trails").s("type").mode >= 4) ribbon(out, cx, cy, cz, now); } catch (Throwable e) { if (!trailErr) { trailErr = true; System.out.println("[MOG] trails: " + e); e.printStackTrace(System.out); } }
         try { if (Modules.on("china_hat") && Mc.camMode() != 0) chinaHat(out, cx, cy, cz, t); } catch (Throwable ignored) {}
         return out;
     }
@@ -202,6 +201,7 @@ public final class WorldFx {
         List<Quad> out = new ArrayList<>();
         if (!Mc.inGame()) return out;
         try { landing(out, cx, cy, cz, System.currentTimeMillis() / 1000.0); } catch (Throwable ignored) {}
+        try { if (Modules.on("trails") && Modules.get("trails").s("type").mode >= 4) ribbon(out, cx, cy, cz, System.currentTimeMillis()); } catch (Throwable e) { if (!trailErr) { trailErr = true; System.out.println("[MOG] trails: " + e); e.printStackTrace(System.out); } }
         if (Bukhanka.count() > 0) try { Bukhanka.build((p, c) -> { Quad q = new Quad(); System.arraycopy(p, 0, q.p, 0, 12); System.arraycopy(c, 0, q.c, 0, 4); out.add(q); }, cx, cy, cz, System.currentTimeMillis()); } catch (Throwable ignored) {}
         return out;
     }
