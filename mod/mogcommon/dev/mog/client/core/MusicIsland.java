@@ -7,7 +7,7 @@ package dev.mog.client.core;
  */
 public final class MusicIsland {
     private MusicIsland() {}
-    private static final int BG = 0xE0111116, TXT = 0xFFF3F0FA, DIM = 0xFFA79FBF, ACC = 0xFF8B5CF6;
+    private static final int BG = 0xE0111116, TXT = 0xFFF3F0FA, DIM = 0xFFC9C2DC, ACC = 0xFF8B5CF6;
     private static final int[][] btn = new int[3][4]; // экранные прямоугольники кнопок (в координатах интерфейса)
     private static boolean shown;
 
