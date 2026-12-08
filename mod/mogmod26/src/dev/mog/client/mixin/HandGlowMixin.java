@@ -29,6 +29,7 @@ public class HandGlowMixin {
         return (SubmitNodeCollector) java.lang.reflect.Proxy.newProxyInstance(SubmitNodeCollector.class.getClassLoader(), new Class<?>[] { SubmitNodeCollector.class }, (p, m, a) -> {
             if (m.getName().equals("submitItem") && a != null && a.length == 8 && a[1] != null && a[5] instanceof int[] tl && a[6] instanceof List<?> qs && !qs.isEmpty()) {
                 String ctx = a[1].toString().toLowerCase();
+                try { var ps = (com.mojang.blaze3d.vertex.PoseStack) a[0]; var mm = ps.last().pose(); dev.mog.client.core.Features.dbg = (dev.mog.client.core.Features.dbg.length() > 600 ? "" : dev.mog.client.core.Features.dbg) + ctx + " n=" + qs.size() + " t=" + String.format("%.2f,%.2f,%.2f s=%.2f", mm.m30(), mm.m31(), mm.m32(), mm.m00()) + " | "; } catch (Throwable ignored) {}
                 int col = dev.mog.client.core.Features.handGlowColor(ctx.contains("right") ? 0 : 1);
                 if (col != 0 && mog$flat(qs)) try {
                     List<BakedQuad> ring = mog$ring((BakedQuad) qs.get(0), tl.length);

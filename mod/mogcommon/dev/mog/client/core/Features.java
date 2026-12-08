@@ -296,6 +296,7 @@ public final class Features {
 
     private static final int[] GLOW = { 0, 0xFFFFFF, 0xFF3B3B, 0xFF8A1F, 0xFFE03B, 0x3BFF6A, 0x3BD8FF, 0x3B6BFF, 0xA855F7, 0xFF6FD8, -1 };
     /** Цвет контура предмета в руке (0 — без контура). hand: 0 — правая, 1 — левая. */
+    public static volatile String dbg = "";
     public static int handGlowColor(int hand) {
         try {
             Module m = Modules.get("hand_glow");
