@@ -56,7 +56,7 @@ public final class Profiles {
         new Builtin("Crimson Contrast", "Красный акцент, непрозрачные плашки, яркие удары и предупреждение о здоровье",
             new B().look(0.85, 100, true, 6, 4, 3).on("hit_color", true).set("hit_color", "color", 3)
                 .on("low_hp", true).set("low_hp", "hp", 5).on("block_overlay", true).set("block_overlay", "color", 4).set("block_overlay", "fill", 26)
-                .on("target_ring", true).set("target_ring", "style", 2).on("kill_effect", true).on("sky", false).p),
+                .on("target_ring", true).set("target_ring", "style", 0).on("kill_effect", true).on("sky", false).p),
         new Builtin("Frost", "Зима: снегопад и иней на траве, ледяные круги прыжка, бирюзовое небо",
             new B().look(0.80, 75, true, 6, 4, 2).set("hud_style", "look", 2).on("weather", true).set("weather", "mode", 5).set("weather", "frost", 80)
                 .on("sky", true).set("sky", "color", 4).on("world_particles", true).set("world_particles", "type", 1).set("world_particles", "amount", 5)
@@ -76,7 +76,7 @@ public final class Profiles {
                 .stack("potions", "ML", 1.1).stack("session_stats", "ML", 1.0).stack("coords_hud", "BL", 1.0).stack("keystrokes", "BL", 1.0)
                 .stack("module_list", "TR", 1.0).stack("teammates", "MR", 1.0).stack("cooldowns_hud", "MR", 1.0).p),
         new Builtin("Streamer Clean", "Для записи и стрима: ник и сервер скрыты, нет координат и списков, мелкий чат",
-            new B().look(0.75, 70, false, 6, 4, 6).on("streamer", true).set("streamer", "nick", true).set("streamer", "server", true).set("streamer", "coords", true)
+            new B().look(0.75, 70, false, 6, 4, 6).on("streamer", false)
                 .fx(false, "coords_hud", "players_near", "module_list", "session_stats", "keystrokes").on("small_chat", true).set("small_chat", "scale", 0.45)
                 .on("watermark", true).set("watermark", "ping", false).set("watermark", "fps", false).set("watermark", "time", true).p),
         new Builtin("High Contrast", "Максимальная читаемость: белый акцент, непрозрачный фон, толстый контурный прицел",

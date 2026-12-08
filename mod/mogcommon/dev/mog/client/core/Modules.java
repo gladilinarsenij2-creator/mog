@@ -190,7 +190,7 @@ public final class Modules {
         m("figma_hud", "Плашки из Figma", H, true, "Музыка и «Дебафф» рисуются точно по макету из Figma: стекло, тень, обложка, кнопки");
         m("smooth_text", "Гладкий текст", H, true, "Все надписи клиента рисуются шрифтом Inter прямо в пикселях экрана — чётко, без пикселей, как в Figma");
         m("hud_style", "Вид плашек", H, true, "Прозрачность фона и рамка у всех плашек HUD (зелья, броня, музыка, цель…)")
-            .add(Setting.mode("look", "Вид", 0, "Тёмные", "Стекло", "Светлое стекло"))
+            .add(Setting.mode("look", "Вид плашек", 0, "Обычные", "Стекло (Figma)", "Светлое стекло"))
             .add(Setting.num("alpha", "Непрозрачность фона %", 92, 0, 100, 2))
             .add(Setting.bool("border", "Тонкая рамка", true))
             .add(Setting.num("margin", "Отступ от края", 6, 0, 24, 1))
@@ -258,7 +258,7 @@ public final class Modules {
         m("sprint", "Авто-бег", U, false, "Всегда бежать при движении вперёд");
         m("pvp_save", "Защита выхода в ПвП", U, true, "Если ты дрался последние 20 секунд, «Выйти» нужно нажать два раза — чтобы не выйти случайно");
         m("streamer", "Стример-режим", U, false, "Прячет твой ник и номер анархии везде в игре — для стримов и видео")
-            .add(Setting.bool("nick", "Скрыть ник (будет «Hit Player»)", true))
+            .add(Setting.bool("nick", "Скрыть свой ник на экране (только у тебя, сервер видит настоящий)", true))
             .add(Setting.bool("server", "Скрыть номер анархии", true))
             .add(Setting.bool("coords", "Скрыть координаты в F3", true));
         m("item_highlight", "Подсветка предметов", U, true, "Подсвечивает нужные вещи в инвентаре и сундуках")
@@ -397,12 +397,19 @@ public final class Modules {
         return false;
     }
     public static double hudScale() { Module m = get("hud_size"); return m != null && m.on() ? m.s("scale").num : 1.0; }
+    private static int fixLevel = 1;
     public static void load() {
         // настройки прицела держим в одном месте
         try (Reader r = Files.newBufferedReader(file())) {
             Properties p = new Properties(); p.load(r);
             activeConfig = p.getProperty("config", "Default");
             apply(p);
+            // разовая починка после профилей 2.59–2.66: стример-режим подменял ник на «Hit Player», «Квадрат» вместо уголков у наводки
+            if (Integer.parseInt(p.getProperty("fix", "0")) < 1) {
+                get("streamer").set(false);
+                if (get("target_ring").s("style").mode == 2) get("target_ring").s("style").mode = 0;
+                fixLevel = 1; save();
+            }
         } catch (Exception ignored) {}
         // прицел берём только из его файла (его пишет лаунчер) — старые значения из модулей не перебивают
         syncCrosshair();
@@ -414,7 +421,7 @@ public final class Modules {
         ch.s("red").num = Cross.red; ch.s("green").num = Cross.green; ch.s("blue").num = Cross.blue; ch.s("alpha").num = Cross.alpha;
     }
     public static void save() {
-        Properties p = snapshot(); p.setProperty("config", activeConfig);
+        Properties p = snapshot(); p.setProperty("config", activeConfig); p.setProperty("fix", String.valueOf(fixLevel));
         try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "MogLauncher modules"); } catch (Exception ignored) {}
         MogSettings.save();
     }

@@ -19,7 +19,7 @@ public class HandMixin {
     @Inject(remap = false, method = "submitArmWithItem", at = @At("HEAD"), require = 0)
     private void mog$handIn(AbstractClientPlayer p, float a, float b, InteractionHand hand, float c, ItemStack st, float d, PoseStack ps, SubmitNodeCollector out, int light, CallbackInfo ci) {
         ps.pushPose();
-        if (!Modules.on("custom_hand") || !dev.mog.client.core.Features.handApplies(st)) return;
+        if (!Modules.on("custom_hand") || (hand == InteractionHand.MAIN_HAND && !dev.mog.client.core.Features.handApplies(st))) return;
         Module m = Modules.get("custom_hand");
         float side = hand == InteractionHand.MAIN_HAND ? 1 : -1;
         String pf = side > 0 ? "" : "o";

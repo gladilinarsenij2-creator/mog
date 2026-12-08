@@ -90,6 +90,13 @@ public final class HudLayout {
     /** Снять увеличение предыдущего элемента. Вызывается после каждого элемента. */
     public static void flush() { while (pushed > 0 && gx != null) { gx.pop(); pushed--; } }
 
+    private static int bossN; private static long bossAt;
+    /** Боссбары сервера (например «Режим PvP») сверху по центру: плашки сверху опускаем под них, чтобы не закрывать. */
+    private static int bossOffset() {
+        long now = System.currentTimeMillis();
+        if (now - bossAt > 500) { bossAt = now; try { bossN = Modules.on("render_tweaks") && Modules.get("render_tweaks").s("bossbar").bool ? 0 : Mc.bossBars().size(); } catch (Throwable e) { bossN = 0; } }
+        return bossN == 0 ? 0 : Math.round((12 + bossN * 19) / K);
+    }
     public static int[] pos(String id, int w0, int h0) {
         flush();
         El e = ALL.get(id);
@@ -107,7 +114,7 @@ public final class HudLayout {
                 case MR -> { x = sw - M - w; y = sh / 2 - 10 + cur[k]; cur[k] += h + GAP; }
                 case BL -> { x = M; y = sh - M - h - cur[k]; cur[k] += h + GAP; }
                 case BR -> { x = sw - M - w; y = sh - M - h - cur[k]; cur[k] += h + GAP; }
-                case TC -> { x = sw / 2 - w / 2 + e.dx; y = e.dy; }
+                case TC -> { x = sw / 2 - w / 2 + e.dx; y = e.dy + bossOffset(); }
                 case BC -> { int dx = Math.round(e.dx / K), dy = Math.round(e.dy / K); // отступ от хотбара — в настоящих единицах, не зависит от «Размера HUD»
                     x = sw / 2 + dx + (dx < 0 ? -w : 0); y = sh - dy - h - 2; }
                 default -> { x = sw / 2 + e.dx; y = sh / 2 + e.dy; }
@@ -163,7 +170,7 @@ public final class HudLayout {
                 case MR -> { x = sw - M - w; y = sh / 2 - 10 + cur[k]; cur[k] += h + GAP; }
                 case BL -> { x = M; y = sh - M - h - cur[k]; cur[k] += h + GAP; }
                 case BR -> { x = sw - M - w; y = sh - M - h - cur[k]; cur[k] += h + GAP; }
-                case TC -> { x = sw / 2 - w / 2 + e.dx; y = e.dy; }
+                case TC -> { x = sw / 2 - w / 2 + e.dx; y = e.dy + bossOffset(); }
                 case BC -> { int dx = Math.round(e.dx / K), dy = Math.round(e.dy / K); x = sw / 2 + dx + (dx < 0 ? -w : 0); y = sh - dy - h - 2; }
                 default -> { x = sw / 2 + e.dx; y = sh / 2 + e.dy; }
             }

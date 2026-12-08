@@ -44,7 +44,7 @@ public final class FigmaUi {
     }
     private static long checkAt;
     public static JsonObject plate(String name) {
-        if (!Modules.on("figma_hud")) return null;
+        if (!Modules.on("figma_hud") || Modules.get("hud_style").s("look").mode == 0) return null; // «Обычные» плашки — классика, стекло — макет из Figma
         long now = System.currentTimeMillis();
         if (plates == null || now - checkAt > 2000) { checkAt = now; load(); }
         return plates.get(name);
@@ -101,7 +101,7 @@ public final class FigmaUi {
             Path cov = vals.get("cover") instanceof Path pp ? pp : null;
             if (cov != null && g.fileImage(cov, Math.round(x), Math.round(y), Math.round(w), Math.round(h), withAlpha(0xFFFFFFFF, alpha))) return;
         }
-        if (n.has("png")) { icon(g, plate, n, name, x, y, w, h, alpha, vals); return; }
+        if (n.has("png") || n.has("paths")) { icon(g, plate, n, name, x, y, w, h, alpha, vals); return; }
         if (n.has("f") && !type.equals("TEXT")) {
             float fw = w;
             if (name.equals("progress") || name.equals("timer")) { Object v = vals.get(name); if (v instanceof Number num) fw = w * Math.max(0, Math.min(1, num.floatValue())); else if (name.equals("progress")) fw = 0; }
@@ -149,20 +149,58 @@ public final class FigmaUi {
             round(g, cx - bw * 1.6f, cy - bh / 2, bw, bh, bw / 2, c); round(g, cx + bw * 0.6f, cy - bh / 2, bw, bh, bw / 2, c);
             return;
         }
-        Object id = ICONS.get(key);
-        if (id == null && !ICONS.containsKey(key)) {
+        float pxs = g.pxScale(); int p100 = Math.round(pxs * 4) * 25; pxs = Math.max(1f, p100 / 100f);
+        String ck = key + "@" + p100;
+        Object id = ICONS.get(ck);
+        if (id == null && !ICONS.containsKey(ck)) {
             try {
-                byte[] png = java.util.Base64.getDecoder().decode(n.get("png").getAsString());
-                var img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
-                id = g.texPng("fig" + Integer.toHexString(key.hashCode()) + Integer.toHexString((int) userMt), png);
-                ICON_PX.put(key, new int[] { img.getWidth(), img.getHeight() });
+                java.awt.image.BufferedImage img;
+                if (n.has("paths")) img = vector(n.getAsJsonArray("paths"), w, h, pxs);
+                else img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(n.get("png").getAsString())));
+                var bo = new java.io.ByteArrayOutputStream(); javax.imageio.ImageIO.write(img, "png", bo);
+                id = g.texPng("fig" + Integer.toHexString(ck.hashCode()) + Integer.toHexString((int) userMt), bo.toByteArray());
+                ICON_PX.put(ck, new int[] { img.getWidth(), img.getHeight() });
             } catch (Throwable e) { id = null; System.out.println("[MOG] figma icon " + key + ": " + e); }
-            ICONS.put(key, id);
-            System.out.println("[MOG] figma icon " + key + " -> " + id + " " + x + "," + y + " " + w);
+            ICONS.put(ck, id);
         }
         if (id == null) return;
-        int[] px = ICON_PX.get(key);
+        int[] px = ICON_PX.get(ck);
         g.texBlit(id, x, y, px[0], px[1], px[0] / w, withAlpha(0xFFFFFFFF, alpha));
+    }
+
+    /** Векторный значок из Figma (пути SVG) — рисуется в точном размере экрана, без пикселей. */
+    private static java.awt.image.BufferedImage vector(JsonArray paths, float w, float h, float px) {
+        int iw = Math.max(1, Math.round(w * px)), ih = Math.max(1, Math.round(h * px));
+        var img = new java.awt.image.BufferedImage(iw, ih, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = img.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+        g.setRenderingHint(java.awt.RenderingHints.KEY_STROKE_CONTROL, java.awt.RenderingHints.VALUE_STROKE_PURE);
+        g.scale(iw / w, ih / h);
+        for (JsonElement e : paths) {
+            JsonObject p = e.getAsJsonObject();
+            g.setColor(new java.awt.Color(Integer.parseInt(p.get("c").getAsString().substring(1), 16)));
+            float ox = f(p, "x"), oy = f(p, "y");
+            if (p.has("rect")) { JsonArray r = p.getAsJsonArray("rect"); float rr = r.get(4).getAsFloat() * 2;
+                g.fill(new java.awt.geom.RoundRectangle2D.Float(r.get(0).getAsFloat(), r.get(1).getAsFloat(), r.get(2).getAsFloat(), r.get(3).getAsFloat(), rr, rr)); continue; }
+            java.awt.geom.Path2D.Float path = new java.awt.geom.Path2D.Float(java.awt.geom.Path2D.WIND_NON_ZERO);
+            String[] t = p.get("d").getAsString().trim().split("[\\s,]+");
+            int i = 0; char cmd = 'M';
+            while (i < t.length) {
+                String tok = t[i];
+                if (tok.length() == 1 && Character.isLetter(tok.charAt(0))) { cmd = tok.charAt(0); i++; if (cmd == 'Z' || cmd == 'z') { path.closePath(); continue; } }
+                switch (cmd) {
+                    case 'M' -> { path.moveTo(ox + Float.parseFloat(t[i]), oy + Float.parseFloat(t[i + 1])); i += 2; cmd = 'L'; }
+                    case 'L' -> { path.lineTo(ox + Float.parseFloat(t[i]), oy + Float.parseFloat(t[i + 1])); i += 2; }
+                    case 'Q' -> { path.quadTo(ox + Float.parseFloat(t[i]), oy + Float.parseFloat(t[i + 1]), ox + Float.parseFloat(t[i + 2]), oy + Float.parseFloat(t[i + 3])); i += 4; }
+                    case 'C' -> { path.curveTo(ox + Float.parseFloat(t[i]), oy + Float.parseFloat(t[i + 1]), ox + Float.parseFloat(t[i + 2]), oy + Float.parseFloat(t[i + 3]), ox + Float.parseFloat(t[i + 4]), oy + Float.parseFloat(t[i + 5])); i += 6; }
+                    default -> i++;
+                }
+            }
+            g.fill(path);
+        }
+        g.dispose();
+        return img;
     }
 
     /** Нажатие по кнопке плашки (координаты мыши в пикселях интерфейса, k — масштаб плашки). */
