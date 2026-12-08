@@ -90,6 +90,39 @@ public final class Profiles {
                 .on("kill_effect", true).on("totem_effect", true).on("motion_blur", true).set("motion_blur", "strength", 25)
                 .on("module_list", true).on("session_stats", true).on("watermark", true).set("watermark", "time", true)
                 .stack("module_list", "TR", 1.0).stack("session_stats", "ML", 1.0).p),
+        // PvP-визуалы — подборки по мотивам популярных визуальных модов (Target ESP, Jump Circles, Trails, China Hat). Только внешний вид, ничего не меняет в бою.
+        new Builtin("PvP Неон", "Призраки вокруг цели, плазменный след, круги-лотосы, космическое небо и нимб",
+            new B().look(0.80, 85, true, 6, 4, 0).on("target_ring", true).set("target_ring", "style", 3).set("target_ring", "color", 3)
+                .on("trails", true).set("trails", "type", 7).set("trails", "client_color", false).set("trails", "color1", 0).set("trails", "second", true).set("trails", "color2", 1)
+                .on("jump_circles", true).set("jump_circles", "style", 3).set("jump_circles", "color", 3)
+                .on("hit_color", true).set("hit_color", "color", 0).on("block_overlay", true).set("block_overlay", "color", 0).set("block_overlay", "fill", 18)
+                .on("hand_glow", true).set("hand_glow", "color", 0).on("china_hat", true).set("china_hat", "style", 1).set("china_hat", "alpha", 45)
+                .on("sky", true).set("sky", "color", 5).p),
+        new Builtin("PvP Лёд", "Голубой круг у цели, ледяные кристаллы за спиной, иней от прыжков, бирюзовое небо",
+            new B().look(0.78, 80, true, 6, 4, 2).on("target_ring", true).set("target_ring", "style", 1).set("target_ring", "color", 2)
+                .on("trails", true).set("trails", "type", 5).set("trails", "client_color", false).set("trails", "color1", 2).set("trails", "second", true).set("trails", "color2", 6)
+                .on("jump_circles", true).set("jump_circles", "style", 1).set("jump_circles", "color", 1)
+                .on("hit_color", true).set("hit_color", "color", 2).on("block_overlay", true).set("block_overlay", "color", 3).set("block_overlay", "fill", 14)
+                .on("hand_glow", true).set("hand_glow", "color", 6).on("sky", true).set("sky", "color", 4).p),
+        new Builtin("PvP Закат", "Радужные уголки на цели, аврора из оранжевого в розовый, закатное небо, тёплые удары",
+            new B().look(0.82, 88, true, 6, 4, 5).on("target_ring", true).set("target_ring", "style", 0).set("target_ring", "color", 1)
+                .on("trails", true).set("trails", "type", 6).set("trails", "client_color", false).set("trails", "color1", 5).set("trails", "second", true).set("trails", "color2", 1)
+                .on("jump_circles", true).set("jump_circles", "style", 0).set("jump_circles", "color", 0)
+                .on("hit_color", true).set("hit_color", "color", 5).on("block_overlay", true).set("block_overlay", "color", 2).set("block_overlay", "fill", 16)
+                .on("hand_glow", true).set("hand_glow", "color", 3).on("sky", true).set("sky", "color", 2).p),
+        new Builtin("PvP Кровь", "Красная лента-след, красный контур меча, частицы от прыжков, тревога при низком здоровье",
+            new B().look(0.80, 95, true, 6, 4, 3).on("target_ring", true).set("target_ring", "style", 3).set("target_ring", "color", 0)
+                .on("trails", true).set("trails", "type", 4).set("trails", "client_color", false).set("trails", "color1", 3).set("trails", "second", false)
+                .on("jump_circles", true).set("jump_circles", "style", 4).set("jump_circles", "color", 2)
+                .on("hit_color", true).set("hit_color", "color", 3).on("low_hp", true).set("low_hp", "hp", 6)
+                .on("block_overlay", true).set("block_overlay", "color", 4).set("block_overlay", "fill", 20)
+                .on("hand_glow", true).set("hand_glow", "color", 2).on("sky", false).p),
+        new Builtin("PvP Звёзды", "Ночное небо со звёздами, звёздный след, снежинки от прыжков, фиолетовый круг у цели и шапка",
+            new B().look(0.78, 85, true, 6, 4, 0).on("target_ring", true).set("target_ring", "style", 1).set("target_ring", "color", 3)
+                .on("trails", true).set("trails", "type", 0).on("jump_circles", true).set("jump_circles", "style", 2).set("jump_circles", "color", 2)
+                .on("world_particles", true).set("world_particles", "type", 3).set("world_particles", "amount", 4)
+                .on("china_hat", true).set("china_hat", "style", 0).set("china_hat", "alpha", 55)
+                .on("hand_glow", true).set("hand_glow", "color", 8).on("sky", true).set("sky", "color", 3).p)
     };
 
     /** Применить встроенный профиль поверх текущих настроек (пользовательские профили не меняются). */
