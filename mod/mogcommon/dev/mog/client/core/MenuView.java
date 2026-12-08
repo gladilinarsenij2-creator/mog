@@ -55,8 +55,9 @@ final class MenuView {
     static void draw(StudioGui s, Gx g, int mx, int my) {
         // одно окно: тёмная подложка со скруглением, внутри — боковая панель и основная часть (как в макете)
         int wx = 8, wy = 8, ww = s.W - 16, wh = s.H - 16, pad = 5;
-        g.round(wx - 1, wy - 1, ww + 2, wh + 2, 0x16FFFFFF);
-        g.round(wx, wy, ww, wh, 0xF00A090E);
+        g.round(wx - 1, wy - 1, ww + 2, wh + 2, glassOn() ? 0x2AFFFFFF : 0x16FFFFFF);
+        g.round(wx, wy, ww, wh, win(0xF00A090E));
+        if (glassOn()) g.grad(wx + 6, wy + 1, wx + ww - 6, wy + 40, 0x14FFFFFF, 0x00FFFFFF); // блик сверху, как у стекла
         s.lx = wx + pad; s.top = wy + pad; s.bot = wy + wh - pad;
         s.lw = Math.max(130, Math.min(170, ww / 5));
         winRight = wx + ww - pad;
@@ -64,10 +65,17 @@ final class MenuView {
         main(s, g, mx, my);
     }
     private static int winRight;
+    // ---------- стекло: полупрозрачные панели поверх размытой игры ----------
+    static boolean glassOn() { try { return Modules.on("menu_glass"); } catch (Throwable e) { return false; } }
+    private static float glassK() { try { return (float) (Modules.get("menu_glass").s("opacity").num / 100.0); } catch (Throwable e) { return 1f; } }
+    private static int mulA(int c, float k) { int a = Math.max(0, Math.min(255, Math.round((c >>> 24) * k))); return (a << 24) | (c & 0xFFFFFF); }
+    static int win(int c) { return glassOn() ? mulA(c, glassK() * 0.8f) : c; }
+    static int pan(int c) { return glassOn() ? mulA(c, glassK() * 0.75f) : c; }
+    static int ctl(int c) { return glassOn() ? mulA(c, Math.min(1f, glassK() * 0.9f + 0.15f)) : c; }
 
     private static void sidebar(StudioGui s, Gx g, int mx, int my) {
         int x = s.lx, w = s.lw, top = s.top, bot = s.bot;
-        g.round(x, top, w, bot - top, 0xFF0F0E14);
+        g.round(x, top, w, bot - top, pan(0xFF0F0E14));
         int y = top + 9;
         // логотип-огонёк и название
         g.image("textures/gui/logo.png", x + 9, y - 1, 13, 13, 0, 0, 64, 64, 64, 64);
@@ -81,11 +89,11 @@ final class MenuView {
             int total = 0, on = 0;
             for (Module m : Modules.ALL) { boolean ok = id == -1 || (id == -2 ? fav().contains(m.id) : m.cat.ordinal() == id); if (!ok) continue; total++; if (m.action == null && m.on()) on++; }
             boolean act = cat == id, h = StudioGui.in(mx, my, x + 5, y, w - 10, 16);
-            if (act || h) g.round(x + 5, y, w - 10, 16, act ? StudioGui.CARD2 : 0xFF141319);
+            if (act || h) g.round(x + 5, y, w - 10, 16, act ? ctl(StudioGui.CARD2) : ctl(0xFF141319));
             Icons.draw(g, ic, x + 11, y + 4, act ? StudioGui.acc() : StudioGui.DIM);
             g.text(t, x + 25, y + 4, act ? StudioGui.TXT : 0xFFCFCBE0);
             String c = "" + (id == -2 ? total : on); int cw = g.width(c) + 8;
-            if (total > 0) { g.round(x + w - 12 - cw, y + 3, cw, 10, act ? 0xFFFFFFFF : 0xFF2A2934); g.text(c, x + w - 8 - cw, y + 4, act ? 0xFF111116 : StudioGui.DIM); }
+            if (total > 0) { g.round(x + w - 12 - cw, y + 3, cw, 10, act ? 0xFFFFFFFF : ctl(0xFF2A2934)); g.text(c, x + w - 8 - cw, y + 4, act ? 0xFF111116 : StudioGui.DIM); }
             final int v = id; s.hit(x + 5, y, w - 10, 16, b -> { cat = v; scroll = 0; });
             y += 18;
         }
@@ -102,7 +110,7 @@ final class MenuView {
         for (Object[] l : links) {
             if (y + 16 > bot - 34) break;
             boolean h = StudioGui.in(mx, my, x + 5, y, w - 10, 16);
-            if (h) g.round(x + 5, y, w - 10, 16, 0xFF141319);
+            if (h) g.round(x + 5, y, w - 10, 16, ctl(0xFF141319));
             Icons.draw(g, (String) l[0], x + 11, y + 4, h ? StudioGui.TXT : StudioGui.DIM);
             g.text((String) l[1], x + 25, y + 4, h ? StudioGui.TXT : 0xFFCFCBE0);
             final Runnable r = (Runnable) l[2]; s.hit(x + 5, y, w - 10, 16, b -> r.run());
@@ -110,7 +118,7 @@ final class MenuView {
         }
         // карточка игрока снизу
         int cy = bot - 30;
-        g.round(x + 5, cy, w - 10, 25, StudioGui.CARD);
+        g.round(x + 5, cy, w - 10, 25, ctl(StudioGui.CARD));
         String me = SkinShare.host != null ? SkinShare.host.me() : "";
         g.round(x + 10, cy + 5, 15, 15, StudioGui.acc()); g.center(me.isEmpty() ? "H" : me.substring(0, 1).toUpperCase(Locale.ROOT), x + 18, cy + 9, 0xFFFFFFFF);
         g.text(Plates.fit(g, me.isEmpty() ? "Hit Launcher" : me, w - 42), x + 30, cy + 4, StudioGui.TXT);
@@ -122,11 +130,11 @@ final class MenuView {
     private static void main(StudioGui s, Gx g, int mx, int my) {
         int x0 = s.lx + s.lw + 5, x1 = winRight, top = s.top, bot = s.bot;
         // верхняя строка: заголовок + поиск
-        g.round(x0, top, x1 - x0, 24, 0xFF0F0E14);
+        g.round(x0, top, x1 - x0, 24, pan(0xFF0F0E14));
         Icons.draw(g, cat == -2 ? "star" : cat >= 0 ? CAT_ICON[cat] : "grid", x0 + 9, top + 8, StudioGui.acc());
         g.textB(catTitle(), x0 + 22, top + 8, StudioGui.TXT);
         int sw = Math.min(220, (x1 - x0) / 2), sx = x1 - 8 - sw; boolean sf = StudioGui.focus == 1;
-        g.round(sx, top + 4, sw, 16, sf ? 0xFF22212B : StudioGui.CARD);
+        g.round(sx, top + 4, sw, 16, sf ? ctl(0xFF22212B) : ctl(StudioGui.CARD));
         if (sf) s.outline(g, sx, top + 4, sw, 16, StudioGui.alpha(StudioGui.acc(), 0x90));
         Icons.draw(g, "search", sx + 5, top + 8, sf ? StudioGui.TXT : StudioGui.DIM);
         String q = StudioGui.query;
@@ -141,7 +149,7 @@ final class MenuView {
         int bx = sx - 6 - btn.length * 20;
         for (Object[] b0 : btn) {
             boolean h = StudioGui.in(mx, my, bx, top + 4, 16, 16), act = b0[0].equals("star") && cat == -2;
-            g.round(bx, top + 4, 16, 16, act ? StudioGui.acc() : h ? 0xFF2A2934 : StudioGui.CARD);
+            g.round(bx, top + 4, 16, 16, act ? StudioGui.acc() : h ? ctl(0xFF2A2934) : ctl(StudioGui.CARD));
             Icons.draw(g, (String) b0[0], bx + 4, top + 8, act || h ? 0xFFFFFFFF : StudioGui.DIM);
             final Runnable r = (Runnable) b0[1]; s.hit(bx, top + 4, 16, 16, b -> r.run());
             bx += 20;
@@ -195,13 +203,13 @@ final class MenuView {
 
     private static void card(StudioGui s, Gx g, Module m, int x, int y, int w, int h, int mx, int my) {
         boolean on = m.action == null && m.on();
-        g.round(x - 1, y - 1, w + 2, h + 2, 0x10FFFFFF);
-        g.round(x, y, w, h, 0xFF0F0E14);
+        g.round(x - 1, y - 1, w + 2, h + 2, glassOn() ? 0x1EFFFFFF : 0x10FFFFFF);
+        g.round(x, y, w, h, pan(0xFF0F0E14));
         // шапка: значок категории, название, клавиша, звёздочка, переключатель
         Icons.draw(g, CAT_ICON[m.cat.ordinal()], x + 8, y + 9, on ? StudioGui.acc() : StudioGui.DIM);
         int right = x + w - 8;
         if (m.action == null) {
-            int tx = right - 20; g.round(tx, y + 8, 20, 10, on ? StudioGui.acc() : 0xFF2A2934); g.round(on ? tx + 11 : tx + 1, y + 9, 8, 8, on ? 0xFFFFFFFF : 0xFF5D5A70);
+            int tx = right - 20; g.round(tx, y + 8, 20, 10, on ? StudioGui.acc() : ctl(0xFF2A2934)); g.round(on ? tx + 11 : tx + 1, y + 9, 8, 8, on ? 0xFFFFFFFF : 0xFF5D5A70);
             if (s.visibleY(y + 8)) s.hit(tx - 2, y + 5, 24, 16, b -> { m.toggle(); Modules.save(); });
             right = tx - 4;
         }
@@ -211,7 +219,7 @@ final class MenuView {
         right -= 15;
         String k = binding == m ? "..." : m.key >= 0 ? Keys.name(m.key) : "None";
         int kw = g.width(k) + 10, kx = right - kw; boolean kh = StudioGui.in(mx, my, kx, y + 6, kw, 13);
-        g.round(kx, y + 6, kw, 13, binding == m ? StudioGui.acc() : kh ? 0xFF2A2934 : 0xFF1C1B24);
+        g.round(kx, y + 6, kw, 13, binding == m ? StudioGui.acc() : kh ? ctl(0xFF2A2934) : ctl(0xFF1C1B24));
         g.text(k, kx + 5, y + 9, binding == m ? 0xFFFFFFFF : StudioGui.MUTED);
         if (s.visibleY(y + 8)) s.hit(kx, y + 6, kw, 13, b -> binding = m);
         boolean th = StudioGui.in(mx, my, x + 20, y + 4, kx - x - 24, 16);
@@ -253,14 +261,14 @@ final class MenuView {
     }
     private static String unit(String n) { return ""; }
     private static String title(Gx g, String name, int w) { int i = name.indexOf(" (сек)"); return Plates.fit(g, name, w); }
-    private static void chip(Gx g, String v, int right, int y) { int w = g.width(v) + 8; g.round(right - w, y - 2, w, 11, 0xFF26252E); g.text(v, right - w + 4, y, StudioGui.TXT); }
+    private static void chip(Gx g, String v, int right, int y) { int w = g.width(v) + 8; g.round(right - w, y - 2, w, 11, ctl(0xFF26252E)); g.text(v, right - w + 4, y, StudioGui.TXT); }
     static int num(StudioGui s, Gx g, String icon, String name, double v, double min, double max, double step, int x, int y, int w, int mx, int my, java.util.function.DoubleConsumer set, String shown) {
         Icons.draw(g, icon, x, y, 0xFFB9B5CC);
         int cw = g.width(shown) + 8;
         g.text(title(g, name, w - cw - 18), x + 13, y + 1, StudioGui.TXT);
         chip(g, shown, x + w, y + 1);
         int ty = y + 17;
-        g.round(x, ty, w, 3, 0xFF2E2D38);
+        g.round(x, ty, w, 3, ctl(0xFF2E2D38));
         double t = Math.max(0, Math.min(1, (v - min) / (max - min)));
         int fx = x + (int) Math.round((w - 1) * t);
         g.round(x, ty, Math.max(3, fx - x), 3, 0xFFE9E7F2);
@@ -291,16 +299,16 @@ final class MenuView {
         int segW = st.modes.length <= 3 ? (w - (st.modes.length - 1) * 2) / st.modes.length : 0;
         boolean fits = segW > 0; if (fits) for (String o : st.modes) if (g.width(o) + 8 > segW) fits = false;
         if (fits) {
-            g.round(x, y, w, 15, 0xFF141319);
+            g.round(x, y, w, 15, ctl(0xFF141319));
             for (int i = 0; i < st.modes.length; i++) {
                 int bx = x + i * (segW + 2); boolean act = st.mode == i, h = StudioGui.in(mx, my, bx, y, segW, 15);
-                if (act || h) g.round(bx, y, segW, 15, act ? 0xFF2E2C3A : 0xFF1F1E27);
+                if (act || h) g.round(bx, y, segW, 15, act ? ctl(0xFF2E2C3A) : ctl(0xFF1F1E27));
                 g.center(st.modes[i], bx + segW / 2, y + 4, act ? StudioGui.TXT : StudioGui.DIM);
                 final int v = i; if (s.visibleY(y)) s.hit(bx, y, segW, 15, b -> { st.mode = v; st.changed(); Modules.save(); });
             }
         } else {
             boolean h = StudioGui.in(mx, my, x, y, w, 15) || drop == st;
-            g.round(x, y, w, 15, h ? 0xFF22212B : 0xFF1C1B24);
+            g.round(x, y, w, 15, h ? ctl(0xFF22212B) : ctl(0xFF1C1B24));
             g.text(Plates.fit(g, st.modeName(), w - 22), x + 6, y + 4, StudioGui.TXT);
             Icons.draw(g, "expand", x + w - 13, y + 3, StudioGui.DIM);
             final int fy = y; if (s.visibleY(y)) s.hit(x, y, w, 15, b -> {
