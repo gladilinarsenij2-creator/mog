@@ -1,6 +1,6 @@
 Unicode true
 !define APP "Hit Launcher"
-!define VER "2.68.0"
+!define VER "2.69.0"
 Name "${APP}"
 OutFile "../dist/MogLauncher-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\MogLauncher"
