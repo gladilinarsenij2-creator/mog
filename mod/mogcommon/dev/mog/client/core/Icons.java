@@ -33,8 +33,11 @@ public final class Icons {
         "star", new String[] { "....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..##.##..", ".##...##.", ".#.....#." },
         "grid", new String[] { "###.###..", "###.###..", "###.###..", ".........", "###.###..", "###.###..", "###.###..", ".........", "........." },
         "image", new String[] { "#########", "#.......#", "#.##....#", "#.##..#.#", "#....###.", "#...#####", "#..######", "#########", "........." });
+    /** Гладкие значки-картинки 64×64 (линейные, в стиле Lucide), сглаживаются при любом масштабе. */
+    private static final java.util.Set<String> PNG = java.util.Set.of("gear", "search", "sliders", "box", "user", "disk", "list", "key", "music", "shirt", "pin", "calendar", "check", "down", "plus", "close", "trash", "users", "lang", "exit",
+        "brush", "star", "grid", "image", "layers", "palette", "toggle", "gauge", "eye", "monitor", "layout", "sparkles", "bell", "hand", "swords", "panel", "collapse", "expand", "move", "scale", "clock", "type");
     public static void draw(Gx g, String id, int x, int y, int c) {
-        if (I.containsKey(id)) { g.icon(id, x, y, c); return; }
+        if (PNG.contains(id)) { g.icon(id, x, y, c); return; }
         String[] m = P.get(id);
         if (m == null) return;
         for (int r = 0; r < m.length; r++) {

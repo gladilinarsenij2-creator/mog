@@ -61,7 +61,7 @@ final class MenuView {
         int x = s.lx, w = s.lw, top = s.top, bot = s.bot;
         s.panel(g, x, top, w, bot - top);
         int y = top + 8;
-        g.text("Категории", x + 10, y, StudioGui.MUTED); y += 12;
+        g.text("Категории клиента", x + 10, y, StudioGui.MUTED); y += 12;
         int[] ids = { -1, -2, 0, 1, 2 };
         for (int id : ids) {
             String t = id == -1 ? "Все" : id == -2 ? "Избранное" : Module.Cat.values()[id].title;
@@ -120,6 +120,20 @@ final class MenuView {
         String q = StudioGui.query;
         g.text(Plates.fit(g, q.isEmpty() && !sf ? "Поиск — модули и настройки" : q + (sf && (System.currentTimeMillis() / 500) % 2 == 0 ? "_" : ""), sw - 22), sx + 17, top + 8, q.isEmpty() && !sf ? StudioGui.MUTED : StudioGui.TXT);
         s.hit(sx, top + 4, sw, 16, b -> { StudioGui.focus = 1; if (b == 1) StudioGui.query = ""; });
+        // кнопки-значки: избранное, свернуть/развернуть всё, редактор HUD
+        Object[][] btn = {
+            { "star", (Runnable) () -> { cat = cat == -2 ? -1 : -2; scroll = 0; } },
+            { collapsed.isEmpty() ? "collapse" : "expand", (Runnable) () -> { if (collapsed.isEmpty()) for (Module m : Modules.ALL) collapsed.add(m.id); else collapsed.clear(); } },
+            { "layout", (Runnable) () -> run("hud_editor") },
+        };
+        int bx = sx - 6 - btn.length * 20;
+        for (Object[] b0 : btn) {
+            boolean h = StudioGui.in(mx, my, bx, top + 4, 16, 16), act = b0[0].equals("star") && cat == -2;
+            g.round(bx, top + 4, 16, 16, act ? StudioGui.acc() : h ? 0xFF2A2934 : StudioGui.CARD);
+            Icons.draw(g, (String) b0[0], bx + 4, top + 8, act || h ? 0xFFFFFFFF : StudioGui.DIM);
+            final Runnable r = (Runnable) b0[1]; s.hit(bx, top + 4, 16, 16, b -> r.run());
+            bx += 20;
+        }
         // карточки колонками
         int mt = top + 30, avail = x1 - x0, cols = Math.max(1, Math.min(3, (avail + 8) / 196)), colW = (avail - (cols - 1) * 8) / cols;
         List<Module> list = list();
@@ -151,9 +165,9 @@ final class MenuView {
         List<String> d = StudioGui.wrap(g, m.desc, w - 16);
         h += Math.min(2, d.size()) * 10 + 4;
         if (collapsed.contains(m.id) || m.action != null) return h + 4 + (m.action != null ? 20 : 0);
-        for (Setting st : m.settings) h += st.type == Setting.Type.BOOL ? 17 : st.type == Setting.Type.NUM ? 26 : (isColor(st) ? 32 : 30);
+        for (Setting st : m.settings) h += st.type == Setting.Type.BOOL ? 17 : st.type == Setting.Type.NUM ? 29 : 32;
         HudLayout.El e = HudLayout.forModule(m.id);
-        if (e != null) h += 26;
+        if (e != null) h += 29;
         return h + 4;
     }
 
@@ -206,21 +220,62 @@ final class MenuView {
         for (Setting st : m.settings) {
             switch (st.type) {
                 case MODE -> yy = isColor(st) ? colors(s, g, st, ix, yy, iw, mx, my) : mode(s, g, st, ix, yy, iw, mx, my);
-                default -> yy = s.setting(g, st, ix, yy, iw, mx, my);
+                case BOOL -> yy = bool(s, g, st, ix, yy, iw, mx, my);
+                default -> yy = num(s, g, numIcon(st.name), st.name, st.num, st.min, st.max, st.step, ix, yy, iw, mx, my, v -> { st.num = v; st.changed(); }, StudioGui.fmt(st.num, st.step) + unit(st.name));
             }
         }
         HudLayout.El e = HudLayout.forModule(m.id);
         if (e != null) {
-            yy = s.slider(g, "Размер плашки", e.s, 0.4, 2.5, 0.05, ix, yy, iw, mx, my, v -> { e.s = (float) v; HudLayout.save(); }, String.format(Locale.ROOT, "%.2f×", e.s));
+            yy = num(s, g, "scale", "Размер плашки", e.s, 0.4, 2.5, 0.05, ix, yy, iw, mx, my, v -> { e.s = (float) v; HudLayout.save(); }, Math.round(e.s * 100) + "%");
         }
+    }
+
+    // ---------- строки настроек в стиле System: значок, название, значение в «таблетке» ----------
+    private static String numIcon(String n) {
+        String l = n.toLowerCase(Locale.ROOT);
+        if (l.contains("размер") || l.contains("масштаб")) return "scale";
+        if (l.contains("%") || l.contains("прозрач") || l.contains("сила") || l.contains("плотн")) return "gauge";
+        if (l.contains("сек") || l.contains("длительн") || l.contains("время") || l.contains("час")) return "clock";
+        if (l.contains("влево") || l.contains("вверх") || l.contains("дальше") || l.contains("отступ") || l.contains("сдвиг")) return "move";
+        return "sliders";
+    }
+    private static String unit(String n) { return ""; }
+    private static String title(Gx g, String name, int w) { int i = name.indexOf(" (сек)"); return Plates.fit(g, name, w); }
+    private static void chip(Gx g, String v, int right, int y) { int w = g.width(v) + 8; g.round(right - w, y - 2, w, 11, 0xFF26252E); g.text(v, right - w + 4, y, StudioGui.TXT); }
+    static int num(StudioGui s, Gx g, String icon, String name, double v, double min, double max, double step, int x, int y, int w, int mx, int my, java.util.function.DoubleConsumer set, String shown) {
+        Icons.draw(g, icon, x, y, 0xFFB9B5CC);
+        int cw = g.width(shown) + 8;
+        g.text(title(g, name, w - cw - 18), x + 13, y + 1, StudioGui.TXT);
+        chip(g, shown, x + w, y + 1);
+        int ty = y + 17;
+        g.round(x, ty, w, 3, 0xFF2E2D38);
+        double t = Math.max(0, Math.min(1, (v - min) / (max - min)));
+        int fx = x + (int) Math.round((w - 1) * t);
+        g.round(x, ty, Math.max(3, fx - x), 3, 0xFFE9E7F2);
+        boolean h = StudioGui.in(mx, my, x - 2, ty - 6, w + 4, 15);
+        g.round(fx - 4, ty - 3, 9, 9, 0xFFE9E7F2); g.round(fx - 3, ty - 2, 7, 7, h ? StudioGui.acc() : 0xFF16151D);
+        if (s.visibleY(y)) s.hits.add(new StudioGui.Hit(x - 3, ty - 6, w + 6, 15, null, new StudioGui.Slider(x, w, min, max, step, nv -> { set.accept(nv); })));
+        return y + 29;
+    }
+    private static int bool(StudioGui s, Gx g, Setting st, int x, int y, int w, int mx, int my) {
+        boolean h = StudioGui.in(mx, my, x, y - 2, w, 15);
+        String l = st.name.toLowerCase(Locale.ROOT);
+        Icons.draw(g, l.contains("скры") || l.contains("показ") || l.contains("убрать") ? "eye" : "toggle", x, y + 1, 0xFFB9B5CC);
+        g.text(Plates.fit(g, st.name, w - 32), x + 13, y + 2, h ? StudioGui.TXT : 0xFFE2E0EC);
+        int bx = x + w - 11;
+        if (st.bool) { g.round(bx, y, 11, 11, 0xFFE9E7F2); Icons.draw(g, "check", bx + 1, y + 1, 0xFF111116); }
+        else { g.round(bx, y, 11, 11, 0xFF3A3946); g.round(bx + 1, y + 1, 9, 9, 0xFF16151D); }
+        if (s.visibleY(y)) s.hit(x, y - 2, w, 15, b -> { st.bool = !st.bool; st.changed(); Modules.save(); });
+        return y + 17;
     }
 
     /** Режим: до 3 коротких вариантов — сегменты, иначе выпадающий список. */
     private static int mode(StudioGui s, Gx g, Setting st, int x, int y, int w, int mx, int my) {
         String cnt = (st.mode + 1) + "/" + st.modes.length;
-        g.text(Plates.fit(g, st.name, w - g.width(cnt) - 12), x, y + 1, 0xFFCFCBE0);
-        g.round(x + w - g.width(cnt) - 8, y - 1, g.width(cnt) + 8, 11, 0xFF1C1B24); g.text(cnt, x + w - g.width(cnt) - 4, y + 1, StudioGui.DIM);
-        y += 12;
+        Icons.draw(g, "layers", x, y, 0xFFB9B5CC);
+        g.text(Plates.fit(g, st.name, w - g.width(cnt) - 24), x + 13, y + 1, StudioGui.TXT);
+        chip(g, cnt, x + w, y + 1);
+        y += 13;
         int segW = st.modes.length <= 3 ? (w - (st.modes.length - 1) * 2) / st.modes.length : 0;
         boolean fits = segW > 0; if (fits) for (String o : st.modes) if (g.width(o) + 8 > segW) fits = false;
         if (fits) {
@@ -235,19 +290,20 @@ final class MenuView {
             boolean h = StudioGui.in(mx, my, x, y, w, 15) || drop == st;
             g.round(x, y, w, 15, h ? 0xFF22212B : 0xFF1C1B24);
             g.text(Plates.fit(g, st.modeName(), w - 22), x + 6, y + 4, StudioGui.TXT);
-            Icons.draw(g, "down", x + w - 13, y + 4, StudioGui.DIM);
+            Icons.draw(g, "expand", x + w - 13, y + 3, StudioGui.DIM);
             final int fy = y; if (s.visibleY(y)) s.hit(x, y, w, 15, b -> {
                 if (b == 1) { st.mode = (st.mode + st.modes.length - 1) % st.modes.length; st.changed(); Modules.save(); return; }
                 drop = drop == st ? null : st; dropX = x; dropY = fy + 16; dropW = w;
             });
         }
-        return y + 18;
+        return y + 19;
     }
     private static int colors(StudioGui s, Gx g, Setting st, int x, int y, int w, int mx, int my) {
         String cur = st.modeName(); int y0 = y;
-        g.text(Plates.fit(g, st.name, w - g.width(cur) - 6), x, y + 1, 0xFFCFCBE0);
-        g.text(cur, x + w - g.width(cur), y + 1, StudioGui.acc());
-        y += 13;
+        Icons.draw(g, "palette", x, y, 0xFFB9B5CC);
+        g.text(Plates.fit(g, st.name, w - g.width(cur) - 26), x + 13, y + 1, StudioGui.TXT);
+        chip(g, cur, x + w, y + 1);
+        y += 14;
         int n = st.modes.length, sz = Math.min(13, (w - (n - 1) * 5) / Math.max(1, n));
         for (int i = 0; i < n; i++) {
             int bx = x + i * (sz + 5), ci = colorOf(st.modes[i]); boolean act = st.mode == i, h = StudioGui.in(mx, my, bx, y, sz, sz);
