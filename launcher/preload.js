@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   musicRadio: (q) => ipcRenderer.invoke('music:radio', q),
   musicChart: (id) => ipcRenderer.invoke('music:chart', id),
   onBridge: (cb) => ipcRenderer.on('bridge:sync', (_e, d) => cb(d)),
+  onNav: (cb) => ipcRenderer.on('nav', (_e, p) => cb(p)),
   bridgeState: (s) => ipcRenderer.send('bridge:state', s),
   bridgeSend: (to, body) => ipcRenderer.send('bridge:send', to, body),
   skinSave: (d) => ipcRenderer.invoke('skin:save', d),

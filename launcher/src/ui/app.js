@@ -288,7 +288,33 @@ function renderMyId() {
 function copyMyId() { if (!state.account) return; api.copy(nickToId(state.account.name)); toast('Твой ID скопирован — отправь его другу'); }
 
 // ---------- друзья ----------
+// Живые данные из игры: мод каждые 0.2 с присылает ник, сервер и весь список игроков (Tab).
+let live = { inGame: false, me: '', server: '', online: new Set(), at: 0 };
+let liveRender = 0;
+api.onBridge?.((g) => {
+  const was = live.inGame + '|' + live.server + '|' + live.online.size;
+  live = { inGame: !!g.inGame, me: g.me || '', server: g.server || '', online: new Set((g.online || []).map((x) => String(x).toLowerCase())), at: Date.now() };
+  const now = live.inGame + '|' + live.server + '|' + live.online.size;
+  if (now !== was && Date.now() - liveRender > 1500) { liveRender = Date.now(); try { renderFriends(); renderMe(); } catch {} }
+});
+function liveOn() { return gameRunning && live.inGame && Date.now() - live.at < 5000; }
+function serverLabel(ip) {
+  const s = state.servers.find((x) => x.ip.toLowerCase() === String(ip).toLowerCase() || String(ip).toLowerCase().includes(x.ip.toLowerCase()));
+  return s ? s.name : (ip || 'сервере');
+}
+/** Мой статус: в игре на сервере / в игре в мире / в лаунчере. */
+function renderMe() {
+  const el = $('#meStatus'); if (!el) return;
+  const nick = state.account ? state.account.name : 'Игрок';
+  let st = 'В лаунчере', on = true;
+  if (liveOn()) st = live.server ? 'Играет на ' + serverLabel(live.server) : 'Играет в одиночном мире';
+  else if (gameRunning) st = 'Запускает игру…';
+  el.innerHTML = `<img src="${head(nick, 40)}" alt=""><span><b>${esc(nick)} <em>это ты</em></b><small class="${on ? 'on' : ''}">● ${esc(st)}</small></span>`;
+}
+setInterval(() => { try { renderMe(); } catch {} }, 3000);
 function friendLocation(name) {
+  const lc = name.toLowerCase();
+  if (liveOn() && live.online.has(lc) && lc !== String(live.me).toLowerCase()) return { name: serverLabel(live.server), ip: live.server, live: true };
   for (const s of state.servers) {
     const i = serverInfo[s.ip];
     if (i && i.online && i.sample.some((p) => p.toLowerCase() === name.toLowerCase())) return s;
@@ -299,7 +325,8 @@ function renderFriends() {
   const q = $('#friendSearch').value.trim().toLowerCase();
   const list = state.friends.map((f, i) => ({ f, i, loc: friendLocation(f.name) })).filter((x) => !q || x.f.name.toLowerCase().includes(q));
   list.sort((a, b) => !!b.loc - !!a.loc);
-  $('#friendsOnline').textContent = state.friends.filter((f) => friendLocation(f.name)).length;
+  $('#friendsOnline').textContent = state.friends.filter((f) => friendLocation(f.name)).length + 1; // +1 — ты сам в сети
+  renderMe();
   $('#friendList').innerHTML = list.map(({ f, i, loc }) => `<div class="fr">
       <img src="${head(f.name, 44)}" alt="">
       <span><b>${esc(f.name)}</b><small class="${loc ? 'on' : ''}">${loc ? 'Играет на ' + esc(loc.name) : 'Не в сети'}</small></span>
@@ -317,7 +344,7 @@ function renderFriends() {
       <button class="x" data-del-friend="${i}" title="Удалить">✕</button>
       <img src="${body(f.name)}" alt="">
       <b>${esc(f.name)}</b>
-      <div class="st ${loc ? 'on' : ''}">${loc ? '● Играет на ' + esc(loc.name) : '○ Не найден на твоих серверах'}</div>
+      <div class="st ${loc ? 'on' : ''}">${loc ? '● Играет на ' + esc(loc.name) : '○ Не в сети'}</div>
       ${loc ? `<button class="btn" data-join="${esc(loc.ip)}">Зайти к другу</button>` : ''}
     </div>`;
   }).join('') || '<p class="hint">Пока нет друзей — добавь на главной.</p>';
@@ -894,3 +921,4 @@ function bind() {
   };
   $('#skUpOff').onclick = async () => { await api.skinSave(null); toast('Теперь ты обычный Стив'); refresh(); };
 })();
+api.onNav?.((p) => { try { go(p); } catch {} });

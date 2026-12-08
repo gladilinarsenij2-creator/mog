@@ -67,7 +67,11 @@ function createWindow() {
 app.whenReady().then(() => { try { app.configureHostResolver({ secureDnsMode: 'automatic', secureDnsServers: ['https://dns.google/dns-query', 'https://cloudflare-dns.com/dns-query', 'https://dns.quad9.net/dns-query'] }); } catch {} }).then(() => {
   createWindow();
   // мост к моду в игре: музыка и голос
-  bridge.start((data) => send('bridge:sync', data)).catch(() => {});
+  bridge.start((data) => {
+    // «Открыть» на плашке музыки в игре — показать окно лаунчера на странице музыки
+    if (data && Array.isArray(data.cmd) && data.cmd.includes('show') && win) { try { if (win.isMinimized()) win.restore(); win.show(); win.focus(); send('nav', 'music'); } catch {} data.cmd = data.cmd.filter((c) => c !== 'show'); }
+    send('bridge:sync', data);
+  }).catch(() => {});
   try { require('./src/launcher/media').start(); } catch {}
   // микрофон для голосового чата — разрешаем только своему окну
   const { session } = require('electron');
