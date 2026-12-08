@@ -194,7 +194,7 @@ public final class StudioGui {
                 g.text(Plates.fit(g, m.name, nameW), lx + 11, yy + 4, act ? TXT : on ? 0xFFCFCBE0 : DIM);
                 if (hud) { int hx = lx + lw - 42; g.round(hx, yy + 3, 18, 9, 0xFF24232D); g.text("HUD", hx + 2, yy + 4, MUTED); }
                 int dx = lx + lw - 18;
-                if (m.action != null) g.text("›", dx + 1, yy + 3, DIM);
+                if (m.action != null) g.text(">", dx + 1, yy + 3, DIM);
                 else { boolean dh = in(mx, my, dx - 4, yy, 14, rowH - 1); g.round(dx, yy + 4, 6, 6, on ? ON : dh ? 0xFF6B6880 : OFF); }
                 final Module mm = m; final int ry = yy;
                 if (ry >= listTop - 2 && ry + rowH <= listBot + 2) hit(lx + 4, ry, lw - 8, rowH - 1, b -> {
