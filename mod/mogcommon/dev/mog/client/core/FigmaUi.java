@@ -44,7 +44,9 @@ public final class FigmaUi {
     }
     private static long checkAt;
     public static JsonObject plate(String name) {
-        if (!Modules.on("figma_hud") || Modules.get("hud_style").s("look").mode == 0) return null; // «Обычные» плашки — классика, стекло — макет из Figma
+        if (!Modules.on("figma_hud")) return null;
+        // стеклянные плашки — только при «Вид плашек: Стекло»; при «Обычные» остаются классические
+        if ((name.equals("hud/debuff") || name.equals("hud/music_mini")) && Modules.get("hud_style").s("look").mode == 0) return null;
         long now = System.currentTimeMillis();
         if (plates == null || now - checkAt > 2000) { checkAt = now; load(); }
         return plates.get(name);
@@ -85,6 +87,19 @@ public final class FigmaUi {
         String name = n.get("n").getAsString(), type = n.get("t").getAsString();
         float x = ox + (root ? 0 : f(n, "x")), y = oy + (root ? 0 : f(n, "y")), w = f(n, "w"), h = f(n, "h"), r = f(n, "r");
         if (n.has("o")) alpha *= n.get("o").getAsFloat();
+        // живые слои: anim:glow — дышит, anim:lid — крышка сундука приоткрывается
+        double t = System.currentTimeMillis() / 1000.0;
+        if (name.equals("anim:glow")) {
+            float k = (float) (0.5 + 0.5 * Math.sin(t * 3.2));
+            float grow = 2.5f * k; x -= grow; y -= grow; w += grow * 2; h += grow * 2; r += grow; alpha *= 0.55f + 0.45f * k;
+        }
+        float lidOpen = 0;
+        if (name.equals("anim:lid")) {
+            double ph = (t % 2.6) / 2.6; // раз в 2.6 с: открылась — подержалась — закрылась
+            lidOpen = (float) (ph < 0.25 ? ease(ph / 0.25) : ph < 0.6 ? 1 : ph < 0.8 ? 1 - ease((ph - 0.6) / 0.2) : 0);
+            y -= lidOpen * h * 0.28f; x += lidOpen * w * 0.06f;
+            if (lidOpen > 0.3f) sparkles(g, x + w / 2, y + h * 0.55f, w, (float) t, alpha * (lidOpen - 0.3f) / 0.7f);
+        }
         if (name.startsWith("btn:")) HITS.put(plate + "/" + name, new float[] { x, y, w, h });
         // тень
         if (n.has("sh")) {
@@ -168,6 +183,18 @@ public final class FigmaUi {
         g.texBlit(id, x, y, px[0], px[1], px[0] / w, withAlpha(0xFFFFFFFF, alpha));
     }
 
+    private static double ease(double v) { v = Math.max(0, Math.min(1, v)); return 1 - Math.pow(1 - v, 3); }
+    /** Искорки из открытого сундука. */
+    private static void sparkles(Gx g, float cx, float cy, float w, float t, float a) {
+        for (int i = 0; i < 6; i++) {
+            float ph = (float) ((t * 0.9 + i / 6.0) % 1.0);
+            float sx = cx + (float) Math.sin(i * 2.4 + t) * w * 0.35f, sy = cy - ph * w * 0.9f;
+            int al = Math.round(255 * a * (1 - ph));
+            if (al <= 4) continue;
+            float s = 1.6f * (1 - ph * 0.5f);
+            round(g, sx - s / 2, sy - s / 2, s, s, s / 2, (al << 24) | (i % 2 == 0 ? 0xFDE68A : 0xFFFFFF));
+        }
+    }
     /** Векторный значок из Figma (пути SVG) — рисуется в точном размере экрана, без пикселей. */
     private static java.awt.image.BufferedImage vector(JsonArray paths, float w, float h, float px) {
         int iw = Math.max(1, Math.round(w * px)), ih = Math.max(1, Math.round(h * px));
@@ -183,7 +210,7 @@ public final class FigmaUi {
             float ox = f(p, "x"), oy = f(p, "y");
             if (p.has("rect")) { JsonArray r = p.getAsJsonArray("rect"); float rr = r.get(4).getAsFloat() * 2;
                 g.fill(new java.awt.geom.RoundRectangle2D.Float(r.get(0).getAsFloat(), r.get(1).getAsFloat(), r.get(2).getAsFloat(), r.get(3).getAsFloat(), rr, rr)); continue; }
-            java.awt.geom.Path2D.Float path = new java.awt.geom.Path2D.Float(java.awt.geom.Path2D.WIND_NON_ZERO);
+            java.awt.geom.Path2D.Float path = new java.awt.geom.Path2D.Float(p.has("w") && p.get("w").getAsInt() == 1 ? java.awt.geom.Path2D.WIND_EVEN_ODD : java.awt.geom.Path2D.WIND_NON_ZERO);
             String[] t = p.get("d").getAsString().trim().split("[\\s,]+");
             int i = 0; char cmd = 'M';
             while (i < t.length) {

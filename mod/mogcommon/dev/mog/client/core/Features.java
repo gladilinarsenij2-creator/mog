@@ -616,12 +616,11 @@ public final class Features {
         scaled(g, () -> totemTracker(g));
         if (Modules.on("hotkeys")) hotkeys(g); HudLayout.flush();
         Module lm = Modules.get("launcher_music");
-        if (lm.s("hud").bool && lm.s("style").mode == 0) {
+        if (lm.s("hud").bool && (lm.s("style").mode == 0 || FigmaUi.plate("hud/music") != null)) {
             int[] cs = MusicIsland.cardSize();
             if (cs != null) {
-                int[] p = HudLayout.pos("music_card", Math.round(cs[0] * PK), Math.round(cs[1] * PK));
                 float K = FigmaUi.plate("hud/music") != null ? FK : PK;
-                if (K != PK) p = HudLayout.pos("music_card", Math.round(cs[0] * K), Math.round(cs[1] * K));
+                int[] p = HudLayout.pos("music_card", Math.round(cs[0] * K), Math.round(cs[1] * K));
                 g.push(K); MusicIsland.card(g, Math.round(p[0] / K), Math.round(p[1] / K), g.k * K * HudLayout.ALL.get("music_card").s); g.pop(); HudLayout.flush();
             }
         } else if (lm.s("hud").bool) {

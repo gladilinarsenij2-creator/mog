@@ -26,6 +26,7 @@ public final class PulseGui {
     private static Waypoints.Wp selWp; private static boolean renaming;
     private Runnable close;
 
+    private final long openedAt = System.currentTimeMillis();
     public PulseGui(Runnable close) { this.close = close; }
     public PulseGui(Runnable close, Page start) { this.close = close; page = start; settingsFor = null; scroll = 0; }
     private static int bindCmd = -1, editCmd = -1; private static String newNick = null; private static double scroll2;
@@ -66,6 +67,16 @@ public final class PulseGui {
 
     // ---------------- отрисовка ----------------
     public void render(Gx g, int mx, int my) {
+        // открытие меню: окно мягко всплывает (масштаб 0.92 → 1, снизу вверх) и проявляется из темноты
+        float e = (float) Math.min(1, (System.currentTimeMillis() - openedAt) / 280.0);
+        if (e >= 1) { render0(g, mx, my); return; }
+        float k = 1 - (1 - e) * (1 - e) * (1 - e);
+        g.fill(0, 0, g.w(), g.h(), ((int) (90 * k) << 24));
+        g.pushAt(g.w() / 2f, g.h() / 2f + (1 - k) * 14, 0.92f + 0.08f * k);
+        try { render0(g, mx, my); } finally { g.pop(); }
+        g.fill(0, 0, g.w(), g.h(), ((int) (200 * (1 - k)) << 24) | 0x0B0A12);
+    }
+    private void render0(Gx g, int mx, int my) {
         layout(g.w(), g.h());
         if (page == Page.STUDIO) { try { studio.render(g, mx, my); } catch (Throwable t) { crashGuard(t); } return; }
         g.fill(0, 0, w, h, 0x66000000);

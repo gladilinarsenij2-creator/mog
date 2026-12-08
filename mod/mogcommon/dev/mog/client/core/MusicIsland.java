@@ -84,29 +84,42 @@ public final class MusicIsland {
         }
     }
 
-    private static final int[][] cbtn = new int[3][4];
+    private static final int[][] cbtn = new int[5][4];
+    public static boolean compact; private static long cardAt; private static String lastTitle = "";
     private static boolean cardShown;
 
     /** Карточка «Сейчас играет» (компактно, в одном цвете). */
     public static int[] cardSize() {
         if (!(Bridge.connected && Bridge.musicHas && Modules.on("launcher_music"))) return null;
-        int[] f = FigmaUi.size("hud/music");
+        int[] f = FigmaUi.size(plateName());
         return f != null ? f : new int[] { 150, 40 };
     }
-    private static final String[] FIG_BTN = { "btn:prev", "btn:play", "btn:next" };
+    private static final String[] FIG_BTN = { "btn:prev", "btn:play", "btn:next", "btn:collapse", "btn:open" };
+    private static String mmss(double sec) { int s = (int) Math.max(0, sec); return s / 60 + ":" + String.format("%02d", s % 60); }
+    private static String plateName() { return (compact && FigmaUi.plate("hud/music_mini") != null) || FigmaUi.plate("hud/music") == null ? "hud/music_mini" : "hud/music"; }
     private static boolean figmaCard(Gx g, int x, int y, float scale) {
-        if (FigmaUi.plate("hud/music") == null) return false;
+        String pn = plateName();
+        if (FigmaUi.plate(pn) == null) return false;
+        if (!Bridge.musicTitle.equals(lastTitle)) { lastTitle = Bridge.musicTitle; cardAt = System.currentTimeMillis(); }
         java.util.Map<String, Object> v = new java.util.HashMap<>();
         v.put("title", Bridge.musicTitle.isEmpty() ? "Музыка" : Bridge.musicTitle);
         String a = Bridge.musicArtist.isEmpty() ? Bridge.musicSource : Bridge.musicArtist;
         v.put("artist", a.isEmpty() ? "Hit Launcher" : a);
         v.put("source", Bridge.musicSource);
         v.put("playing", Bridge.musicPlaying);
-        if (Bridge.musicDur > 0) v.put("progress", (float) Math.min(1, Bridge.musicPos / Bridge.musicDur));
+        if (Bridge.musicDur > 0) { v.put("progress", (float) Math.min(1, Bridge.musicPos / Bridge.musicDur)); v.put("elapsed", mmss(Bridge.musicPos)); v.put("remain", "-" + mmss(Bridge.musicDur - Bridge.musicPos)); }
+        else { v.put("elapsed", ""); v.put("remain", ""); }
         java.nio.file.Path cov = Cover.get(); if (cov != null) v.put("cover", cov);
-        if (!FigmaUi.draw(g, "hud/music", x, y, 1f, v)) return false;
-        for (int i = 0; i < 3; i++) {
-            float[] r = FigmaUi.HITS.get("hud/music/" + FIG_BTN[i]);
+        // появление: мягко вырастает и проявляется (при новом треке тоже)
+        float e = (float) Math.min(1, (System.currentTimeMillis() - cardAt) / 320.0); e = 1 - (1 - e) * (1 - e) * (1 - e);
+        int[] sz = FigmaUi.size(pn);
+        g.pushAt(x + sz[0] / 2f, y + sz[1] / 2f, 0.94f + 0.06f * e);
+        boolean ok = FigmaUi.draw(g, pn, x, y, 0.25f + 0.75f * e, v);
+        g.pop();
+        if (!ok) return false;
+        for (int i = 0; i < 5; i++) {
+            cbtn[i][2] = 0;
+            float[] r = FigmaUi.HITS.get(pn + "/" + FIG_BTN[i]);
             if (r == null) continue;
             float pad = 2;
             cbtn[i][0] = Math.round((r[0] - pad) * scale); cbtn[i][1] = Math.round((r[1] - pad) * scale); cbtn[i][2] = Math.round((r[2] + pad * 2) * scale); cbtn[i][3] = Math.round((r[3] + pad * 2) * scale);
@@ -159,7 +172,11 @@ public final class MusicIsland {
     public static boolean click(double mx, double my) {
         String[] cmd = { "prev", "toggle", "next" };
         if (shown) for (int i = 0; i < 3; i++) if (mx >= btn[i][0] && mx < btn[i][0] + btn[i][2] && my >= btn[i][1] && my < btn[i][1] + btn[i][3]) { Bridge.command(cmd[i]); return true; }
-        if (cardShown) for (int i = 0; i < 3; i++) if (mx >= cbtn[i][0] && mx < cbtn[i][0] + cbtn[i][2] && my >= cbtn[i][1] && my < cbtn[i][1] + cbtn[i][3]) { Bridge.command(cmd[i]); return true; }
+        if (cardShown) for (int i = 0; i < 5; i++) if (cbtn[i][2] > 0 && mx >= cbtn[i][0] && mx < cbtn[i][0] + cbtn[i][2] && my >= cbtn[i][1] && my < cbtn[i][1] + cbtn[i][3]) {
+            if (i == 3) { compact = !compact; cardAt = System.currentTimeMillis(); return true; }
+            if (i == 4) { Bridge.command("show"); return true; }
+            Bridge.command(cmd[i]); return true;
+        }
         return false;
     }
 }

@@ -15,6 +15,19 @@ public final class MarkerDraw {
         g.round(x - 4, y - 4, 8, 8, 0xC0000000);
         g.round(x - 3, y - 3, 6, 6, color);
         g.round(x - 1, y - 1, 2, 2, 0xFFFFFFFF);
+        if (event && !off && FigmaUi.plate("marker/event") != null) {
+            // метка события из Figma: сундук, у которого то и дело приоткрывается крышка, и дышащее свечение
+            String title = label, status = "";
+            int bar = label.indexOf('|'); if (bar > 0) { title = label.substring(0, bar).trim(); status = label.substring(bar + 1).trim(); }
+            java.util.Map<String, Object> v = new java.util.HashMap<>();
+            v.put("title", title); v.put("status", status.isEmpty() ? "Событие" : status); v.put("dist", d);
+            int[] sz = FigmaUi.size("marker/event");
+            float bx = x - sz[0] / 2f, by = y - 10 - sz[1];
+            g.fill(x, Math.round(by + sz[1]), x + 1, y - 3, 0x90FFFFFF);
+            FigmaUi.draw(g, "marker/event", bx, by, 1f, v);
+            g.pop();
+            return;
+        }
         if (off && !event) {
             int dw = g.width(d) + 8;
             g.round(x - dw / 2, y + 6, dw, 11, BG);
