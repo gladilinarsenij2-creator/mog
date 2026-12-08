@@ -620,7 +620,9 @@ public final class Features {
             int[] cs = MusicIsland.cardSize();
             if (cs != null) {
                 int[] p = HudLayout.pos("music_card", Math.round(cs[0] * PK), Math.round(cs[1] * PK));
-                g.push(PK); MusicIsland.card(g, Math.round(p[0] / PK), Math.round(p[1] / PK), g.k * PK * HudLayout.ALL.get("music_card").s); g.pop(); HudLayout.flush();
+                float K = FigmaUi.plate("hud/music") != null ? FK : PK;
+                if (K != PK) p = HudLayout.pos("music_card", Math.round(cs[0] * K), Math.round(cs[1] * K));
+                g.push(K); MusicIsland.card(g, Math.round(p[0] / K), Math.round(p[1] / K), g.k * K * HudLayout.ALL.get("music_card").s); g.pop(); HudLayout.flush();
             }
         } else if (lm.s("hud").bool) {
             // островок музыки — справа от водяного знака (или сверху по центру, если знак выключен)
@@ -663,6 +665,7 @@ public final class Features {
     }
 
     // ---- плашки как в Pulse: тёмная скруглённая, сверху значок + заголовок, строки с цветной чертой слева ----
+    private static final float FK = 0.85f; // плашки из Figma: размеры как в макете, чуть мельче
     private static final float PK = 0.72f; // плашки мельче шрифта игры
     private static final int PBG = 0xD0242329, PTXT = 0xFFF2F1F6, PDIM = 0xFFA9A6B6;
     private static int plateH(int rows) { return 17 + rows * 12 + 3; }
@@ -707,6 +710,16 @@ public final class Features {
         long age = System.currentTimeMillis() - debuffAt; if (age > 3600) { debuffName = null; return; }
         float a = age < 200 ? age / 200f : age > 3200 ? (3600 - age) / 400f : 1f;
         String t1 = "Дебафф: " + debuffName.toLowerCase(java.util.Locale.ROOT), t2 = debuffHint(debuffName);
+        int[] fs = FigmaUi.size("hud/debuff");
+        if (fs != null) {
+            int[] p = HudLayout.pos("debuff_notify", Math.round(fs[0] * FK), Math.round(fs[1] * FK));
+            java.util.Map<String, Object> v = new java.util.HashMap<>();
+            v.put("effect", t1); v.put("hint", t2); v.put("timer", Math.max(0f, 1 - age / 3600f));
+            g.push(FK);
+            boolean ok = FigmaUi.draw(g, "hud/debuff", p[0] / FK, (p[1] - (1 - a) * 6) / FK, a, v);
+            g.pop();
+            if (ok) return;
+        }
         int w = Math.max(g.widthB(t1), g.width(t2)) + 34, h = 28;
         int[] p = HudLayout.pos("debuff_notify", w, h); int x = p[0], y = p[1] - Math.round((1 - a) * 6);
         Plates.card(g, x, y, w, h);

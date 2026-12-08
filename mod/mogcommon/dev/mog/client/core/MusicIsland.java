@@ -88,10 +88,35 @@ public final class MusicIsland {
     private static boolean cardShown;
 
     /** Карточка «Сейчас играет» (компактно, в одном цвете). */
-    public static int[] cardSize() { return Bridge.connected && Bridge.musicHas && Modules.on("launcher_music") ? new int[] { 150, 40 } : null; }
+    public static int[] cardSize() {
+        if (!(Bridge.connected && Bridge.musicHas && Modules.on("launcher_music"))) return null;
+        int[] f = FigmaUi.size("hud/music");
+        return f != null ? f : new int[] { 150, 40 };
+    }
+    private static final String[] FIG_BTN = { "btn:prev", "btn:play", "btn:next" };
+    private static boolean figmaCard(Gx g, int x, int y, float scale) {
+        if (FigmaUi.plate("hud/music") == null) return false;
+        java.util.Map<String, Object> v = new java.util.HashMap<>();
+        v.put("title", Bridge.musicTitle.isEmpty() ? "Музыка" : Bridge.musicTitle);
+        String a = Bridge.musicArtist.isEmpty() ? Bridge.musicSource : Bridge.musicArtist;
+        v.put("artist", a.isEmpty() ? "Hit Launcher" : a);
+        v.put("source", Bridge.musicSource);
+        v.put("playing", Bridge.musicPlaying);
+        if (Bridge.musicDur > 0) v.put("progress", (float) Math.min(1, Bridge.musicPos / Bridge.musicDur));
+        java.nio.file.Path cov = Cover.get(); if (cov != null) v.put("cover", cov);
+        if (!FigmaUi.draw(g, "hud/music", x, y, 1f, v)) return false;
+        for (int i = 0; i < 3; i++) {
+            float[] r = FigmaUi.HITS.get("hud/music/" + FIG_BTN[i]);
+            if (r == null) continue;
+            float pad = 2;
+            cbtn[i][0] = Math.round((r[0] - pad) * scale); cbtn[i][1] = Math.round((r[1] - pad) * scale); cbtn[i][2] = Math.round((r[2] + pad * 2) * scale); cbtn[i][3] = Math.round((r[3] + pad * 2) * scale);
+        }
+        return true;
+    }
     public static void card(Gx g, int x, int y, float scale) {
         cardShown = cardSize() != null;
         if (!cardShown) return;
+        if (figmaCard(g, x, y, scale)) return;
         int w = 150, h = 40;
         Plates.card(g, x, y, w, h);
         long now = System.currentTimeMillis();

@@ -46,7 +46,7 @@ public final class SmoothText {
         if (s == null || s.isEmpty() || s.indexOf('§') >= 0 || !init()) return false;
         return (b ? bold : regular).canDisplayUpTo(s) == -1;
     }
-    private static float em() { return SIZE / emRatio; }
+    public static float em() { init(); return SIZE / emRatio; }
 
     /** Ширина строки в единицах интерфейса (null — не умеем, рисует Minecraft). */
     public static Float width(String s, boolean b) {
