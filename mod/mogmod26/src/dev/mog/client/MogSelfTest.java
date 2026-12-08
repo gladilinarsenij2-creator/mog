@@ -235,7 +235,21 @@ public final class MogSelfTest {
                 if (t == 606) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] дебафф + след кристаллы"); dev.mog.client.core.Modules.get("trails").s("type").mode = 6; }
                 if (t == 626) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] след аврора " + dev.mog.client.core.WorldFx.trailDbg + " build=" + dev.mog.client.core.WorldFx.buildLate(0,0,0).size()); dev.mog.client.core.Modules.get("trails").s("type").mode = 7; }
                 if (t == 646) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] след плазма"); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }
-                if (t > 652) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 652) { dev.mog.client.core.Modules.get("trails").set(false);
+                    var hg = dev.mog.client.core.Modules.get("hand_glow"); hg.set(true); hg.s("color").mode = 6; hg.s("color2").mode = 4;
+                    mc.getConnection().sendCommand("item replace entity @s weapon.offhand with totem_of_undying"); mc.getConnection().sendCommand("item replace entity @s weapon.mainhand with diamond_sword");
+                    try { var img = new java.awt.image.BufferedImage(300, 300, java.awt.image.BufferedImage.TYPE_INT_RGB); var g2 = img.createGraphics();
+                        g2.setPaint(new java.awt.GradientPaint(0, 0, new java.awt.Color(0xF43F5E), 300, 300, new java.awt.Color(0x3B0764))); g2.fillRect(0, 0, 300, 300);
+                        g2.setColor(java.awt.Color.WHITE); g2.fillOval(90, 90, 120, 120); g2.dispose();
+                        var f = java.nio.file.Files.createTempFile("mogart", ".jpg"); javax.imageio.ImageIO.write(img, "jpg", f.toFile());
+                        dev.mog.client.core.Cover.setTest(f.toString());
+                    } catch (Throwable e) { System.out.println("[MOGTEST] обложка: " + e); } }
+                if (t > 652 && t < 700) { var B = dev.mog.client.core.Bridge.class; dev.mog.client.core.Bridge.connected = true; dev.mog.client.core.Bridge.musicHas = true; dev.mog.client.core.Bridge.musicPlaying = true;
+                    dev.mog.client.core.Bridge.musicTitle = "Murder In My Mind (phonk remix)"; dev.mog.client.core.Bridge.musicArtist = "Kordhell"; dev.mog.client.core.Bridge.musicSource = "Яндекс Музыка"; dev.mog.client.core.Bridge.musicDur = 180; dev.mog.client.core.Bridge.musicPos = 61; }
+                if (t == 680) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] подсветка меча и тотема, обложка: " + dev.mog.client.core.Cover.get()); }
+                if (t == 686) { mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.STUDIO)); dev.mog.client.core.StudioGui.test(6); }
+                if (t == 696) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] меню: гладкий текст"); mc.gui.setScreen(null); }
+                if (t > 702) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

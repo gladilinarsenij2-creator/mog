@@ -102,7 +102,7 @@ public final class Bridge {
             if (j.has("music")) {
                 JsonObject mu = j.getAsJsonObject("music");
                 musicPlaying = mu.get("playing").getAsBoolean();
-                musicTitle = str(mu, "title"); musicArtist = str(mu, "artist"); musicSource = str(mu, "source");
+                Cover.set(str(mu, "art")); musicTitle = str(mu, "title"); musicArtist = str(mu, "artist"); musicSource = str(mu, "source");
                 musicHas = mu.has("has") && mu.get("has").getAsBoolean();
                 musicPos = num(mu, "pos"); musicDur = num(mu, "dur"); if (mu.has("vol")) musicVol = num(mu, "vol");
                 musicIndex = mu.has("index") ? mu.get("index").getAsInt() : -1;

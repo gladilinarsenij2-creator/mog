@@ -23,18 +23,18 @@ public final class Gx {
     /** Огонёк Hit Launcher перед ником (в табе и над головой). */
     public static net.minecraft.network.chat.MutableComponent badge() { return net.minecraft.network.chat.Component.empty().append(net.minecraft.network.chat.Component.literal("\uE001").withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "icons"))).withColor(0x9B6CFF))).append(net.minecraft.network.chat.Component.literal(" ")); }
     public static net.minecraft.network.chat.Component c(String s) { return net.minecraft.network.chat.Component.literal(s).withStyle(UI); }
-    public void text(String s, int x, int y, int c) { g.text(f, c(s), x, y, c, false); }
-    public void textS(String s, int x, int y, int c) { g.text(f, c(s), x, y, c, true); }
-    public void center(String s, int cx, int y, int c) { g.text(f, c(s), cx - width(s) / 2, y, c, false); }
-    public int width(String s) { return f.width(c(s)); }
+    public void text(String s, int x, int y, int c) { if (!SmoothText.draw(this, s, x, y, c, false, false)) g.text(f, c(s), x, y, c, false); }
+    public void textS(String s, int x, int y, int c) { if (!SmoothText.draw(this, s, x, y, c, false, true)) g.text(f, c(s), x, y, c, true); }
+    public void center(String s, int cx, int y, int c) { text(s, cx - width(s) / 2, y, c); }
+    public int width(String s) { Float w = SmoothText.width(s, false); return w != null ? (int) Math.ceil(w) : f.width(c(s)); }
     public void textBig(String s, int x, int y, int c, float k) { var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(k, k); text(s, 0, 0, c); m.popMatrix(); }
     public void push(float k) { var m = g.pose(); m.pushMatrix(); m.scale(k, k); }
     public void pushAt(float x, float y, float k) { var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(k, k); m.translate(-x, -y); }
     public void pop() { g.pose().popMatrix(); }
     public void icon(String id, int x, int y, int c) { g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "textures/gui/icons/" + id + ".png"), x, y, 0, 0, 9, 9, 64, 64, 64, 64, c); }
     public static final net.minecraft.network.chat.Style UIB = net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "ui_bold")));
-    public void textB(String s, int x, int y, int c) { g.text(f, net.minecraft.network.chat.Component.literal(s).withStyle(UIB), x, y, c, false); }
-    public int widthB(String s) { return f.width(net.minecraft.network.chat.Component.literal(s).withStyle(UIB)); }
+    public void textB(String s, int x, int y, int c) { if (!SmoothText.draw(this, s, x, y, c, true, false)) g.text(f, net.minecraft.network.chat.Component.literal(s).withStyle(UIB), x, y, c, false); }
+    public int widthB(String s) { Float w = SmoothText.width(s, true); return w != null ? (int) Math.ceil(w) : f.width(net.minecraft.network.chat.Component.literal(s).withStyle(UIB)); }
     /** Значок из atlas GUI (например, значок эффекта). */
     public void sprite(Object id, int x, int y, int w, int h) { if (id instanceof net.minecraft.resources.Identifier i) g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, i, x, y, w, h); }
     /** Свой значок нужного размера. */
@@ -126,5 +126,19 @@ public final class Gx {
             g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier) c[0], x, y, u, v, w, h, uw, vh, iw, ih, color);
             return true;
         } catch (Throwable e) { return false; }
+    }
+    // ---------- гладкий текст (SmoothText) ----------
+    public float pxScale() { var m = g.pose(); float sx = (float) Math.sqrt(m.m00() * m.m00() + m.m01() * m.m01()); return (float) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale() * sx; }
+    public Object texPng(String key, byte[] png) throws Exception {
+        var img = com.mojang.blaze3d.platform.NativeImage.read(new java.io.ByteArrayInputStream(png));
+        var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "dyn/" + key);
+        net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(id::toString, img) {{ this.sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }});
+        return id;
+    }
+    public void texRelease(Object id) { net.minecraft.client.Minecraft.getInstance().getTextureManager().release((net.minecraft.resources.Identifier) id); }
+    public void texBlit(Object id, float x, float y, int wpx, int hpx, float px, int color) {
+        var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(1f / px, 1f / px);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier) id, 0, 0, 0, 0, wpx, hpx, wpx, hpx, wpx, hpx, color);
+        m.popMatrix();
     }
 }

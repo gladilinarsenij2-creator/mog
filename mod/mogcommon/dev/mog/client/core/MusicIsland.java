@@ -26,15 +26,18 @@ public final class MusicIsland {
             while (vis.length() > 1 && g.width(vis) > maxT) vis = vis.substring(0, vis.length() - 1);
         }
         int tw = Math.min(maxT, g.width(vis));
-        int w = 6 + 12 + 4 + tw + 8 + 3 * 13 + 4;
+        int lead = Cover.get() != null ? h - 2 : 16;
+        int w = 6 + lead + tw + 8 + 3 * 13 + 4;
         g.round(x, y, w, h, BG);
-        // эквалайзер
+        // обложка или эквалайзер
         long now = System.currentTimeMillis();
+        java.nio.file.Path cov = Cover.get();
+        if (cov != null && g.fileImage(cov, x + 3, y + 3, h - 6, h - 6, 0xFFFFFFFF)) {} else
         for (int i = 0; i < 3; i++) {
             int bh = Bridge.musicPlaying ? 3 + (int) (Math.abs(Math.sin(now / (180.0 + i * 70) + i)) * (h - 9)) : 3;
             g.round(x + 6 + i * 4, y + h - 4 - bh, 2, bh, ACC);
         }
-        int tx = x + 22;
+        int tx = x + 6 + lead;
         g.scissor(tx, y, tx + tw, y + h);
         boolean two = h >= 20 && !Bridge.musicArtist.isEmpty();
         g.text(vis, tx, two ? y + 2 : y + (h - 8) / 2, TXT);
@@ -93,10 +96,13 @@ public final class MusicIsland {
         Plates.card(g, x, y, w, h);
         long now = System.currentTimeMillis();
         int cs = 30, cx0 = x + 5, cy0 = y + 5;
+        java.nio.file.Path cov = Cover.get();
+        if (cov != null && g.fileImage(cov, cx0, cy0, cs, cs, 0xFFFFFFFF)) {} else {
         g.round(cx0, cy0, cs, cs, 0xFF2A2140);
         for (int i = 0; i < 5; i++) {
             int bh = Bridge.musicPlaying ? 3 + (int) (Math.abs(Math.sin(now / (170.0 + i * 55) + i * 1.7)) * 16) : 3;
             g.fill(cx0 + 6 + i * 4, cy0 + cs - 6 - bh, cx0 + 8 + i * 4, cy0 + cs - 6, Plates.ACC2);
+        }
         }
         int tx = cx0 + cs + 6, tw = x + w - 6 - tx;
         String t = Bridge.musicTitle.isEmpty() ? "Музыка" : Bridge.musicTitle;
