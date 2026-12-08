@@ -233,7 +233,7 @@ public final class MogSelfTest {
                     mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); mc.getConnection().sendCommand("effect give @s slowness 30 1"); }
                 if (t > 586 && t < 650 && t % 2 == 0) mc.getConnection().sendCommand("tp @s ~0.3 ~ ~");
                 if (t == 606) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] дебафф + след кристаллы"); dev.mog.client.core.Modules.get("trails").s("type").mode = 6; }
-                if (t == 626) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] след аврора"); dev.mog.client.core.Modules.get("trails").s("type").mode = 7; }
+                if (t == 626) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] след аврора " + dev.mog.client.core.WorldFx.trailDbg + " build=" + dev.mog.client.core.WorldFx.build(0,0,0).size()); dev.mog.client.core.Modules.get("trails").s("type").mode = 7; }
                 if (t == 646) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] след плазма"); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }
                 if (t > 652) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }

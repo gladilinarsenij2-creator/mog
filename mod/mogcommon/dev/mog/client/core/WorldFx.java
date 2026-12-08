@@ -221,6 +221,7 @@ public final class WorldFx {
     }
     private static final List<double[]> trail = new ArrayList<>();
     private static boolean trailErr;
+    public static String trailDbg = "";
     private static final int[] TRAIL_COLORS = { 0x8B5CF6, 0xEC4899, 0x22D3EE, 0xEF4444, 0x22C55E, 0xF97316, 0xFFFFFF, 0xFACC15 };
     /** Цвет следа в точке k (0 — хвост, 1 — у игрока): свой цвет, цвет клиента и перелив во второй цвет. */
     private static int trailColor(Module m, double k, double t) {
@@ -240,6 +241,7 @@ public final class WorldFx {
         int max = (int) m.s("length").num;
         while (trail.size() > max) trail.remove(0);
         trail.removeIf(q -> now - q[3] > 1500);
+        trailDbg = "pts=" + trail.size() + " cam=" + Mc.camMode() + " q0=" + out.size();
         if ((Mc.camMode() == 0 && !m.s("first_person").bool) || trail.size() < 2) return;
         int n = trail.size(); double t = now / 1000.0, wd = m.s("width").num;
         if (type == 5) { // кристаллы: маленькие октаэдры у ног, крутятся и тают
