@@ -30,7 +30,15 @@ public final class Brand {
         float fs = lw * 0.17f; // огонёк
         flame(g, w / 2f - fs / 2f, cy - fs - 10, fs, 0x8B5CF6, alpha);
         Backdrop.wordmark(g, w / 2f, cy, lw, alpha);
-        Backdrop.bar(g, w / 2f, cy + lw * Backdrop.WM_H / Backdrop.WM_W + 22, lw * 0.8f, LoadFx.shown, alpha);
+        float by = cy + lw * Backdrop.WM_H / Backdrop.WM_W + 22;
+        Backdrop.bar(g, w / 2f, by, lw * 0.8f, LoadFx.shown, alpha);
+        // подпись и проценты под полоской, совет снизу (как в макете Figma)
+        int a = Math.max(4, Math.min(255, (int) (alpha * 255)));
+        String st = "Загрузка ресурсов", pc = Math.round(Math.min(1f, LoadFx.shown) * 100) + "%";
+        int tw = g.width(st) + 6 + g.widthB(pc), tx = w / 2 - tw / 2, ty = (int) by + 10;
+        g.text(st, tx, ty, (a << 24) | 0xCFCBE0); g.textB(pc, tx + g.width(st) + 6, ty, (a << 24) | 0xFFFFFF);
+        String tip = "Совет: правый Shift — меню, редактор HUD — расставить плашки";
+        g.center(tip, w / 2, h - 18, (a << 24) | 0x8A879C);
     }
 
     /** Скруглённая «таблетка» (радиус = половина высоты). */
