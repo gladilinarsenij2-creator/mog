@@ -156,8 +156,9 @@ public final class FigmaUi {
                 var img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
                 id = g.texPng("fig" + Integer.toHexString(key.hashCode()) + Integer.toHexString((int) userMt), png);
                 ICON_PX.put(key, new int[] { img.getWidth(), img.getHeight() });
-            } catch (Throwable e) { id = null; }
+            } catch (Throwable e) { id = null; System.out.println("[MOG] figma icon " + key + ": " + e); }
             ICONS.put(key, id);
+            System.out.println("[MOG] figma icon " + key + " -> " + id + " " + x + "," + y + " " + w);
         }
         if (id == null) return;
         int[] px = ICON_PX.get(key);
