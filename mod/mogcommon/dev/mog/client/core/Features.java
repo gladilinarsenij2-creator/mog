@@ -712,7 +712,7 @@ public final class Features {
         int ac = 0xF59E0B;
         g.round(x + 7, y + 8, 12, 12, ((int) (a * 255) << 24) | ac); g.center("!", x + 13, y + 10, ((int) (a * 255) << 24) | 0x111116);
         g.textB(t1, x + 25, y + 5, ((int) (a * 255) << 24) | 0xF2F0F7);
-        g.text(t2, x + 25, y + 16, ((int) (a * 200) << 24) | 0x9893A8);
+        g.text(t2, x + 25, y + 16, ((int) (a * 235) << 24) | 0xC9C4D8);
         int bw = (int) ((w - 14) * Math.max(0, 1 - age / 3600f)); g.fill(x + 7, y + h - 2, x + 7 + bw, y + h - 1, ((int) (a * 160) << 24) | ac);
     }
     private static void potions(Gx g) {
