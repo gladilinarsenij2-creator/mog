@@ -141,7 +141,7 @@ final class MenuView {
         }
         g.unscissor();
         s.visTop = -1;
-        if (list.isEmpty()) g.center(cat == -2 ? "Нажми ☆ на карточке — модуль появится здесь" : "Ничего не нашлось", (x0 + x1) / 2, mt + 40, StudioGui.DIM);
+        if (list.isEmpty()) g.center(cat == -2 ? "Нажми звёздочку на карточке — модуль появится здесь" : "Ничего не нашлось", (x0 + x1) / 2, mt + 40, StudioGui.DIM);
         s.scrollbar(g, x1 - 3, mt, bot, total, scroll);
     }
 

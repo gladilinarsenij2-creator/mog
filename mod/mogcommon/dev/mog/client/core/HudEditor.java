@@ -17,11 +17,23 @@ public final class HudEditor {
         g.fill(w / 2, 0, w / 2 + 1, h, 0x187C5CFF); g.fill(0, h / 2, w, h / 2 + 1, 0x187C5CFF);
         long now = System.currentTimeMillis();
         ghosts.clear();
+        java.util.List<int[]> busy = new java.util.ArrayList<>();
+        for (HudLayout.El e : HudLayout.ALL.values()) if (now - e.seen <= 1500 && e.w > 0) busy.add(new int[] { e.x, e.y, e.w, e.h });
         for (HudLayout.El e : HudLayout.ALL.values()) {
             boolean ghost = now - e.seen > 1500 && e != drag; // плашка сейчас не рисуется (выключена или пустая) — показываем «призрак», чтобы и её можно было поставить
             if (ghost) {
                 if (!showAll) continue;
                 HudLayout.ghost(e); ghosts.add(e);
+                // «призрак» не должен лежать на других плашках: сдвигаем вдоль стопки, пока не найдём свободное место
+                boolean up = e.a == HudLayout.A.BL || e.a == HudLayout.A.BR || e.a == HudLayout.A.BC;
+                for (int tries = 0; tries < 24; tries++) {
+                    int[] hit = null;
+                    for (int[] r : busy) if (e.x < r[0] + r[2] && e.x + e.w > r[0] && e.y < r[1] + r[3] && e.y + e.h > r[1]) { hit = r; break; }
+                    if (hit == null) break;
+                    e.y = up ? hit[1] - e.h - HudLayout.GAP : hit[1] + hit[3] + HudLayout.GAP;
+                    if (e.y < 0 || e.y + e.h > h) { e.y = Math.max(0, Math.min(h - e.h, e.y)); e.x = e.x > w / 2 ? hit[0] - e.w - HudLayout.GAP : hit[0] + hit[2] + HudLayout.GAP; }
+                }
+                busy.add(new int[] { e.x, e.y, e.w, e.h });
                 Module mm = module(e.id); boolean off = mm != null && !mm.on();
                 g.round(e.x, e.y, e.w, e.h, 0x60101015);
                 int tc = off ? 0xFF8B86A0 : 0xFFCFCBE0;

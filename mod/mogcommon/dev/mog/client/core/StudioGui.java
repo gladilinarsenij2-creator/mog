@@ -145,7 +145,7 @@ public final class StudioGui {
     private void footer(Gx g) {
         String t = MenuView.binding != null ? "Нажми клавишу для «" + MenuView.binding.name + "»  ·  Del — убрать  ·  Esc — отмена"
             : focus > 0 ? "Enter — готово  ·  Esc — отмена"
-            : menuTab && !profilesTab ? "Печатай — поиск по модулям и настройкам  ·  нажми на название — свернуть  ·  ☆ — в избранное  ·  Tab — дальше  ·  Esc — закрыть"
+            : menuTab && !profilesTab ? "Печатай — поиск по модулям и настройкам  ·  нажми на название — свернуть, ПКМ — в студию  ·  звёздочка — в избранное  ·  Tab — дальше  ·  Esc — закрыть"
             : profilesTab ? "Встроенный профиль применяется поверх твоих настроек и ничего не перезаписывает  ·  Tab — модули  ·  Esc — назад"
             : "↑↓ — модуль  ·  точка справа — вкл/выкл  ·  колёсико — прокрутка  ·  Tab — профили  ·  Esc — назад";
         g.textS(Plates.fit(g, t, W - 20), W / 2 - Math.min(g.width(t), W - 20) / 2, H - 14, 0xFFB9B5CC);
