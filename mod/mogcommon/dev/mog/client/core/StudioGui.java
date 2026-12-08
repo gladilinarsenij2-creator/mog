@@ -48,8 +48,11 @@ public final class StudioGui {
 
     // ---------- геометрия ----------
     private int W, H, lx, lw, cx, cw, rx, rw, top, bot;
+    /** Студия рассчитана минимум на 640×360 «точек»; на мелком окне/крупном масштабе интерфейса всё уменьшаем целиком. */
+    private static float sc = 1f;
     private void layout(Gx g) {
-        W = g.w(); H = g.h();
+        sc = Math.min(1f, Math.min(g.w() / 640f, g.h() / 360f));
+        W = (int) (g.w() / sc); H = (int) (g.h() / sc);
         lw = Math.max(120, Math.min(158, W / 4)); rw = Math.max(150, Math.min(190, W * 3 / 10));
         lx = 8; rx = W - 8 - rw; cx = lx + lw + 8; cw = Math.max(60, rx - 8 - cx);
         top = 38; bot = H - 20;
@@ -84,8 +87,14 @@ public final class StudioGui {
     private static boolean asking(String key) { return key.equals(confirmKey) && System.currentTimeMillis() - confirmAt < 4000; }
 
     // ================= отрисовка =================
-    public void render(Gx g, int mx, int my) {
+    public void render(Gx g, int mx0, int my0) {
         layout(g); hits.clear();
+        int mx = (int) (mx0 / sc), my = (int) (my0 / sc);
+        boolean scaled = sc < 0.999f;
+        if (scaled) g.pushAt(0, 0, sc);
+        try { draw(g, mx, my); } finally { if (scaled) g.pop(); }
+    }
+    private void draw(Gx g, int mx, int my) {
         if (sel == null && !Modules.ALL.isEmpty()) sel = Modules.ALL.get(0);
         header(g, mx, my);
         if (profilesTab) { profilesLeft(g, mx, my); profileCenter(g, mx, my); profileRight(g, mx, my); }
@@ -223,12 +232,13 @@ public final class StudioGui {
             g.center(seg[i], bx + bw / 2, top + 11, act ? 0xFFFFFFFF : DIM);
             final boolean s = i == 1; hit(bx, top + 8, bw, 14, b -> schema = s);
         }
-        if (schema) schemaView(g, mx, my, cx + 8, top + 30, cw - 16, ch - 56, null);
+        if (schema) schemaView(g, mx, my, cx + 8, top + 30, cw - 16, ch - 92, null);
         else {
             String t1 = "Живой предпросмотр", t2 = sel == null ? "" : sel.on() ? "«" + sel.name + "» включён — изменения видно сразу" : "«" + sel.name + "» выключен";
-            g.round(cx + 8, top + 6, Math.max(g.width(t1), Math.min(g.width(t2), cw - 120)) + 14, 28, 0xD0101015);
-            g.text(t1, cx + 15, top + 10, TXT);
-            g.text(Plates.fit(g, t2, cw - 120), cx + 15, top + 21, sel != null && sel.on() ? ON : DIM);
+            int bw = Math.min(cw - 16, Math.max(g.width(t1), g.width(t2)) + 14);
+            g.round(cx + 8, top + 30, bw, 28, 0xD0101015);
+            g.text(t1, cx + 15, top + 34, TXT);
+            g.text(Plates.fit(g, t2, bw - 14), cx + 15, top + 45, sel != null && sel.on() ? ON : DIM);
         }
         // низ центра: описание выбранного модуля
         if (sel != null) {
@@ -521,7 +531,7 @@ public final class StudioGui {
         if (focus == 2 && !builtin) {
             g.round(x - 2, y - 2, cw - 20, 16, 0xFF22212B); outline(g, x - 2, y - 2, cw - 20, 16, alpha(acc(), 0x90));
             g.text(input + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : ""), x + 2, y + 2, TXT);
-        } else g.textBig(Plates.fit(g, name, (cw - 24) / 2), x, y, TXT, 1.6f);
+        } else g.textBig(Plates.fit(g, name, (int) ((cw - 24) / 1.6f)), x, y, TXT, 1.6f);
         y += 18;
         String tag = builtin ? Profiles.ALL[profSel].tagline() : "Сохранённый профиль: модули, их настройки и раскладка HUD";
         for (String l : wrap(g, tag, cw - 24)) { g.text(l, x, y, DIM); y += 10; }
@@ -532,14 +542,13 @@ public final class StudioGui {
         for (Map.Entry<String, String> en : sum.entrySet()) {
             int bx = x + (i % 2) * colW, by = y + (i / 2) * 22;
             g.round(bx, by, colW - 6, 19, CARD);
-            g.text(en.getKey(), bx + 6, by + 2, MUTED);
-            g.text(en.getValue(), bx + 6, by + 10, i == 4 ? ac : TXT);
+            g.text(Plates.fit(g, en.getKey(), colW - 16), bx + 6, by + 2, MUTED);
+            g.text(Plates.fit(g, en.getValue(), colW - 16), bx + 6, by + 10, i == 4 ? ac : TXT);
             i++;
         }
         y += ((sum.size() + 1) / 2) * 22 + 4;
         // схема раскладки HUD этого профиля
-        g.text("Раскладка HUD (схема)", x, y, MUTED); y += 11;
-        schemaView(g, mx, my, x, y, cw - 24, Math.max(40, bot - y - 10), p);
+        if (bot - y - 10 > 40) { g.text("Раскладка HUD (схема)", x, y, MUTED); y += 11; schemaView(g, mx, my, x, y, cw - 24, bot - y - 8, p); }
         // поле нового профиля
         if (focus == 3) {
             int bw = Math.min(cw - 40, 220), bx = cx + (cw - bw) / 2, by = top + ch / 2 - 30;
@@ -604,7 +613,8 @@ public final class StudioGui {
     }
 
     // ================= ввод =================
-    public boolean click(double mx, double my, int button) {
+    public boolean click(double mx0, double my0, int button) {
+        double mx = mx0 / sc, my = my0 / sc;
         lastMx = mx; lastMy = my;
         if (focus == 3) { // модальное окно нового профиля: клик мимо — отмена
             focus = 0; return true;
@@ -620,9 +630,10 @@ public final class StudioGui {
         if (focus == 1 || focus == 2) focus = 0;
         return true;
     }
-    public void dragged(double mx, double my) { if (drag != null) drag.at(mx); }
+    public void dragged(double mx, double my) { if (drag != null) drag.at(mx / sc); }
     public void released() { if (drag != null) { drag = null; Modules.save(); HudLayout.save(); } }
-    public void scrolled(double mx, double my, double amount) {
+    public void scrolled(double mx0, double my, double amount) {
+        double mx = mx0 / sc;
         if (mx < lx + lw) lScroll -= amount * 18;
         else if (mx >= rx) rScroll -= amount * 18;
     }
