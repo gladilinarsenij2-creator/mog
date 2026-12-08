@@ -18,6 +18,20 @@ if (-not $mgr) { '{"err":"no smtc"}'; exit }
 $cmdFile = Join-Path $env:TEMP 'hit-media-cmd.txt'
 $last = ''
 $beat = 0
+$artKey = ''
+$artFile = ''
+function SaveArt($p) {
+  try {
+    if (-not $p.Thumbnail) { return '' }
+    $null = [Windows.Storage.Streams.IRandomAccessStreamWithContentType,Windows.Storage.Streams,ContentType=WindowsRuntime]
+    $st = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
+    if (-not $st) { return '' }
+    $ns = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)
+    $f = Join-Path $env:TEMP ('hit-art-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.img')
+    $fs = [System.IO.File]::Create($f); $ns.CopyTo($fs); $fs.Close(); $ns.Close()
+    return $f
+  } catch { return '' }
+}
 function Pick() {
   $all = @($mgr.GetSessions())
   $play = $all | Where-Object { $_.GetPlaybackInfo().PlaybackStatus -eq 4 }
@@ -50,7 +64,13 @@ while ($true) {
     if ($playing -and $tl.LastUpdatedTime.Year -gt 2000) { $pos += ([DateTimeOffset]::Now - $tl.LastUpdatedTime).TotalSeconds }
     $dur = ($tl.EndTime - $tl.StartTime).TotalSeconds
     if ($dur -gt 0 -and $pos -gt $dur) { $pos = $dur }
-    $o = @{ has = [bool]($p -and $p.Title); title = "$($p.Title)"; artist = "$($p.Artist)"; app = "$($s.SourceAppUserModelId)"; playing = $playing; pos = [math]::Round($pos, 1); dur = [math]::Round($dur, 1) }
+    $k = "$($p.Title)|$($p.Artist)"
+    if ($p -and $p.Title -and $k -ne $artKey) {
+      $artKey = $k
+      if ($artFile) { Remove-Item $artFile -Force -ErrorAction SilentlyContinue }
+      $artFile = SaveArt $p
+    }
+    $o = @{ has = [bool]($p -and $p.Title); art = "$artFile"; title = "$($p.Title)"; artist = "$($p.Artist)"; app = "$($s.SourceAppUserModelId)"; playing = $playing; pos = [math]::Round($pos, 1); dur = [math]::Round($dur, 1) }
   }
   $j = ConvertTo-Json $o -Compress
   $beat++

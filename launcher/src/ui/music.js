@@ -106,7 +106,7 @@
 
   window.MogMusic = { current: null, queue: [], toggle, next, command, state: () => {
     const c = window.MogMusic.current;
-    return { playing: !!audio.src && !audio.paused, has: !!c, title: c ? c.title : '', artist: c ? c.artist : '',
+    return { playing: !!audio.src && !audio.paused, has: !!c, title: c ? c.title : '', artist: c ? c.artist : '', art: c ? (c.art || '') : '',
       pos: audio.currentTime || 0, dur: isFinite(audio.duration) ? audio.duration : 0, vol: audio.volume,
       index: c ? list.findIndex((t) => t.id === c.id) : -1, loading: loadingNow, resultsTitle: viewTitle,
       results: list.slice(0, 150).map((t) => [t.title, t.artist, t.kind]) };

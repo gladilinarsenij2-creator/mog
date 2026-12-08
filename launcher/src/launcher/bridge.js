@@ -40,8 +40,28 @@ function pickMusic() {
   const own = state.music || {};
   const sys = media.get();
   if (own.has && (own.playing || !sys.has || !sys.playing)) return own;
-  if (sys.has) return { has: true, playing: !!sys.playing, title: sys.title, artist: sys.artist, pos: sys.pos || 0, dur: sys.dur || 0, source: sys.source, system: true };
-  return own;
+  if (sys.has) return { has: true, playing: !!sys.playing, title: sys.title, artist: sys.artist, pos: sys.pos || 0, dur: sys.dur || 0, source: sys.source, art: sys.art || '', system: true };
+  return own.art ? { ...own, art: artFile(own.art) } : own;
+}
+// Обложка трека лаунчера: скачиваем картинку один раз во временную папку, мод читает файл.
+const fs = require('fs'), os = require('os'), path = require('path');
+const arts = new Map();
+function artFile(url) {
+  if (!/^https:\/\//.test(url)) return '';
+  if (arts.has(url)) return arts.get(url);
+  arts.set(url, '');
+  const f = path.join(os.tmpdir(), 'hit-art-' + crypto.createHash('md5').update(url).digest('hex').slice(0, 10) + '.img');
+  if (fs.existsSync(f)) { arts.set(url, f); return f; }
+  const get = (u, n) => require('https').get(u, { timeout: 8000 }, (r) => {
+    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && n < 3) { r.resume(); return get(r.headers.location, n + 1); }
+    if (r.statusCode !== 200) { r.resume(); return; }
+    const chunks = []; let size = 0;
+    r.on('data', (c) => { size += c.length; if (size < 3e6) chunks.push(c); });
+    r.on('end', () => { try { fs.writeFileSync(f, Buffer.concat(chunks)); arts.set(url, f); } catch {} });
+  }).on('error', () => {});
+  get(url, 0);
+  if (arts.size > 200) arts.delete(arts.keys().next().value);
+  return '';
 }
 const fileText = () => `${port} ${token}`;
 function setState(s) { state = { ...state, ...s }; }
