@@ -231,7 +231,7 @@ public final class MogSelfTest {
                 if (t == 580) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] меню: поиск «размер»"); mc.gui.setScreen(null); }
                 if (t == 586) { var M = dev.mog.client.core.Modules.get("trails"); M.set(true); M.s("type").mode = 5; dev.mog.client.core.Modules.get("weather").set(false);
                     mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); mc.getConnection().sendCommand("effect give @s slowness 30 1"); }
-                if (t > 586 && t < 650 && t % 2 == 0) mc.getConnection().sendCommand("tp @s ~0.3 ~ ~");
+                if (t > 586 && t < 650 && t % 2 == 0) mc.getConnection().sendCommand("tp @s ~0.3 ~ ~ 0 15");
                 if (t == 606) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] дебафф + след кристаллы"); dev.mog.client.core.Modules.get("trails").s("type").mode = 6; }
                 if (t == 626) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] след аврора " + dev.mog.client.core.WorldFx.trailDbg + " build=" + dev.mog.client.core.WorldFx.buildLate(0,0,0).size()); dev.mog.client.core.Modules.get("trails").s("type").mode = 7; }
                 if (t == 646) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] след плазма"); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }
