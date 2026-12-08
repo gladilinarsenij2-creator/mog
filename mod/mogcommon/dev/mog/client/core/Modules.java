@@ -103,8 +103,6 @@ public final class Modules {
             .add(Setting.bool("cam", "Камера смотрит на взрыв", false))
             .add(Setting.mode("death", "Анимация смерти", 0, "Нет", "Отброс", "Телекинез", "Падает на колени", "Растворение"));
         m("kill_test", "Показать эффект убийства", V, false, "Самолёт сбросит бомбу в 7 блоках перед тобой — посмотреть, как выглядит");
-        get("inventory_pick").action = InvSkin::pick;
-        get("inventory_clear").action = InvSkin::clear;
         get("kill_test").action = () -> { if (!Mc.inGame()) return; double[] p = Mc.myPos(); double a = Math.toRadians(Mc.myYaw()); WorldFx.onKill(p[0] - Math.sin(a) * 7, p[1], p[2] + Math.cos(a) * 7, 900); Mc.notify("Закрой меню — сейчас прилетит самолёт"); };
         m("kill_preview", "Показать эффект убийства", V, false, "Нажми — эффект убийства покажется перед тобой (для проверки)");
         get("kill_preview").action = () -> { Mc.closeScreen(); double[] p = Mc.myPos(), l = Mc.look(); double n = Math.max(0.01, Math.hypot(l[0], l[2]));
@@ -305,6 +303,8 @@ public final class Modules {
             .add(Setting.mode("style", "Вид", 0, "Свечение", "Рамка", "Неон"))
             .add(Setting.num("scale", "Увеличение предмета %", 118, 100, 140, 2))
             .add(Setting.bool("hide_vanilla", "Убрать белую ванильную подсветку", true));
+        get("inventory_pick").action = InvSkin::pick;
+        get("inventory_clear").action = InvSkin::clear;
     }
 
     // ---------------- сохранение ----------------
