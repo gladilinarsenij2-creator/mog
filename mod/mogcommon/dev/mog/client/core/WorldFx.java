@@ -192,7 +192,7 @@ public final class WorldFx {
 
         try { if (Modules.on("hit_bubbles")) hitBubbles(out, cx, cy, cz, now); } catch (Throwable ignored) {}
         try { if (Modules.on("hitboxes")) hitboxes(out, cx, cy, cz, t); } catch (Throwable ignored) {}
-        try { if (Modules.on("trails") && Modules.get("trails").s("type").mode >= 4) ribbon(out, cx, cy, cz, now); } catch (Throwable ignored) {}
+        try { if (Modules.on("trails") && Modules.get("trails").s("type").mode >= 4) ribbon(out, cx, cy, cz, now); } catch (Throwable e) { if (!trailErr) { trailErr = true; System.out.println("[MOG] trails: " + e); e.printStackTrace(System.out); } }
         try { if (Modules.on("china_hat") && Mc.camMode() != 0) chinaHat(out, cx, cy, cz, t); } catch (Throwable ignored) {}
         return out;
     }
@@ -220,6 +220,7 @@ public final class WorldFx {
         ring(out, x, y, z, 0, 0.55 * k, argb(70, col), argb(150, col), 48);
     }
     private static final List<double[]> trail = new ArrayList<>();
+    private static boolean trailErr;
     private static final int[] TRAIL_COLORS = { 0x8B5CF6, 0xEC4899, 0x22D3EE, 0xEF4444, 0x22C55E, 0xF97316, 0xFFFFFF, 0xFACC15 };
     /** Цвет следа в точке k (0 — хвост, 1 — у игрока): свой цвет, цвет клиента и перелив во второй цвет. */
     private static int trailColor(Module m, double k, double t) {
