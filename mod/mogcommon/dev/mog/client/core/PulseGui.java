@@ -16,7 +16,7 @@ public final class PulseGui {
         ACC = 0xFF7C5CFF, TRACK_OFF = 0xFF25242D, KNOB_OFF = 0xFF55536A, POP = 0xFF16151C, LINE = 0x14FFFFFF;
 
     public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, MUSIC, MODS, HELP, STUDIO }
-    private static Page page = Page.MODULES;
+    private static Page page = Page.STUDIO;
     private static Module.Cat cat = Module.Cat.VISUALS;
     private static double scroll;
     private static String query = null; // null — поиск выключен
@@ -42,7 +42,8 @@ public final class PulseGui {
         }
     }
     private static final int DOCK_N = 12;
-    private final StudioGui studio = new StudioGui(() -> page = Page.MODULES);
+    private final StudioGui studio = new StudioGui(() -> this.close.run());
+    { MenuView.classic = () -> page = Page.MODULES; }
     private int dockX() { return px + pw / 2 - (12 + DOCK_N * 25) / 2; }
     private int dockY() { return py + ph + 6; }
     private int hintY() { return Math.min(dockY() + 29, h - 10); }

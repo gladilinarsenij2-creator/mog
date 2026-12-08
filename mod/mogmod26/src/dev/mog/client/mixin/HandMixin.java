@@ -32,7 +32,7 @@ public class HandMixin {
         ps.mulPose(new org.joml.Matrix4f().m00(k * f).m11(k * f).m20(-(1 - k) * s0x).m21(-(1 - k) * s0y));
         ps.translate(0f, 0f, -D);
         ps.translate(px, py, pz);
-        ps.mulPose(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s("rx").num)).rotateY((float) Math.toRadians(m.s("ry").num) * side).rotateZ((float) Math.toRadians(m.s("rz").num) * side));
+        ps.mulPose(new org.joml.Quaternionf().rotateX((float) Math.toRadians(m.s(pf + "rx").num)).rotateY((float) Math.toRadians(m.s(pf + "ry").num) * side).rotateZ((float) Math.toRadians(m.s(pf + "rz").num) * side));
         ps.translate(-px, -py, -pz);
         float[] r = dev.mog.client.core.Sky.swing(hand == InteractionHand.MAIN_HAND ? c : 0);
         if (r != null) { float rad = (float) Math.toRadians(r[1]) * side; var q = new org.joml.Quaternionf(); if (r[0] == 0) q.rotateX(rad); else if (r[0] == 1) q.rotateY(rad); else q.rotateZ(rad); ps.mulPose(q); }

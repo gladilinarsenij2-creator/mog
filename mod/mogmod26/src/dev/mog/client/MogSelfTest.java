@@ -207,7 +207,29 @@ public final class MogSelfTest {
                 if (t == 504) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] студия: применён Compact HUD"); System.out.println("[MOGTEST] профили: " + dev.mog.client.core.StudioGui.test(5)); }
                 if (t == 512) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] студия: мои профили"); mc.gui.setScreen(null); }
                 if (t == 520) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] игра после Compact HUD"); }
-                if (t > 530) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 522) {
+                    var c = mc.getConnection();
+                    c.sendCommand("scoreboard objectives add mogtest dummy \"ГРИФ #1\""); c.sendCommand("scoreboard objectives setdisplay sidebar mogtest");
+                    c.sendCommand("scoreboard players set Баланс mogtest 2098916"); c.sendCommand("scoreboard players set Рилликов mogtest 9870"); c.sendCommand("scoreboard players set Пинг mogtest 96");
+                    try { var img = new java.awt.image.BufferedImage(320, 200, java.awt.image.BufferedImage.TYPE_INT_RGB); var g2 = img.createGraphics();
+                        g2.setPaint(new java.awt.GradientPaint(0, 0, new java.awt.Color(0x7C3AED), 320, 200, new java.awt.Color(0x06B6D4))); g2.fillRect(0, 0, 320, 200);
+                        g2.setColor(new java.awt.Color(255, 255, 255, 90)); for (int i = 0; i < 12; i++) g2.fillOval(20 + i * 25, 30 + (i % 3) * 40, 30, 30); g2.dispose();
+                        java.nio.file.Path tmp = java.nio.file.Files.createTempFile("mogbg", ".jpg"); javax.imageio.ImageIO.write(img, "jpg", tmp.toFile());
+                        dev.mog.client.core.InvSkin.save(tmp); System.out.println("[MOGTEST] картинка инвентаря: " + dev.mog.client.core.InvSkin.hasImage());
+                    } catch (Throwable e) { System.out.println("[MOGTEST] картинка: ошибка " + e); }
+                }
+                if (t == 534) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] скорборд обычный"); dev.mog.client.core.HudLayout.ALL.get("scoreboard").s = 0.6f; }
+                if (t == 540) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] скорборд 0.6"); mc.gui.setScreen(new MogHudScreen(null)); }
+                if (t == 548) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] редактор HUD: все плашки"); mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
+                if (t == 552) { try { var sc = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen(); var a = (dev.mog.client.mixin.ContainerAcc) sc;
+                        var sl = a.mog$menu().slots.get(20); double k = mc.getWindow().getGuiScale();
+                        org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().handle(), (a.mog$left() + sl.x + 8) * k, (a.mog$top() + sl.y + 8) * k);
+                    } catch (Throwable e) { System.out.println("[MOGTEST] мышь: " + e); } }
+                if (t == 560) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] инвентарь с картинкой, наведение=" + (dev.mog.client.core.InvSkin.hovered != null)); }
+                if (t == 566) { mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.STUDIO)); dev.mog.client.core.StudioGui.test(6); }
+                if (t == 574) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] меню: все модули"); dev.mog.client.core.StudioGui.test(7); }
+                if (t == 580) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] меню: поиск «размер»"); mc.gui.setScreen(null); }
+                if (t > 586) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

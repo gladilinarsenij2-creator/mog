@@ -98,4 +98,27 @@ public final class Gx {
         for (int[] r : Cross.rects(0, 0, 1080)) g.method_25294(r[0], r[1], r[2], r[3], r[4]);
         m.popMatrix();
     }
+    // ---------- картинка с диска (фон инвентаря и т.п.) ----------
+    private static final java.util.Map<String, Object[]> FILES = new java.util.HashMap<>(); // путь -> {id, w, h, mtime}
+    /** Нарисовать картинку из файла PNG «cover» в прямоугольник. Перезагружается, если файл изменился. false — нет файла. */
+    public boolean fileImage(java.nio.file.Path p, int x, int y, int w, int h, int color) {
+        try {
+            if (!java.nio.file.Files.exists(p)) return false;
+            long mt = java.nio.file.Files.getLastModifiedTime(p).toMillis();
+            Object[] c = FILES.get(p.toString());
+            if (c == null || (Long) c[3] != mt) {
+                try (var in = java.nio.file.Files.newInputStream(p)) {
+                    var img = net.minecraft.class_1011.method_4309(in);
+                    var id = net.minecraft.class_2960.method_60655("moglauncher", "dyn/file_" + Integer.toHexString(p.toString().hashCode()) + "_" + Long.toHexString(mt));
+                    var t = new net.minecraft.class_1043(id::toString, img) {{ this.field_63613 = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().method_75294(com.mojang.blaze3d.textures.FilterMode.LINEAR); }}; net.minecraft.class_310.method_1551().method_1531().method_4616(id, t);
+                    c = new Object[] { id, img.method_4307(), img.method_4323(), mt }; FILES.put(p.toString(), c);
+                }
+            }
+            int iw = (Integer) c[1], ih = (Integer) c[2];
+            float sc = Math.max(w / (float) iw, h / (float) ih);
+            int uw = Math.max(1, Math.round(w / sc)), vh = Math.max(1, Math.round(h / sc)), u = (iw - uw) / 2, v = (ih - vh) / 2;
+            g.method_25293(net.minecraft.class_10799.field_56883, (net.minecraft.class_2960) c[0], x, y, u, v, w, h, uw, vh, iw, ih, color);
+            return true;
+        } catch (Throwable e) { return false; }
+    }
 }

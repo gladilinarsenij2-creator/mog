@@ -104,4 +104,27 @@ public final class Gx {
         for (int[] r : Cross.rects(0, 0, 1080)) g.fill(r[0], r[1], r[2], r[3], r[4]);
         m.popMatrix();
     }
+    // ---------- картинка с диска (фон инвентаря и т.п.) ----------
+    private static final java.util.Map<String, Object[]> FILES = new java.util.HashMap<>(); // путь -> {id, w, h, mtime}
+    /** Нарисовать картинку из файла PNG «cover» в прямоугольник. Перезагружается, если файл изменился. false — нет файла. */
+    public boolean fileImage(java.nio.file.Path p, int x, int y, int w, int h, int color) {
+        try {
+            if (!java.nio.file.Files.exists(p)) return false;
+            long mt = java.nio.file.Files.getLastModifiedTime(p).toMillis();
+            Object[] c = FILES.get(p.toString());
+            if (c == null || (Long) c[3] != mt) {
+                try (var in = java.nio.file.Files.newInputStream(p)) {
+                    var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+                    var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "dyn/file_" + Integer.toHexString(p.toString().hashCode()) + "_" + Long.toHexString(mt));
+                    var t = new net.minecraft.client.renderer.texture.DynamicTexture(id::toString, img) {{ this.sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }}; net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, t);
+                    c = new Object[] { id, img.getWidth(), img.getHeight(), mt }; FILES.put(p.toString(), c);
+                }
+            }
+            int iw = (Integer) c[1], ih = (Integer) c[2];
+            float sc = Math.max(w / (float) iw, h / (float) ih);
+            int uw = Math.max(1, Math.round(w / sc)), vh = Math.max(1, Math.round(h / sc)), u = (iw - uw) / 2, v = (ih - vh) / 2;
+            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier) c[0], x, y, u, v, w, h, uw, vh, iw, ih, color);
+            return true;
+        } catch (Throwable e) { return false; }
+    }
 }

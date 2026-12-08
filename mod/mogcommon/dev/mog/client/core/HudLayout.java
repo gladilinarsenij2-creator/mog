@@ -53,6 +53,7 @@ public final class HudLayout {
         el("module_list", "Список модулей", A.TR, 0, 0);
         el("session_stats", "Статистика сессии", A.ML, 0, 60);
         el("totem_tracker", "Снос тотемов", A.MR, 0, 0);
+        el("scoreboard", "Скорборд сервера", A.MR, 0, 0);
         load();
     }
 
@@ -115,6 +116,58 @@ public final class HudLayout {
         e.x = x; e.y = y; e.w = w; e.h = h; e.seen = System.currentTimeMillis();
         if (Math.abs(sc - 1f) > 0.01f && gx != null) { gx.pushAt(x, y, sc); pushed++; }
         return new int[] { x, y };
+    }
+
+    /**
+     * Скорборд сервера: ванильная таблица справа (ширина w, строк n) в координатах GUI.
+     * Возвращает {куда X, куда Y, размер, откуда X, откуда Y} — для сдвига и масштаба при отрисовке.
+     */
+    public static float[] sidebar(int gw, int gh, int w, int n) {
+        El e = ALL.get("scoreboard"); if (e == null) return null;
+        float k = Math.max(0.3f, K);
+        int j = n * 9, bottom = gh / 2 + j / 3, x0 = gw - w - 5, y0 = bottom - j - 10, bw = gw - 1 - x0, bh = bottom - y0;
+        float s = e.s, nx, ny;
+        if (!e.custom) { nx = gw - 1 - bw * s; ny = y0 + bh / 2f - bh * s / 2f; }
+        else {
+            int hw = Math.round(bw * s / k), hh = Math.round(bh * s / k);
+            int saveW = sw, saveH = sh; if (sw <= 0) { sw = Math.round(gw / k); sh = Math.round(gh / k); }
+            int[] o = origin(e.a, hw, hh); sw = saveW; sh = saveH;
+            nx = (o[0] + e.dx) * k; ny = (o[1] + e.dy) * k;
+        }
+        nx = Math.max(0, Math.min(gw - bw * s, nx)); ny = Math.max(0, Math.min(gh - bh * s, ny));
+        e.x = Math.round(nx / k); e.y = Math.round(ny / k); e.w = Math.round(bw * s / k); e.h = Math.round(bh * s / k); e.seen = System.currentTimeMillis();
+        return new float[] { nx, ny, s, x0, y0 };
+    }
+
+    /** Размер «призрака» плашки, которая сейчас не рисуется (выключена или пустая) — для редактора HUD. */
+    private static final Map<String, int[]> GHOST = Map.ofEntries(
+        Map.entry("watermark", new int[] { 110, 16 }), Map.entry("potions", new int[] { 92, 46 }), Map.entry("music_card", new int[] { 120, 30 }),
+        Map.entry("pickup_log", new int[] { 90, 30 }), Map.entry("teammates", new int[] { 92, 40 }), Map.entry("target_hud", new int[] { 112, 38 }),
+        Map.entry("keystrokes", new int[] { 62, 46 }), Map.entry("players_near", new int[] { 92, 40 }), Map.entry("hotkeys", new int[] { 92, 40 }),
+        Map.entry("inventory", new int[] { 166, 58 }), Map.entry("armor", new int[] { 80, 20 }), Map.entry("totem_bar", new int[] { 30, 14 }),
+        Map.entry("saturation_hud", new int[] { 44, 12 }), Map.entry("cooldowns_hud", new int[] { 82, 30 }), Map.entry("coords_hud", new int[] { 104, 30 }),
+        Map.entry("module_list", new int[] { 72, 80 }), Map.entry("session_stats", new int[] { 92, 40 }), Map.entry("totem_tracker", new int[] { 92, 30 }),
+        Map.entry("scoreboard", new int[] { 110, 120 }));
+    /** Где стоял бы «призрак» (без отрисовки): ставит e.x/e.y/e.w/e.h. Стопки продолжаются после настоящих плашек. */
+    public static void ghost(El e) {
+        int[] d = GHOST.getOrDefault(e.id, new int[] { 80, 22 });
+        int w = Math.round(d[0] * e.s), h = Math.round(d[1] * e.s), x, y;
+        if (e.custom) { int[] o = origin(e.a, w, h); x = o[0] + e.dx; y = o[1] + e.dy; }
+        else {
+            int k = e.a.ordinal();
+            switch (e.a) {
+                case TL -> { x = M; y = Math.max(M, minimapReserve) + cur[k]; cur[k] += h + GAP; }
+                case TR -> { x = sw - M - w; y = M + cur[k]; cur[k] += h + GAP; }
+                case ML -> { x = M; y = sh / 2 - 10 + cur[k]; cur[k] += h + GAP; }
+                case MR -> { x = sw - M - w; y = sh / 2 - 10 + cur[k]; cur[k] += h + GAP; }
+                case BL -> { x = M; y = sh - M - h - cur[k]; cur[k] += h + GAP; }
+                case BR -> { x = sw - M - w; y = sh - M - h - cur[k]; cur[k] += h + GAP; }
+                case TC -> { x = sw / 2 - w / 2 + e.dx; y = e.dy; }
+                case BC -> { int dx = Math.round(e.dx / K), dy = Math.round(e.dy / K); x = sw / 2 + dx + (dx < 0 ? -w : 0); y = sh - dy - h - 2; }
+                default -> { x = sw / 2 + e.dx; y = sh / 2 + e.dy; }
+            }
+        }
+        e.x = Math.max(0, Math.min(sw - w, x)); e.y = Math.max(0, Math.min(sh - h, y)); e.w = w; e.h = h;
     }
 
     private static int[] origin(A a, int w, int h) {

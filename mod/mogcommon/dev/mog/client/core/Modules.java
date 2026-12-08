@@ -42,14 +42,18 @@ public final class Modules {
             .add(Setting.num("x", "Влево-вправо", 0, -1.5, 1.5, 0.05))
             .add(Setting.num("y", "Вверх-вниз", 0, -1.5, 1.5, 0.05))
             .add(Setting.num("z", "Дальше", 0, -1.5, 0, 0.05))
-            .add(Setting.num("rx", "Наклон вперёд-назад", 0, -60, 60, 5))
-            .add(Setting.num("ry", "Поворот", 0, -60, 60, 5))
-            .add(Setting.num("rz", "Наклон вбок", 0, -60, 60, 5))
+            .add(Setting.mode("pose", "Как держать меч", 0, "Своё", "Обычно", "Боком", "Плашмя", "Лезвием вперёд", "Вверх").onChange(Modules::handPose))
+            .add(Setting.num("rx", "Наклон вперёд-назад", 0, -180, 180, 5))
+            .add(Setting.num("ry", "Поворот", 0, -180, 180, 5))
+            .add(Setting.num("rz", "Наклон вбок", 0, -180, 180, 5))
             .add(Setting.num("scale", "Размер меча", 1, 0.3, 2.0, 0.05))
             .add(Setting.num("ox", "Вторая рука: влево-вправо", 0, -1.5, 1.5, 0.05))
             .add(Setting.num("oy", "Вторая рука: вверх-вниз", 0, -1.5, 1.5, 0.05))
             .add(Setting.num("oz", "Вторая рука: дальше", 0, -1.5, 0, 0.05))
             .add(Setting.num("oscale", "Вторая рука: размер", 1, 0.3, 2.0, 0.05))
+            .add(Setting.num("orx", "Вторая рука: наклон вперёд-назад", 0, -180, 180, 5))
+            .add(Setting.num("ory", "Вторая рука: поворот", 0, -180, 180, 5))
+            .add(Setting.num("orz", "Вторая рука: наклон вбок", 0, -180, 180, 5))
             .add(Setting.mode("anim", "Анимация удара", 0, "Обычная", "Рубящая", "Вращение", "Удар сверху", "Плавная", "Тычок"));
         m("self_nametag", "Свой ник", V, true, "Видно свой ник над головой при виде от третьего лица (F5)");
         m("body_glow", "Подсветка друзей", V, false, "Контур вокруг друзей и тиммейтов — не перепутаешь своих в замесе");
@@ -99,6 +103,8 @@ public final class Modules {
             .add(Setting.bool("cam", "Камера смотрит на взрыв", false))
             .add(Setting.mode("death", "Анимация смерти", 0, "Нет", "Отброс", "Телекинез", "Падает на колени", "Растворение"));
         m("kill_test", "Показать эффект убийства", V, false, "Самолёт сбросит бомбу в 7 блоках перед тобой — посмотреть, как выглядит");
+        get("inventory_pick").action = InvSkin::pick;
+        get("inventory_clear").action = InvSkin::clear;
         get("kill_test").action = () -> { if (!Mc.inGame()) return; double[] p = Mc.myPos(); double a = Math.toRadians(Mc.myYaw()); WorldFx.onKill(p[0] - Math.sin(a) * 7, p[1], p[2] + Math.cos(a) * 7, 900); Mc.notify("Закрой меню — сейчас прилетит самолёт"); };
         m("kill_preview", "Показать эффект убийства", V, false, "Нажми — эффект убийства покажется перед тобой (для проверки)");
         get("kill_preview").action = () -> { Mc.closeScreen(); double[] p = Mc.myPos(), l = Mc.look(); double n = Math.max(0.01, Math.hypot(l[0], l[2]));
@@ -199,6 +205,8 @@ public final class Modules {
             .add(Setting.mode("sort", "Порядок", 0, "По длине", "По алфавиту"))
             .add(Setting.num("max", "Сколько показывать", 12, 3, 30, 1));
         m("session_stats", "Статистика сессии", H, false, "Сколько ты убил, сколько раз умер и сколько уже играешь");
+        m("scoreboard", "Скорборд сервера", H, true, "Таблица сервера справа (баланс, ранг, пинг): размер и место. Двигать мышкой и менять размер колёсиком — в «Редакторе HUD»")
+            .add(Setting.bool("hide", "Скрыть совсем", false));
         m("totem_tracker", "Снос тотемов", H, false, "Пишет, когда у игрока рядом сносится тотем, и считает сколько раз")
             .add(Setting.bool("hud", "Плашка со счётом", true))
             .add(Setting.num("radius", "Радиус (блоки)", 24, 6, 64, 1));
@@ -286,6 +294,17 @@ public final class Modules {
             .add(Setting.num("size", "Размер", 0.6, 0.3, 1.2, 0.05))
             .add(Setting.num("alpha", "Прозрачность %", 55, 10, 100, 5));
         m("cosmetics", "Косметика", V, false, "Плащи, 3D-шапки и крылья из Blender");
+        m("inventory_skin", "Фон инвентаря", V, false, "Любая твоя картинка вместо серого окна инвентаря. Картинку выбирает кнопка «Выбрать картинку для инвентаря»")
+            .add(Setting.mode("where", "Где", 0, "Только инвентарь (E)", "Инвентарь и сундуки"))
+            .add(Setting.num("dim", "Затемнение картинки %", 25, 0, 80, 5))
+            .add(Setting.num("slots", "Непрозрачность ячеек %", 55, 0, 100, 5))
+            .add(Setting.bool("frame", "Рамка в цвет клиента", true));
+        m("inventory_pick", "Выбрать картинку для инвентаря", V, false, "Откроется окно выбора файла: PNG или JPG с компьютера");
+        m("inventory_clear", "Убрать картинку инвентаря", V, false, "Вернуть обычный фон инвентаря");
+        m("slot_hover", "Наведение на предмет", V, true, "Когда наводишь на предмет в инвентаре: свечение в цвет клиента и предмет плавно увеличивается")
+            .add(Setting.mode("style", "Вид", 0, "Свечение", "Рамка", "Неон"))
+            .add(Setting.num("scale", "Увеличение предмета %", 118, 100, 140, 2))
+            .add(Setting.bool("hide_vanilla", "Убрать белую ванильную подсветку", true));
     }
 
     // ---------------- сохранение ----------------
@@ -293,6 +312,12 @@ public final class Modules {
     private static Path file() { return dir().resolve("moglauncher-modules.properties"); }
     public static String activeConfig = "Default";
 
+    /** «Как держать меч»: готовые повороты основной руки (потом можно подправить ползунками). */
+    static void handPose(Setting s) {
+        double[][] P = { null, { 0, 0, 0 }, { 0, 90, 0 }, { 0, 0, 90 }, { -60, 0, 0 }, { 45, 0, 0 } };
+        double[] v = P[Math.max(0, Math.min(P.length - 1, s.mode))]; if (v == null) return;
+        Module h = get("custom_hand"); h.s("rx").num = v[0]; h.s("ry").num = v[1]; h.s("rz").num = v[2];
+    }
     /** Текущие настройки целиком (модули + раскладка HUD). */
     public static Properties snapshot() {
         Properties p = new Properties();

@@ -16,16 +16,26 @@ public final class HudEditor {
         // направляющие по центру
         g.fill(w / 2, 0, w / 2 + 1, h, 0x187C5CFF); g.fill(0, h / 2, w, h / 2 + 1, 0x187C5CFF);
         long now = System.currentTimeMillis();
+        ghosts.clear();
         for (HudLayout.El e : HudLayout.ALL.values()) {
-            if (now - e.seen > 1500 && e != drag) continue; // элемент сейчас не рисуется (выключен или пустой)
+            boolean ghost = now - e.seen > 1500 && e != drag; // плашка сейчас не рисуется (выключена или пустая) — показываем «призрак», чтобы и её можно было поставить
+            if (ghost) {
+                if (!showAll) continue;
+                HudLayout.ghost(e); ghosts.add(e);
+                Module mm = module(e.id); boolean off = mm != null && !mm.on();
+                g.round(e.x, e.y, e.w, e.h, 0x60101015);
+                int tc = off ? 0xFF8B86A0 : 0xFFCFCBE0;
+                if (e.w > g.width(e.title) + 4) g.text(e.title, e.x + 3, e.y + 3, tc);
+                if (e.h >= 22 && e.w > 40) g.text(off ? "выкл · ПКМ" : "нет данных", e.x + 3, e.y + 13, 0xFF6F6C80);
+            }
             boolean hov = e == drag || (mx >= e.x && mx < e.x + e.w && my >= e.y && my < e.y + e.h);
-            int c = e == drag ? 0xFF7C5CFF : hov ? 0xFFB9A8FF : 0x907C5CFF;
+            int c = e == drag ? 0xFF7C5CFF : hov ? 0xFFB9A8FF : ghost ? 0x507C5CFF : 0x907C5CFF;
             g.fill(e.x - 1, e.y - 1, e.x + e.w + 1, e.y, c); g.fill(e.x - 1, e.y + e.h, e.x + e.w + 1, e.y + e.h + 1, c);
             g.fill(e.x - 1, e.y, e.x, e.y + e.h, c); g.fill(e.x + e.w, e.y, e.x + e.w + 1, e.y + e.h, c);
             if (hov) { String ttl = e.title + "  " + Math.round(e.s * 100) + "%"; int tw = g.width(ttl) + 8; int ty = e.y > 14 ? e.y - 13 : e.y + e.h + 2; g.round(e.x, ty, tw, 11, 0xF0111116); g.text(ttl, e.x + 4, ty + 2, 0xFFE9E7F2); }
         }
         handBar(g, mx, my, h - 40);
-        String t = "Плашки: тащи мышкой  ·  колёсико — размер  ·  ПКМ — настройки плашки  ·  СКМ — на место  ·  R — сбросить всё  ·  Esc — готово";
+        String t = "Плашки: тащи мышкой  ·  колёсико — размер  ·  ПКМ — настройки  ·  СКМ — на место  ·  A — " + (showAll ? "скрыть выключенные" : "показать все") + "  ·  R — сбросить всё  ·  Esc — готово";
         int tw = g.width(t) + 16;
         g.round(w / 2 - tw / 2, h - 58, tw, 14, 0xD0111116); g.text(t, w / 2 - tw / 2 + 8, h - 55, 0xFF8B86A0);
     }
@@ -33,7 +43,7 @@ public final class HudEditor {
     /** ПКМ по плашке — её настройки. */
     public static java.util.function.Consumer<Module> openModule;
     private static void openPlateSettings(String id) {
-        String mid = switch (id) { case "armor" -> "armor_hud"; case "music_card" -> "launcher_music"; default -> id; };
+        String mid = switch (id) { case "armor" -> "armor_hud"; case "inventory" -> "inventory_hud"; case "music_card" -> "launcher_music"; default -> id; };
         try { Module m = Modules.get(mid); if (m != null && openModule != null) openModule.accept(m); } catch (Throwable ignored) {}
     }
 
@@ -168,10 +178,17 @@ public final class HudEditor {
         return CHAT.handScroll(mx, my, v, w, h);
     }
 
+    /** Показывать все плашки, даже выключенные (как «призраки»). */
+    public static boolean showAll = true;
+    private final java.util.List<HudLayout.El> ghosts = new java.util.ArrayList<>();
+    private static Module module(String id) {
+        String mid = switch (id) { case "armor" -> "armor_hud"; case "inventory" -> "inventory_hud"; case "music_card" -> "launcher_music"; default -> id; };
+        try { return Modules.get(mid); } catch (Throwable e) { return null; }
+    }
     private HudLayout.El at(double mx, double my) {
         long now = System.currentTimeMillis(); HudLayout.El best = null;
         for (HudLayout.El e : HudLayout.ALL.values())
-            if (now - e.seen < 1500 && mx >= e.x && mx < e.x + e.w && my >= e.y && my < e.y + e.h) best = e;
+            if ((now - e.seen < 1500 || ghosts.contains(e)) && mx >= e.x && mx < e.x + e.w && my >= e.y && my < e.y + e.h) best = e;
         return best;
     }
 
@@ -220,6 +237,7 @@ public final class HudEditor {
     public void released() { if (handDrag) { handDrag = false; Modules.save(); } if (drag != null) { drag = null; HudLayout.save(); } }
 
     public boolean key(int key) {
+        if (key == 65) { showAll = !showAll; return true; }
         if (key == 82) { HudLayout.resetAll(); Mc.notify("HUD вернулся на места по умолчанию"); return true; }
         return false;
     }

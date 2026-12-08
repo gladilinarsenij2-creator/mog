@@ -19,11 +19,11 @@ public final class StudioGui {
     public StudioGui(Runnable back) { this.back = back; }
 
     // ---------- состояние (живёт между открытиями меню) ----------
-    private static boolean profilesTab;
-    private static Module sel;
+    private static boolean profilesTab, menuTab = true;
+    static Module sel;
     private static int catF = -1; // -1 — все категории
-    private static String query = "";
-    private static int focus; // 0 — нет, 1 — поиск, 2 — переименование, 3 — имя нового профиля
+    static String query = "";
+    static int focus; // 0 — нет, 1 — поиск, 2 — переименование, 3 — имя нового профиля
     private static String input = "";
     private static boolean schema; // центр: false — игра, true — схема HUD
     private static double lScroll, rScroll;
@@ -32,22 +32,22 @@ public final class StudioGui {
     private static Slider drag;
     private static boolean dirtyCache; private static long dirtyAt;
 
-    private record Slider(int x, int w, double min, double max, double step, DoubleConsumer set) {
+    record Slider(int x, int w, double min, double max, double step, DoubleConsumer set) {
         void at(double mx) { double t = Math.max(0, Math.min(1, (mx - x) / Math.max(1.0, w))); double v = min + t * (max - min); v = Math.round(v / step) * step; set.accept(Math.max(min, Math.min(max, v))); }
     }
-    private record Hit(int x, int y, int w, int h, IntConsumer click, Slider slider) {}
-    private final List<Hit> hits = new ArrayList<>();
-    private void hit(int x, int y, int w, int h, IntConsumer c) { hits.add(new Hit(x, y, w, h, c, null)); }
+    record Hit(int x, int y, int w, int h, IntConsumer click, Slider slider) {}
+    final List<Hit> hits = new ArrayList<>();
+    void hit(int x, int y, int w, int h, IntConsumer c) { hits.add(new Hit(x, y, w, h, c, null)); }
 
     // ---------- цвета ----------
-    private static final int BG = 0xF00E0D13, CARD = 0xFF16151D, CARD2 = 0xFF1C1B24, TXT = PulseGui.TXT, DIM = 0xFF8A879C, MUTED = 0xFF5D5A70,
+    static final int BG = 0xF00E0D13, CARD = 0xFF16151D, CARD2 = 0xFF1C1B24, TXT = PulseGui.TXT, DIM = 0xFF8A879C, MUTED = 0xFF5D5A70,
         LINE = 0x18FFFFFF, ON = 0xFF4ADE80, OFF = 0xFF3A3946, RED = 0xFFF05252;
-    private static int acc() { return Plates.ACC; }
-    private static int alpha(int c, int a) { return (a << 24) | (c & 0xFFFFFF); }
-    private static boolean in(double mx, double my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+    static int acc() { return Plates.ACC; }
+    static int alpha(int c, int a) { return (a << 24) | (c & 0xFFFFFF); }
+    static boolean in(double mx, double my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
 
     // ---------- геометрия ----------
-    private int W, H, lx, lw, cx, cw, rx, rw, top, bot;
+    int W, H, lx, lw, cx, cw, rx, rw, top, bot;
     /** Студия рассчитана минимум на 640×360 «точек»; на мелком окне/крупном масштабе интерфейса всё уменьшаем целиком. */
     private static float sc = 1f;
     private void layout(Gx g) {
@@ -73,7 +73,7 @@ public final class StudioGui {
         for (Module m : Modules.ALL) { HudLayout.El e = HudLayout.forModule(m.id); if (e != null && e.id.equals(elId)) return m; }
         return null;
     }
-    private static String fmt(double v, double step) {
+    static String fmt(double v, double step) {
         if (step >= 1) return "" + (int) Math.round(v);
         if (step >= 0.1 - 1e-9) return String.format(Locale.ROOT, "%.1f", v);
         return String.format(Locale.ROOT, "%.2f", v);
@@ -98,12 +98,14 @@ public final class StudioGui {
         if (sel == null && !Modules.ALL.isEmpty()) sel = Modules.ALL.get(0);
         header(g, mx, my);
         if (profilesTab) { profilesLeft(g, mx, my); profileCenter(g, mx, my); profileRight(g, mx, my); }
+        else if (menuTab) { MenuView.draw(this, g, mx, my); }
         else { left(g, mx, my); center(g, mx, my); right(g, mx, my); }
+        if (MenuView.drop != null) MenuView.dropDraw(this, g, mx, my);
         footer(g);
     }
 
-    private void panel(Gx g, int x, int y, int w, int h) { g.round(x, y, w, h, BG); }
-    private void outline(Gx g, int x, int y, int w, int h, int c) { g.fill(x, y, x + w, y + 1, c); g.fill(x, y + h - 1, x + w, y + h, c); g.fill(x, y, x + 1, y + h, c); g.fill(x + w - 1, y, x + w, y + h, c); }
+    void panel(Gx g, int x, int y, int w, int h) { g.round(x, y, w, h, BG); }
+    void outline(Gx g, int x, int y, int w, int h, int c) { g.fill(x, y, x + w, y + 1, c); g.fill(x, y + h - 1, x + w, y + h, c); g.fill(x, y, x + 1, y + h, c); g.fill(x + w - 1, y, x + w, y + h, c); }
     private void button(Gx g, int x, int y, int w, String t, int mx, int my, boolean primary, IntConsumer c) {
         boolean h = in(mx, my, x, y, w, 16);
         g.round(x, y, w, 16, primary ? (h ? alpha(acc(), 0xFF) : alpha(acc(), 0xD0)) : (h ? 0xFF2A2934 : CARD2));
@@ -116,30 +118,34 @@ public final class StudioGui {
         g.image("textures/gui/logo.png", 15, 12, 14, 14, 0, 0, 64, 64, 64, 64);
         g.textB("Студия визуалов", 34, 16, TXT);
         int x = 34 + g.widthB("Студия визуалов") + 8;
-        String crumb = "/  " + (profilesTab ? "Профили" : sel != null ? sel.name : "");
+        String crumb = "/  " + (profilesTab ? "Профили" : menuTab ? MenuView.catTitle() : sel != null ? sel.name : "");
         g.text(Plates.fit(g, crumb, Math.max(40, W / 2 - x - 60)), x, 16, MUTED);
         // вкладки
-        String[] tabs = { "Модули", "Профили" };
-        int tx = W / 2 - 50;
-        for (int i = 0; i < 2; i++) {
-            int tw = g.width(tabs[i]) + 16; boolean act = (i == 1) == profilesTab, h = in(mx, my, tx, 12, tw, 16);
+        String[] tabs = { "Меню", "Студия", "Профили" };
+        int tx = W / 2 - 80;
+        for (int i = 0; i < 3; i++) {
+            int tw = g.width(tabs[i]) + 16; int cur = profilesTab ? 2 : menuTab ? 0 : 1; boolean act = cur == i, h = in(mx, my, tx, 12, tw, 16);
             g.round(tx, 12, tw, 16, act ? acc() : h ? 0xFF24232D : CARD);
             g.center(tabs[i], tx + tw / 2, 16, act ? 0xFFFFFFFF : DIM);
-            final boolean p = i == 1; hit(tx, 12, tw, 16, b -> { profilesTab = p; focus = 0; lScroll = 0; rScroll = 0; });
+            final int t = i; hit(tx, 12, tw, 16, b -> setTab(t));
             tx += tw + 4;
         }
         // текущий профиль и «несохранено»
         String act = Modules.activeConfig + (dirty() ? "  •  изменён" : "");
         int aw = g.width(act) + 14, ax = W - 8 - 22 - aw - 6;
         g.round(ax, 12, aw, 16, CARD); g.text(act, ax + 7, 16, dirty() ? 0xFFFDE68A : DIM);
-        hit(ax, 12, aw, 16, b -> { profilesTab = true; });
+        hit(ax, 12, aw, 16, b -> setTab(2));
         boolean ch = in(mx, my, W - 30, 12, 16, 16);
         g.round(W - 30, 12, 16, 16, ch ? 0xFF2A2934 : CARD); Icons.draw(g, "close", W - 26, 16, ch ? TXT : DIM);
         hit(W - 30, 12, 16, 16, b -> back.run());
     }
 
+    static void setTab(int t) { profilesTab = t == 2; menuTab = t == 0; focus = 0; lScroll = 0; rScroll = 0; MenuView.drop = null; }
+    static void openStudio(Module m) { sel = m; setTab(1); }
     private void footer(Gx g) {
-        String t = focus > 0 ? "Enter — готово  ·  Esc — отмена"
+        String t = MenuView.binding != null ? "Нажми клавишу для «" + MenuView.binding.name + "»  ·  Del — убрать  ·  Esc — отмена"
+            : focus > 0 ? "Enter — готово  ·  Esc — отмена"
+            : menuTab && !profilesTab ? "Печатай — поиск по модулям и настройкам  ·  нажми на название — свернуть  ·  ☆ — в избранное  ·  Tab — дальше  ·  Esc — закрыть"
             : profilesTab ? "Встроенный профиль применяется поверх твоих настроек и ничего не перезаписывает  ·  Tab — модули  ·  Esc — назад"
             : "↑↓ — модуль  ·  точка справа — вкл/выкл  ·  колёсико — прокрутка  ·  Tab — профили  ·  Esc — назад";
         g.textS(Plates.fit(g, t, W - 20), W / 2 - Math.min(g.width(t), W - 20) / 2, H - 14, 0xFFB9B5CC);
@@ -210,7 +216,7 @@ public final class StudioGui {
     }
     private static double lastMx, lastMy;
 
-    private void scrollbar(Gx g, int x, int t, int b, int total, double sc) {
+    void scrollbar(Gx g, int x, int t, int b, int total, double sc) {
         int vis = b - t; if (total <= vis) return;
         int bh = Math.max(14, vis * vis / total), by = t + (int) ((vis - bh) * (sc / (total - vis)));
         g.fill(x, by, x + 2, by + bh, 0x50FFFFFF);
@@ -318,7 +324,7 @@ public final class StudioGui {
         }
     }
     private static double num(Properties p, String k, double d) { try { return Double.parseDouble(Profiles.value(p, k)); } catch (Exception e) { return d; } }
-    private static final int[] ACCENTS = { 0xFF8B5CF6, 0xFFEC4899, 0xFF22D3EE, 0xFFEF4444, 0xFF22C55E, 0xFFF97316, 0xFFE5E7EB };
+    static final int[] ACCENTS = { 0xFF8B5CF6, 0xFFEC4899, 0xFF22D3EE, 0xFFEF4444, 0xFF22C55E, 0xFFF97316, 0xFFE5E7EB };
     private static int accentOf(Properties p) { try { return ACCENTS[Integer.parseInt(Profiles.value(p, "client_color.color"))]; } catch (Exception e) { return ACCENTS[0]; } }
 
     // ---------- справа: настройки выбранного модуля ----------
@@ -356,8 +362,9 @@ public final class StudioGui {
     }
     private int section(Gx g, String t, int x, int y, int w) { g.text(t, x, y + 2, MUTED); g.fill(x + g.width(t) + 5, y + 6, x + w, y + 7, LINE); return y + 14; }
 
-    private boolean visibleY(int y) { return y > top + 20 && y < bot; }
-    private int setting(Gx g, Setting s, int x, int y, int w, int mx, int my) {
+    int visTop = -1;
+    boolean visibleY(int y) { return y > (visTop >= 0 ? visTop : top + 20) && y < bot; }
+    int setting(Gx g, Setting s, int x, int y, int w, int mx, int my) {
         switch (s.type) {
             case BOOL -> {
                 boolean h = in(mx, my, x, y, w, 15);
@@ -385,7 +392,7 @@ public final class StudioGui {
             }
         }
     }
-    private int slider(Gx g, String name, double v, double min, double max, double step, int x, int y, int w, int mx, int my, DoubleConsumer set, String shown) {
+    int slider(Gx g, String name, double v, double min, double max, double step, int x, int y, int w, int mx, int my, DoubleConsumer set, String shown) {
         g.text(Plates.fit(g, name, w - g.width(shown) - 6), x, y + 1, 0xFFCFCBE0);
         g.text(shown, x + w - g.width(shown), y + 1, acc());
         int ty = y + 14;
@@ -602,7 +609,7 @@ public final class StudioGui {
         if (cur && dirty()) for (String l : wrap(g, "Текущие настройки отличаются от сохранённых. «Сохранить текущие сюда» — записать их в этот профиль.", w)) { g.text(l, x, y, 0xFFFDE68A); y += 10; }
     }
 
-    private static List<String> wrap(Gx g, String s, int width) {
+    static List<String> wrap(Gx g, String s, int width) {
         List<String> out = new ArrayList<>(); StringBuilder line = new StringBuilder();
         for (String word : s.split(" ")) {
             if (g.width(line + " " + word) > width && line.length() > 0) { out.add(line.toString()); line = new StringBuilder(word); }
@@ -619,6 +626,9 @@ public final class StudioGui {
         if (focus == 3) { // модальное окно нового профиля: клик мимо — отмена
             focus = 0; return true;
         }
+        if (MenuView.binding != null) { if (button >= 2) { MenuView.binding.key = 1000 + button; Modules.save(); } MenuView.binding = null; return true; }
+        if (MenuView.drop != null && !MenuView.dropClick(mx, my)) { MenuView.drop = null; return true; }
+        if (MenuView.drop != null) return true;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (!in(mx, my, h.x(), h.y(), h.w(), h.h())) continue;
@@ -634,10 +644,13 @@ public final class StudioGui {
     public void released() { if (drag != null) { drag = null; Modules.save(); HudLayout.save(); } }
     public void scrolled(double mx0, double my, double amount) {
         double mx = mx0 / sc;
+        if (menuTab && !profilesTab) { if (MenuView.drop != null) return; if (mx > lx + lw) MenuView.scroll -= amount * 22; return; }
         if (mx < lx + lw) lScroll -= amount * 18;
         else if (mx >= rx) rScroll -= amount * 18;
     }
     public boolean key(int key) {
+        if (MenuView.binding != null) { if (key != 256) { MenuView.binding.key = key == 261 || key == 259 ? -1 : key; Modules.save(); } MenuView.binding = null; return true; }
+        if (MenuView.drop != null && key == 256) { MenuView.drop = null; return true; }
         if (focus > 0) {
             if (key == 256) { focus = 0; return true; }
             if (key == 259) { if (focus == 1) { if (!query.isEmpty()) query = query.substring(0, query.length() - 1); } else if (!input.isEmpty()) input = input.substring(0, input.length() - 1); return true; }
@@ -649,8 +662,8 @@ public final class StudioGui {
             return true;
         }
         if (key == 256) { back.run(); return true; }
-        if (key == 258) { profilesTab = !profilesTab; lScroll = 0; rScroll = 0; return true; }
-        if (!profilesTab && (key == 264 || key == 265)) {
+        if (key == 258) { setTab(profilesTab ? 0 : menuTab ? 1 : 2); return true; }
+        if (!profilesTab && !menuTab && (key == 264 || key == 265)) {
             List<Module> list = modules(); if (list.isEmpty()) return true;
             int i = Math.max(0, list.indexOf(sel)); i = Math.max(0, Math.min(list.size() - 1, i + (key == 264 ? 1 : -1)));
             sel = list.get(i); rScroll = 0; return true;
@@ -664,9 +677,9 @@ public final class StudioGui {
         return false;
     }
     public boolean chr(String s) {
-        if (focus == 1) { if (query.length() < 24) { query += s; lScroll = 0; } return true; }
+        if (focus == 1) { if (query.length() < 24) { query += s; lScroll = 0; MenuView.scroll = 0; } return true; }
         if (focus == 2 || focus == 3) { if (input.length() < 28) input += s; return true; }
-        if (!profilesTab && !s.isBlank()) { focus = 1; query = s; lScroll = 0; return true; } // начал печатать — сразу поиск
+        if (!profilesTab && !s.isBlank()) { focus = 1; query = s; lScroll = 0; MenuView.scroll = 0; return true; } // начал печатать — сразу поиск
         return false;
     }
     /** Для автотеста (CI): шаги показа студии. */
@@ -690,6 +703,8 @@ public final class StudioGui {
                 selectUser(Modules.activeConfig); profilesTab = true;
                 return r.toString();
             }
+            case 6 -> { setTab(0); MenuView.cat = -1; query = ""; MenuView.scroll = 0; }
+            case 7 -> { query = "размер"; MenuView.scroll = 0; }
             default -> {}
         }
         return "";
