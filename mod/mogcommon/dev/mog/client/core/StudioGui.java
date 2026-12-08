@@ -96,6 +96,11 @@ public final class StudioGui {
     }
     private void draw(Gx g, int mx, int my) {
         if (sel == null && !Modules.ALL.isEmpty()) sel = Modules.ALL.get(0);
+        if (menuTab && !profilesTab) { // меню как в макете Figma: одно окно, без отдельной шапки и подсказок
+            MenuView.draw(this, g, mx, my);
+            if (MenuView.drop != null) MenuView.dropDraw(this, g, mx, my);
+            return;
+        }
         header(g, mx, my);
         if (profilesTab) { profilesLeft(g, mx, my); profileCenter(g, mx, my); profileRight(g, mx, my); }
         else if (menuTab) { MenuView.draw(this, g, mx, my); }

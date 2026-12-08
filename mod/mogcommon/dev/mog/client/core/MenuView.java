@@ -53,14 +53,26 @@ final class MenuView {
 
     // ---------- отрисовка ----------
     static void draw(StudioGui s, Gx g, int mx, int my) {
+        // одно окно: тёмная подложка со скруглением, внутри — боковая панель и основная часть (как в макете)
+        int wx = 8, wy = 8, ww = s.W - 16, wh = s.H - 16, pad = 5;
+        g.round(wx - 1, wy - 1, ww + 2, wh + 2, 0x16FFFFFF);
+        g.round(wx, wy, ww, wh, 0xF00A090E);
+        s.lx = wx + pad; s.top = wy + pad; s.bot = wy + wh - pad;
+        s.lw = Math.max(130, Math.min(170, ww / 5));
+        winRight = wx + ww - pad;
         sidebar(s, g, mx, my);
         main(s, g, mx, my);
     }
+    private static int winRight;
 
     private static void sidebar(StudioGui s, Gx g, int mx, int my) {
         int x = s.lx, w = s.lw, top = s.top, bot = s.bot;
-        s.panel(g, x, top, w, bot - top);
-        int y = top + 8;
+        g.round(x, top, w, bot - top, 0xFF0F0E14);
+        int y = top + 9;
+        // логотип-огонёк и название
+        g.image("textures/gui/logo.png", x + 9, y - 1, 13, 13, 0, 0, 64, 64, 64, 64);
+        g.textB("Hit Launcher", x + 27, y + 2, StudioGui.TXT);
+        y += 22;
         g.text("Категории клиента", x + 10, y, StudioGui.MUTED); y += 12;
         int[] ids = { -1, -2, 0, 1, 2 };
         for (int id : ids) {
@@ -108,9 +120,9 @@ final class MenuView {
     private static void run(String moduleId) { try { Module m = Modules.get(moduleId); if (m.action != null) m.action.run(); } catch (Throwable ignored) {} }
 
     private static void main(StudioGui s, Gx g, int mx, int my) {
-        int x0 = s.lx + s.lw + 8, x1 = s.W - 8, top = s.top, bot = s.bot;
+        int x0 = s.lx + s.lw + 5, x1 = winRight, top = s.top, bot = s.bot;
         // верхняя строка: заголовок + поиск
-        s.panel(g, x0, top, x1 - x0, 24);
+        g.round(x0, top, x1 - x0, 24, 0xFF0F0E14);
         Icons.draw(g, cat == -2 ? "star" : cat >= 0 ? CAT_ICON[cat] : "grid", x0 + 9, top + 8, StudioGui.acc());
         g.textB(catTitle(), x0 + 22, top + 8, StudioGui.TXT);
         int sw = Math.min(220, (x1 - x0) / 2), sx = x1 - 8 - sw; boolean sf = StudioGui.focus == 1;
@@ -135,21 +147,21 @@ final class MenuView {
             bx += 20;
         }
         // карточки колонками
-        int mt = top + 30, avail = x1 - x0, cols = Math.max(1, Math.min(3, (avail + 8) / 196)), colW = (avail - (cols - 1) * 8) / cols;
+        int mt = top + 29, avail = x1 - x0, cols = Math.max(1, Math.min(3, (avail + 5) / 175)), colW = (avail - (cols - 1) * 5) / cols;
         List<Module> list = list();
         int[] colY = new int[cols];
         List<int[]> place = new ArrayList<>(); // модуль i -> {col, y, h}
         for (Module m : list) {
             int h = cardHeight(g, m, colW);
             int c = 0; for (int i = 1; i < cols; i++) if (colY[i] < colY[c]) c = i;
-            place.add(new int[] { c, colY[c], h }); colY[c] += h + 8;
+            place.add(new int[] { c, colY[c], h }); colY[c] += h + 5;
         }
         int total = 0; for (int v : colY) total = Math.max(total, v);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, total - (bot - mt))));
         s.visTop = mt;
         g.scissor(x0, mt, x1, bot);
         for (int i = 0; i < list.size(); i++) {
-            int[] p = place.get(i); int cx = x0 + p[0] * (colW + 8), cy = mt + p[1] - (int) scroll;
+            int[] p = place.get(i); int cx = x0 + p[0] * (colW + 5), cy = mt + p[1] - (int) scroll;
             if (cy + p[2] < mt || cy > bot) continue;
             card(s, g, list.get(i), cx, cy, colW, p[2], mx, my);
         }
@@ -183,8 +195,8 @@ final class MenuView {
 
     private static void card(StudioGui s, Gx g, Module m, int x, int y, int w, int h, int mx, int my) {
         boolean on = m.action == null && m.on();
-        g.round(x, y, w, h, StudioGui.BG);
-        if (on) g.fill(x + 6, y, x + w - 6, y + 1, StudioGui.alpha(StudioGui.acc(), 0xC0));
+        g.round(x - 1, y - 1, w + 2, h + 2, 0x10FFFFFF);
+        g.round(x, y, w, h, 0xFF0F0E14);
         // шапка: значок категории, название, клавиша, звёздочка, переключатель
         Icons.draw(g, CAT_ICON[m.cat.ordinal()], x + 8, y + 9, on ? StudioGui.acc() : StudioGui.DIM);
         int right = x + w - 8;
