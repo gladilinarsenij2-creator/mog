@@ -29,7 +29,8 @@ public final class HudLayout {
     public static final Map<String, El> ALL = new LinkedHashMap<>();
     private static El el(String id, String title, A a, int dx, int dy) { El e = new El(id, title, a, dx, dy); ALL.put(id, e); return e; }
 
-    public static final int M = 6, GAP = 4;   // отступ от края и между элементами
+    /** Отступ от края экрана и интервал между плашками в стопке (настраиваются в «Вид плашек»). */
+    public static int M = 6, GAP = 4;
     public static int minimapReserve = 112;
     public static boolean editing; // открыт редактор HUD     // слева сверху мини-карта — туда не ставим
 
@@ -60,7 +61,26 @@ public final class HudLayout {
     private static int sw, sh;
     /** Общий размер HUD (0.5–1). */
     public static float K = 0.75f;
-    public static void begin(int w, int h) { sw = w; sh = h; java.util.Arrays.fill(cur, 0); pushed = 0; }
+    public static void begin(int w, int h) {
+        sw = w; sh = h; java.util.Arrays.fill(cur, 0); pushed = 0;
+        try { Module st = Modules.get("hud_style"); M = (int) Math.round(st.s("margin").num); GAP = (int) Math.round(st.s("gap").num); } catch (Throwable ignored) {}
+    }
+    public static int screenW() { return sw; }
+    public static int screenH() { return sh; }
+    /** Плашка HUD, которую рисует модуль (или null). */
+    public static El forModule(String moduleId) {
+        String id = switch (moduleId) { case "inventory_hud" -> "inventory"; case "armor_hud" -> "armor"; case "launcher_music" -> "music_card"; default -> moduleId; };
+        return ALL.get(id);
+    }
+    /** Строка для профиля: якорь, сдвиг, размер и «своё место». */
+    public static String encode(El e) { return e.a + "," + e.dx + "," + e.dy + "," + e.s + (e.custom ? "" : ",-"); }
+    public static void decode(El e, String v) {
+        try {
+            String[] s = v.split(",");
+            e.a = A.valueOf(s[0]); e.dx = Integer.parseInt(s[1]); e.dy = Integer.parseInt(s[2]); e.custom = !"-".equals(s.length > 4 ? s[4] : "");
+            if (s.length > 3) e.s = Math.max(0.4f, Math.min(2.5f, Float.parseFloat(s[3])));
+        } catch (Exception ignored) {}
+    }
 
     /** Где рисовать элемент размером w×h (в координатах GUI). Возвращает {x, y}. */
     /** Чем рисуем (для своего размера элемента). */
@@ -117,6 +137,8 @@ public final class HudLayout {
         e.x = x; e.y = y;
     }
     public static void reset(El e) { e.a = e.defA; e.dx = e.defDx; e.dy = e.defDy; e.custom = false; e.s = 1f; }
+    /** Сброс без записи (перед загрузкой профиля, где раскладка могла быть не указана). */
+    public static void resetAllQuiet() { for (El e : ALL.values()) reset(e); }
     public static void resetAll() { for (El e : ALL.values()) reset(e); save(); }
 
     // ---------------- сохранение ----------------
@@ -126,15 +148,13 @@ public final class HudLayout {
             Properties p = new Properties(); p.load(r);
             for (El e : ALL.values()) {
                 String v = p.getProperty(e.id); if (v == null) continue;
-                String[] s = v.split(",");
-                e.a = A.valueOf(s[0]); e.dx = Integer.parseInt(s[1]); e.dy = Integer.parseInt(s[2]); e.custom = !"-".equals(s.length > 4 ? s[4] : "");
-                if (s.length > 3) e.s = Math.max(0.4f, Math.min(2.5f, Float.parseFloat(s[3])));
+                decode(e, v);
             }
         } catch (Exception ignored) {}
     }
     public static void save() {
         Properties p = new Properties();
-        for (El e : ALL.values()) if (e.custom || Math.abs(e.s - 1f) > 0.01f) p.setProperty(e.id, e.a + "," + e.dx + "," + e.dy + "," + e.s + (e.custom ? "" : ",-"));
+        for (El e : ALL.values()) if (e.custom || Math.abs(e.s - 1f) > 0.01f || e.a != e.defA) p.setProperty(e.id, encode(e));
         try (var w = Files.newBufferedWriter(file())) { p.store(w, "MogLauncher HUD"); } catch (Exception ignored) {}
     }
 }

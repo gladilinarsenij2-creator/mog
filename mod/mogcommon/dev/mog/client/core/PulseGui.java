@@ -15,7 +15,7 @@ public final class PulseGui {
     static final int PANEL = 0xF2111116, ROW_ON = 0xFF19181F, TXT = 0xFFE9E7F2, TXT_OFF = 0xFF4B4958, DIM = 0xFF6F6C80,
         ACC = 0xFF7C5CFF, TRACK_OFF = 0xFF25242D, KNOB_OFF = 0xFF55536A, POP = 0xFF16151C, LINE = 0x14FFFFFF;
 
-    public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, MUSIC, MODS, HELP }
+    public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, MUSIC, MODS, HELP, STUDIO }
     private static Page page = Page.MODULES;
     private static Module.Cat cat = Module.Cat.VISUALS;
     private static double scroll;
@@ -41,7 +41,8 @@ public final class PulseGui {
             if (room >= 8) px = room / 2; else { pw = Math.max(300, w - 176); px = 4; }
         }
     }
-    private static final int DOCK_N = 11;
+    private static final int DOCK_N = 12;
+    private final StudioGui studio = new StudioGui(() -> page = Page.MODULES);
     private int dockX() { return px + pw / 2 - (12 + DOCK_N * 25) / 2; }
     private int dockY() { return py + ph + 6; }
     private int hintY() { return Math.min(dockY() + 29, h - 10); }
@@ -59,6 +60,7 @@ public final class PulseGui {
     // ---------------- отрисовка ----------------
     public void render(Gx g, int mx, int my) {
         layout(g.w(), g.h());
+        if (page == Page.STUDIO) { studio.render(g, mx, my); return; }
         g.fill(0, 0, w, h, 0x66000000);
         g.round(px, py, pw, ph, PANEL);
         header(g, mx, my);
@@ -307,8 +309,8 @@ public final class PulseGui {
         return out;
     }
 
-    private static final String[] DOCK_IC = { "sliders", "pin", "calendar", "gear", "key", "shirt", "user", "users", "music", "box", "list" };
-    private static final String[] DOCK_TIP = { "Модули", "Метки", "Ивенты", "Конфигурации", "Кейбинд менеджер", "Косметика", "Аккаунты", "Команда и голос", "Музыка", "Моды: настройки и клавиши", "Помощь: что как включать" };
+    private static final String[] DOCK_IC = { "sliders", "pin", "calendar", "gear", "key", "shirt", "user", "users", "music", "box", "list", "brush" };
+    private static final String[] DOCK_TIP = { "Модули", "Метки", "Ивенты", "Конфигурации", "Кейбинд менеджер", "Косметика", "Аккаунты", "Команда и голос", "Музыка", "Моды: настройки и клавиши", "Помощь: что как включать", "Студия визуалов и профили" };
     private void dock(Gx g, int mx, int my) {
         int x = dockX(), y = dockY();
         g.round(x, y, 12 + DOCK_N * 25, 24, PANEL);
@@ -855,12 +857,13 @@ public final class PulseGui {
             g.text("Изменён " + cfg.get(i)[1], x + 8, y + 26, 0xFF5B5870);
             g.round(x + colW - 18, y + 12, 11, 11, act ? ACC : TRACK_OFF); if (act) Icons.draw(g, "check", x + colW - 17, y + 13, 0xFFFFFFFF);
         }
-        String hint = "ЛКМ — включить  ·  колёсико — код для друга  ·  + — новый  ·  диск — сохранить  ·  ПКМ — удалить";
+        String hint = "ЛКМ — включить  ·  колёсико — код для друга  ·  + — новый  ·  диск — сохранить  ·  ПКМ дважды — удалить";
         g.textS(hint, w / 2 - g.width(hint) / 2, hintY(), 0xFFB9B5CC);
     }
 
     // ---------------- ввод ----------------
     public boolean click(double mx, double my, int button) {
+        if (page == Page.STUDIO) return studio.click(mx, my, button);
         if (bindFor != null || zoomBind || bindCmd >= 0) {
             if (button >= 2) { setBind(1000 + button); return true; }
             bindFor = null; zoomBind = false; bindCmd = -1; return true;
@@ -942,8 +945,8 @@ public final class PulseGui {
         v = Math.round(v / s.step) * s.step;
         if (v != s.num) { s.num = v; s.changed(); }
     }
-    public void dragged(double mx, double my) { drag(mx); }
-    public void released() { if (dragging != null) { dragging = null; Modules.save(); } }
+    public void dragged(double mx, double my) { if (page == Page.STUDIO) { studio.dragged(mx, my); return; } drag(mx); }
+    public void released() { if (page == Page.STUDIO) studio.released(); if (dragging != null) { dragging = null; Modules.save(); } }
 
     private void marksClick(double mx, double my) {
         List<Waypoints.Wp> list = Waypoints.here();
@@ -970,6 +973,7 @@ public final class PulseGui {
         }
     }
 
+    private static String delAsk; private static long delAskAt;
     private void configsClick(double mx, double my, int button) {
         int top = contentTop();
         if (in(mx, my, px + pw - 48, top, 14, 16)) { String n = "config_" + (Modules.configs().size() + 1); Modules.saveConfig(n); Modules.activeConfig = n; Modules.save(); Mc.notify("Сохранён конфиг " + n); return; }
@@ -981,13 +985,14 @@ public final class PulseGui {
             if (!in(mx, my, x, y, colW, 34)) continue;
             String n = cfg.get(i)[0];
             if (button == 2) { if (n.equals(Modules.activeConfig)) Modules.saveConfig(n); String c = Modules.shareCode(n); if (c != null) { Mc.setClip(c); Mc.notify("Код конфига «" + n + "» скопирован — отправь другу"); } return; }
-            if (button == 1) { if (!n.equals(Modules.activeConfig)) { Modules.deleteConfig(n); Mc.notify("Конфиг " + n + " удалён"); } else Mc.notify("Нельзя удалить включённый конфиг"); }
-            else { Modules.saveConfig(Modules.activeConfig); Modules.loadConfig(n); Mc.notify("Включён конфиг " + n); }
+            if (button == 1) { if (n.equals(Modules.activeConfig)) Mc.notify("Нельзя удалить включённый конфиг"); else if (n.equals(delAsk) && System.currentTimeMillis() - delAskAt < 4000) { Modules.deleteConfig(n); delAsk = null; Mc.notify("Конфиг " + n + " удалён"); } else { delAsk = n; delAskAt = System.currentTimeMillis(); Mc.notify("Удалить «" + n + "»? Нажми ПКМ ещё раз"); } }
+            else { Modules.backupIfDirty(); Modules.loadConfig(n); Mc.notify("Включён конфиг " + n); }
             return;
         }
     }
 
     public void scrolled(double mx, double my, double amount) {
+        if (page == Page.STUDIO) { studio.scrolled(mx, my, amount); return; }
         if (settingsFor != null && page == Page.MODULES && mx >= spX() && mx <= spX() + 160) { spScroll -= (int) (amount * 18); return; }
         if (page == Page.MUSIC && my >= contentTop() + 18 && my < contentTop() + 35) { chipScroll = (int) Math.max(0, Math.min(chipMax, chipScroll - amount * 30)); return; }
         if (page == Page.MODULES) scroll -= amount * 18; else scroll2 -= amount * 18;
@@ -1001,6 +1006,7 @@ public final class PulseGui {
 
     /** Возвращает true, если клавишу обработали. */
     public boolean key(int key) {
+        if (page == Page.STUDIO) { if (key == 344) { close.run(); return true; } return studio.key(key); }
         if (musicQuery != null) {
             if (key == 256) musicQuery = null;
             else if (key == 259 && !musicQuery.isEmpty()) musicQuery = musicQuery.substring(0, musicQuery.length() - 1);
@@ -1056,6 +1062,7 @@ public final class PulseGui {
         return false;
     }
     public boolean chr(String s) {
+        if (page == Page.STUDIO) return studio.chr(s);
         if (musicQuery != null) { if (musicQuery.length() < 60) musicQuery += s; return true; }
         if (teamName != null) { if (teamName.length() < 20) teamName += s; return true; }
         if (inviting) { if (inviteQ.length() < 16 && s.matches("[A-Za-z0-9_]+")) inviteQ += s; return true; }
@@ -1065,5 +1072,5 @@ public final class PulseGui {
         if (query != null && page == Page.MODULES) { if (query.length() < 20) { query += s; scroll = 0; } return true; }
         return false;
     }
-    public void closed() { modBind = null; if (editCmd >= 0) dev.mog.client.MogBinds.save(); bindFor = null; zoomBind = false; bindCmd = -1; editCmd = -1; newNick = null; teamName = null; inviting = false; musicQuery = null; volDrag = false; renaming = false; dragging = null; Modules.save(); }
+    public void closed() { studio.closed(); modBind = null; if (editCmd >= 0) dev.mog.client.MogBinds.save(); bindFor = null; zoomBind = false; bindCmd = -1; editCmd = -1; newNick = null; teamName = null; inviting = false; musicQuery = null; volDrag = false; renaming = false; dragging = null; Modules.save(); }
 }

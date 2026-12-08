@@ -176,7 +176,9 @@ public final class Modules {
             .add(Setting.num("width", "Ширина плашки", 124, 90, 180, 2));
         m("hud_style", "Вид плашек", H, true, "Прозрачность фона и рамка у всех плашек HUD (зелья, броня, музыка, цель…)")
             .add(Setting.num("alpha", "Непрозрачность фона %", 92, 0, 100, 2))
-            .add(Setting.bool("border", "Тонкая рамка", true));
+            .add(Setting.bool("border", "Тонкая рамка", true))
+            .add(Setting.num("margin", "Отступ от края", 6, 0, 24, 1))
+            .add(Setting.num("gap", "Интервал между плашками", 4, 0, 16, 1));
         m("target_hud", "Карточка цели", H, true, "Карточка цели: ник, здоровье, предмет в руке и броня соперника, как в новом Pulse")
             .add(Setting.mode("style", "Вид", 0, "Новый (с бронёй)", "Классический"))
             .add(Setting.bool("head", "Голова игрока", true))
@@ -291,8 +293,10 @@ public final class Modules {
     private static Path file() { return dir().resolve("moglauncher-modules.properties"); }
     public static String activeConfig = "Default";
 
-    private static Properties snapshot() {
+    /** Текущие настройки целиком (модули + раскладка HUD). */
+    public static Properties snapshot() {
         Properties p = new Properties();
+        for (HudLayout.El e : HudLayout.ALL.values()) p.setProperty("hud." + e.id, HudLayout.encode(e));
         for (Module x : ALL) {
             p.setProperty(x.id + ".on", "" + x.on());
             p.setProperty(x.id + ".key", "" + x.key);
@@ -309,7 +313,44 @@ public final class Modules {
             for (Setting s : x.settings) { String v = p.getProperty(x.id + "." + s.id); if (v != null) s.parse(v); }
         }
         try { zoomKey = Integer.parseInt(p.getProperty("zoom.holdKey", "" + zoomKey)); } catch (Exception ignored) {}
+        boolean hud = false;
+        for (HudLayout.El e : HudLayout.ALL.values()) { String v = p.getProperty("hud." + e.id); if (v != null) { HudLayout.decode(e, v); hud = true; } }
+        if (hud) HudLayout.save();
         MogSettings.save();
+    }
+    /** Применить только перечисленные ключи (встроенный профиль поверх текущих настроек). */
+    public static void applyPartial(Properties p) { apply(p); for (Setting s : get("crosshair").settings) s.changed(); save(); }
+    /** Настройки сохранённого профиля без применения (для предпросмотра). */
+    public static Properties readConfig(String name) {
+        Properties p = new Properties();
+        try (Reader r = Files.newBufferedReader(cfgDir().resolve(name + ".properties"))) { p.load(r); } catch (Exception ignored) {}
+        return p;
+    }
+    public static boolean configExists(String name) { return Files.exists(cfgDir().resolve(name + ".properties")); }
+    /** Свободное имя: «Имя», «Имя 2», «Имя 3»… */
+    public static String uniqueName(String base) {
+        base = base.replaceAll("[\\\\/:*?\"<>|]", "").trim(); if (base.isEmpty()) base = "Профиль";
+        String n = base; int i = 2; while (configExists(n)) n = base + " " + i++; return n;
+    }
+    /** Переименовать. false — если имя занято или файла нет (ничего не перезаписываем). */
+    public static boolean renameConfig(String from, String to) {
+        to = to.replaceAll("[\\\\/:*?\"<>|]", "").trim();
+        if (to.isEmpty() || configExists(to) || !configExists(from)) return false;
+        try { Files.move(cfgDir().resolve(from + ".properties"), cfgDir().resolve(to + ".properties")); if (from.equals(activeConfig)) { activeConfig = to; save(); } return true; } catch (Exception e) { return false; }
+    }
+    /** Копия профиля под новым именем. Возвращает имя копии. */
+    public static String duplicateConfig(String name) {
+        String n = uniqueName(name + " копия");
+        try { Files.copy(cfgDir().resolve(name + ".properties"), cfgDir().resolve(n + ".properties")); return n; } catch (Exception e) { return null; }
+    }
+    /** Отличаются ли текущие настройки от сохранённого включённого профиля. */
+    /** Перед сменой профиля: несохранённые изменения не теряем и чужой профиль не перезаписываем — кладём в «Автосохранение». */
+    public static void backupIfDirty() { if (dirty() && !"Автосохранение".equals(activeConfig)) saveConfig("Автосохранение"); }
+    public static boolean dirty() {
+        Properties a = snapshot(), b = readConfig(activeConfig);
+        if (b.isEmpty()) return true;
+        for (String k : a.stringPropertyNames()) { String v = b.getProperty(k); if (v != null && !v.equals(a.getProperty(k))) return true; }
+        return false;
     }
     public static double hudScale() { Module m = get("hud_size"); return m != null && m.on() ? m.s("scale").num : 1.0; }
     public static void load() {

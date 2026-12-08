@@ -27,9 +27,12 @@ public final class Icons {
         Map.entry("exit", new String[] { "#####....", "#........", "#....#...", "#.....#..", "#.#######", "#.....#..", "#....#...", "#........", "#####...." }),
         Map.entry("box", new String[] { "...###...", ".##...##.", "#.......#", "##.....##", "#.##.##.#", "#...#...#", "#...#...#", ".##.#.##.", "...###..." })
     );
+    /** Значки без картинки — рисуются по пикселям. */
+    private static final Map<String, String[]> P = Map.of(
+        "brush", new String[] { ".......##", "......###", ".....###.", "....###..", "...###...", "..##.....", ".###.....", "####.....", "###......" });
     public static void draw(Gx g, String id, int x, int y, int c) {
         if (I.containsKey(id)) { g.icon(id, x, y, c); return; }
-        String[] m = I.get(id);
+        String[] m = P.get(id);
         if (m == null) return;
         for (int r = 0; r < m.length; r++) {
             String row = m[r];

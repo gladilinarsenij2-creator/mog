@@ -198,7 +198,16 @@ public final class MogSelfTest {
                 if (t == 378) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] телекинез + осень"); }
                 if (t == 400) { mc.getConnection().sendCommand("tp @s ~ ~25 ~ ~ 80"); }
                 if (t == 412) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] круг приземления, падение=" + mc.player.fallDistance); }
-                if (t > 440) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 445) { mc.getConnection().sendCommand("tp @s ~ ~-25 ~ ~ 10"); dev.mog.client.core.Modules.get("weather").set(false); dev.mog.client.core.Modules.get("potions").set(true); mc.getConnection().sendCommand("effect give @s speed 300 1"); mc.getConnection().sendCommand("effect give @s strength 300 2"); }
+                if (t == 455) { dev.mog.client.core.StudioGui.test(0); mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.STUDIO)); }
+                if (t == 470) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] студия: модули, Зелья"); dev.mog.client.core.StudioGui.test(1); }
+                if (t == 478) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] студия: схема HUD"); dev.mog.client.core.StudioGui.test(2); }
+                if (t == 486) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] студия: профиль Compact HUD"); dev.mog.client.core.StudioGui.test(4); }
+                if (t == 494) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] студия: профиль Wide HUD"); dev.mog.client.core.StudioGui.test(3); }
+                if (t == 504) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] студия: применён Compact HUD"); System.out.println("[MOGTEST] профили: " + dev.mog.client.core.StudioGui.test(5)); }
+                if (t == 512) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] студия: мои профили"); mc.gui.setScreen(null); }
+                if (t == 520) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] игра после Compact HUD"); }
+                if (t > 530) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }
