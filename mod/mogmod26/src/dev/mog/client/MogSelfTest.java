@@ -210,7 +210,7 @@ public final class MogSelfTest {
                 if (t == 522) {
                     var c = mc.getConnection();
                     c.sendCommand("scoreboard objectives add mogtest dummy \"ГРИФ #1\""); c.sendCommand("scoreboard objectives setdisplay sidebar mogtest");
-                    c.sendCommand("scoreboard players set Баланс mogtest 2098916"); c.sendCommand("scoreboard players set Рилликов mogtest 9870"); c.sendCommand("scoreboard players set Пинг mogtest 96");
+                    c.sendCommand("scoreboard players set Баланс mogtest 2098916"); c.sendCommand("scoreboard players set Рилликов mogtest 9870"); c.sendCommand("scoreboard players set Пинг mogtest 96"); dev.mog.client.core.Modules.get("weather").set(true); dev.mog.client.core.Modules.get("weather").s("mode").mode = 3; dev.mog.client.core.Modules.get("hud_style").s("look").mode = 1;
                     try { var img = new java.awt.image.BufferedImage(320, 200, java.awt.image.BufferedImage.TYPE_INT_RGB); var g2 = img.createGraphics();
                         g2.setPaint(new java.awt.GradientPaint(0, 0, new java.awt.Color(0x7C3AED), 320, 200, new java.awt.Color(0x06B6D4))); g2.fillRect(0, 0, 320, 200);
                         g2.setColor(new java.awt.Color(255, 255, 255, 90)); for (int i = 0; i < 12; i++) g2.fillOval(20 + i * 25, 30 + (i % 3) * 40, 30, 30); g2.dispose();

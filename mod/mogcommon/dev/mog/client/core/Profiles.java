@@ -58,11 +58,11 @@ public final class Profiles {
                 .on("low_hp", true).set("low_hp", "hp", 5).on("block_overlay", true).set("block_overlay", "color", 4).set("block_overlay", "fill", 26)
                 .on("target_ring", true).set("target_ring", "style", 2).on("kill_effect", true).on("sky", false).p),
         new Builtin("Frost", "Зима: снегопад и иней на траве, ледяные круги прыжка, бирюзовое небо",
-            new B().look(0.80, 75, true, 6, 4, 2).on("weather", true).set("weather", "mode", 5).set("weather", "frost", 80)
+            new B().look(0.80, 75, true, 6, 4, 2).set("hud_style", "look", 2).on("weather", true).set("weather", "mode", 5).set("weather", "frost", 80)
                 .on("sky", true).set("sky", "color", 4).on("world_particles", true).set("world_particles", "type", 1).set("world_particles", "amount", 5)
                 .on("jump_circles", true).set("jump_circles", "style", 2).set("jump_circles", "color", 1).on("trails", true).set("trails", "type", 2).p),
         new Builtin("Midnight Glass", "Почти прозрачные плашки-стекло, ночное небо и вечер, звёзды вокруг",
-            new B().look(0.80, 34, true, 8, 5, 0).on("sky", true).set("sky", "color", 3)
+            new B().look(0.80, 34, true, 8, 5, 0).set("hud_style", "look", 1).on("sky", true).set("sky", "color", 3)
                 .on("time_changer", true).set("time_changer", "hour", 21).on("world_particles", true).set("world_particles", "type", 3).set("world_particles", "amount", 4)
                 .on("china_hat", true).set("china_hat", "style", 1).set("china_hat", "alpha", 40).p),
         new Builtin("Compact HUD", "Самый плотный HUD: мелко, без отступов, всё сложено в правый верхний угол",

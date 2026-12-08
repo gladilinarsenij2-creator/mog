@@ -14,7 +14,7 @@ public class MogPulseScreen extends class_437 {
     private final PulseGui gui; private final class_437 parent;
     public MogPulseScreen() { this(null, null); }
     public MogPulseScreen(class_437 parent, PulseGui.Page page) {
-        super(class_2561.method_43470("MogLauncher")); this.parent = parent;
+        super(class_2561.method_43470("Hit Launcher")); this.parent = parent;
         gui = page == null ? new PulseGui(this::method_25419) : new PulseGui(this::method_25419, page);
     }
 

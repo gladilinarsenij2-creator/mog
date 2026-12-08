@@ -41,6 +41,12 @@ public final class PulseGui {
             if (room >= 8) px = room / 2; else { pw = Math.max(300, w - 176); px = 4; }
         }
     }
+    private static long lastCrash;
+    /** Ошибка в меню не должна ронять игру: пишем в лог и показываем коротко. */
+    private static void crashGuard(Throwable t) {
+        System.out.println("[MOG] ошибка меню: " + t); t.printStackTrace(System.out);
+        long now = System.currentTimeMillis(); if (now - lastCrash > 5000) { lastCrash = now; Mc.notify("Ошибка в меню — записана в лог, игра не вылетит"); }
+    }
     private static final int DOCK_N = 12;
     private final StudioGui studio = new StudioGui(() -> this.close.run());
     { MenuView.classic = () -> page = Page.MODULES; }
@@ -61,7 +67,7 @@ public final class PulseGui {
     // ---------------- отрисовка ----------------
     public void render(Gx g, int mx, int my) {
         layout(g.w(), g.h());
-        if (page == Page.STUDIO) { studio.render(g, mx, my); return; }
+        if (page == Page.STUDIO) { try { studio.render(g, mx, my); } catch (Throwable t) { crashGuard(t); } return; }
         g.fill(0, 0, w, h, 0x66000000);
         g.round(px, py, pw, ph, PANEL);
         header(g, mx, my);
@@ -864,7 +870,7 @@ public final class PulseGui {
 
     // ---------------- ввод ----------------
     public boolean click(double mx, double my, int button) {
-        if (page == Page.STUDIO) return studio.click(mx, my, button);
+        if (page == Page.STUDIO) { try { return studio.click(mx, my, button); } catch (Throwable t) { crashGuard(t); return true; } }
         if (bindFor != null || zoomBind || bindCmd >= 0) {
             if (button >= 2) { setBind(1000 + button); return true; }
             bindFor = null; zoomBind = false; bindCmd = -1; return true;
@@ -946,7 +952,7 @@ public final class PulseGui {
         v = Math.round(v / s.step) * s.step;
         if (v != s.num) { s.num = v; s.changed(); }
     }
-    public void dragged(double mx, double my) { if (page == Page.STUDIO) { studio.dragged(mx, my); return; } drag(mx); }
+    public void dragged(double mx, double my) { if (page == Page.STUDIO) { try { studio.dragged(mx, my); } catch (Throwable t) { crashGuard(t); } return; } drag(mx); }
     public void released() { if (page == Page.STUDIO) studio.released(); if (dragging != null) { dragging = null; Modules.save(); } }
 
     private void marksClick(double mx, double my) {
@@ -993,7 +999,7 @@ public final class PulseGui {
     }
 
     public void scrolled(double mx, double my, double amount) {
-        if (page == Page.STUDIO) { studio.scrolled(mx, my, amount); return; }
+        if (page == Page.STUDIO) { try { studio.scrolled(mx, my, amount); } catch (Throwable t) { crashGuard(t); } return; }
         if (settingsFor != null && page == Page.MODULES && mx >= spX() && mx <= spX() + 160) { spScroll -= (int) (amount * 18); return; }
         if (page == Page.MUSIC && my >= contentTop() + 18 && my < contentTop() + 35) { chipScroll = (int) Math.max(0, Math.min(chipMax, chipScroll - amount * 30)); return; }
         if (page == Page.MODULES) scroll -= amount * 18; else scroll2 -= amount * 18;
@@ -1007,7 +1013,7 @@ public final class PulseGui {
 
     /** Возвращает true, если клавишу обработали. */
     public boolean key(int key) {
-        if (page == Page.STUDIO) { if (key == 344) { close.run(); return true; } return studio.key(key); }
+        if (page == Page.STUDIO) { if (key == 344) { close.run(); return true; } try { return studio.key(key); } catch (Throwable t) { crashGuard(t); return true; } }
         if (musicQuery != null) {
             if (key == 256) musicQuery = null;
             else if (key == 259 && !musicQuery.isEmpty()) musicQuery = musicQuery.substring(0, musicQuery.length() - 1);
@@ -1063,7 +1069,7 @@ public final class PulseGui {
         return false;
     }
     public boolean chr(String s) {
-        if (page == Page.STUDIO) return studio.chr(s);
+        if (page == Page.STUDIO) { try { return studio.chr(s); } catch (Throwable t) { crashGuard(t); return true; } }
         if (musicQuery != null) { if (musicQuery.length() < 60) musicQuery += s; return true; }
         if (teamName != null) { if (teamName.length() < 20) teamName += s; return true; }
         if (inviting) { if (inviteQ.length() < 16 && s.matches("[A-Za-z0-9_]+")) inviteQ += s; return true; }

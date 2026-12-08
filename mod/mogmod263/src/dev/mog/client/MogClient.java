@@ -33,6 +33,7 @@ public class MogClient implements ClientModInitializer {
     private static boolean mogReported;
     @Override
     public void onInitializeClient() {
+        try { net.fabricmc.fabric.api.resource.v1.ResourceLoader.registerBuiltinPack(net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "smooth_font"), net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("moglauncher").get(), net.minecraft.network.chat.Component.literal("Hit: гладкий шрифт"), net.fabricmc.fabric.api.resource.v1.pack.PackActivationType.DEFAULT_ENABLED); } catch (Throwable t) { System.out.println("[MOG] шрифт: " + t); }
         MogSettings.load();
         MogCrosshair.load();
         MogBinds.load();

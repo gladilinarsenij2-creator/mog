@@ -41,7 +41,7 @@ public final class MogSettings {
         p.setProperty("blockOutline", "" + blockOutline); p.setProperty("targetBox2", "" + targetBox);
         p.setProperty("watermark", "" + watermark); p.setProperty("armor", "" + armor); p.setProperty("inventory", "" + inventory); p.setProperty("fullbright", "" + fullbright); p.setProperty("teammates", "" + teammates);
         p.setProperty("eventMarks", "" + eventMarks); p.setProperty("pingMarks", "" + pingMarks); p.setProperty("tabBadge", "" + tabBadge);
-        try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "MogLauncher"); } catch (Exception ignored) {}
+        try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "Hit Launcher"); } catch (Exception ignored) {}
     }
 
     private static boolean b(Properties p, String k, boolean d) { String v = p.getProperty(k); return v == null ? d : Boolean.parseBoolean(v); }

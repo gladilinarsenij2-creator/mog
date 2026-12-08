@@ -131,7 +131,7 @@ public final class Features {
             double[] p = Mc.myPos(); int n = (int) Modules.get("world_particles").s("amount").num;
             for (int i = 0; i < n; i++) if (Math.random() < 0.35)
                 switch (Modules.get("world_particles").s("type").mode) {
-                    case 1 -> Mc.particle("snow", p[0] + (Math.random() - .5) * 16, p[1] + 3 + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, -0.05, 0);
+                    case 1 -> {} // снег рисует Snow — гладкие снежинки
                     case 2 -> Mc.particle("cherry", p[0] + (Math.random() - .5) * 16, p[1] + 3 + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, 0, 0);
                     case 3 -> Mc.particle("end_rod", p[0] + (Math.random() - .5) * 16, p[1] + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, 0.002, 0);
                     case 4 -> Mc.particle("happy", p[0] + (Math.random() - .5) * 16, p[1] + Math.random() * 5, p[2] + (Math.random() - .5) * 16, 0, 0, 0);
@@ -145,7 +145,7 @@ public final class Features {
                 case 1 -> Mc.setWeather(1f, 0f);
                 case 2 -> Mc.setWeather(1f, 1f);
                 case 6 -> { Mc.setWeather(0f, 0f); for (int i = 0; i < 9; i++) Mc.particle("leaf", wp[0] + (Math.random() - .5) * 22, wp[1] + 3 + Math.random() * 9, wp[2] + (Math.random() - .5) * 22, 0.02, -0.03, 0.01); }
-                case 3, 4, 5 -> { Mc.setWeather(0f, 0f); int n = wm == 3 ? 12 : wm == 5 ? 22 : 40; for (int i = 0; i < n; i++) Mc.particle("snow", wp[0] + (Math.random() - .5) * 24, wp[1] + 4 + Math.random() * 8, wp[2] + (Math.random() - .5) * 24, wm == 4 ? 0.25 : 0, -0.08, wm == 4 ? 0.1 : 0); }
+                case 3, 4, 5 -> Mc.setWeather(0f, 0f); // снежинки рисует Snow (гладкие, не пиксельные)
                 default -> Mc.noRain();
             }
         }
@@ -589,6 +589,7 @@ public final class Features {
     public static void render(Gx g) {
         if (!Mc.inGame() || Mc.hudHidden()) return;
         int w = g.w(), h = g.h(), cx = w / 2, cy = h / 2;
+        try { Snow.render(g); } catch (Throwable ignored) {}
         Rec.render(g);
         if (Modules.on("low_hp")) lowHp(g, w, h);
         if (Modules.on("tnt_timer")) tnt(g); HudLayout.flush();
@@ -638,7 +639,7 @@ public final class Features {
         Module v = Modules.get("voice");
         if (v == null || !v.on()) return;
         int y = 40;
-        if (!Bridge.connected) { String s = "Голос: открой лаунчер MogLauncher"; g.textS(s, 6, y, 0xFFF87171); return; }
+        if (!Bridge.connected) { String s = "Голос: открой лаунчер Hit Launcher"; g.textS(s, 6, y, 0xFFF87171); return; }
         boolean me = !v.s("ptt").bool || (Mc.keyDown(Modules.pttKey()) && Mc.screenFree());
         if (me) { String s = "🎤 Ты говоришь"; int tw = g.width(s) + 10; g.round(4, y, tw, 13, 0xE0166534); g.text(s, 9, y + 3, TEXT); y += 15; }
         for (String n : Bridge.speaking) { String s = "🔊 " + n; int tw = g.width(s) + 10; g.round(4, y, tw, 13, BG); g.text(s, 9, y + 3, TEXT); y += 15; if (y > 120) break; }

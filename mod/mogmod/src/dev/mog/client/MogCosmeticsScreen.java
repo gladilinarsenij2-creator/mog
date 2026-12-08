@@ -32,7 +32,7 @@ public class MogCosmeticsScreen extends class_437 {
         super.method_25394(g, mouseX, mouseY, delta);
         Ui.crown(g, this.field_22789 / 2 - 50, this.field_22790 / 2 - 62, 2);
         g.method_51439(this.field_22793, dev.mog.client.core.Gx.c("Косметика"), this.field_22789 / 2 - 32, this.field_22790 / 2 - 59, 0xFFFFFFFF, true);
-        g.method_25300(this.field_22793, "Бесплатно. Видят друзья с MogLauncher на этом сервере. F5 — посмотреть на себя", this.field_22789 / 2, this.field_22790 / 2 + 88, 0xFF7C6A9E);
+        g.method_25300(this.field_22793, "Бесплатно. Видят друзья с Hit Launcher на этом сервере. F5 — посмотреть на себя", this.field_22789 / 2, this.field_22790 / 2 + 88, 0xFF7C6A9E);
     }
 
     @Override

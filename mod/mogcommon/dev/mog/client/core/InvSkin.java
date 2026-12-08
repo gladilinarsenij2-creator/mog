@@ -16,6 +16,7 @@ public final class InvSkin {
 
     /** Рисовать ли свой фон: playerInv — обычный инвентарь (E), иначе сундук/печь и т.п. */
     public static boolean on(boolean playerInv) {
+        try { tick(); } catch (Throwable ignored) {}
         try { Module m = Modules.get("inventory_skin"); return m.on() && hasImage() && (playerInv || m.s("where").mode == 1); } catch (Throwable e) { return false; }
     }
 
@@ -68,26 +69,34 @@ public final class InvSkin {
     }
 
     // ---------- выбор картинки ----------
-    private static volatile boolean picking;
-    /** Окно выбора файла (PNG/JPG). Картинка копируется в config/moglauncher-inventory.png. */
+    /** Папка, куда кладут картинки: самая новая становится фоном инвентаря. */
+    public static Path folder() { Path d = FabricLoader.getInstance().getConfigDir().resolve("Hit-картинки-инвентаря"); try { Files.createDirectories(d); } catch (Exception ignored) {} return d; }
+    /** Открыть папку в проводнике — без системных окон выбора (они могли ронять игру). */
     public static void pick() {
-        if (picking) return; picking = true;
-        Thread t = new Thread(() -> {
-            try {
-                String path = null;
-                try {
-                    Class<?> c = Class.forName("org.lwjgl.util.tinyfd.TinyFileDialogs");
-                    path = (String) c.getMethod("tinyfd_openFileDialog", CharSequence.class, CharSequence.class, Class.forName("org.lwjgl.PointerBuffer"), CharSequence.class, boolean.class)
-                        .invoke(null, "Картинка для инвентаря", System.getProperty("user.home"), null, "Картинки (png, jpg)", false);
-                } catch (Throwable e) {
-                    Mc.notify("Окно выбора не открылось — положи картинку сюда: " + file());
-                    return;
-                }
-                if (path == null) return;
-                save(Path.of(path));
-            } finally { picking = false; }
-        }, "mog-pick-image");
-        t.setDaemon(true); t.start();
+        Path d = folder();
+        try {
+            String os = System.getProperty("os.name", "").toLowerCase();
+            if (os.contains("win")) new ProcessBuilder("explorer.exe", d.toAbsolutePath().toString()).start();
+            else if (os.contains("mac")) new ProcessBuilder("open", d.toAbsolutePath().toString()).start();
+            else new ProcessBuilder("xdg-open", d.toAbsolutePath().toString()).start();
+        } catch (Throwable ignored) {}
+        Mc.notify("Положи картинку (PNG/JPG) в открывшуюся папку — она сразу станет фоном инвентаря");
+        try { Modules.get("inventory_skin").set(true); Modules.save(); } catch (Throwable ignored) {}
+    }
+    private static long lastScan, lastImported;
+    /** Раз в 2 секунды: появилась новая картинка в папке — делаем её фоном. */
+    public static void tick() {
+        long now = System.currentTimeMillis(); if (now - lastScan < 2000) return; lastScan = now;
+        try (var st = Files.list(folder())) {
+            Path best = null; long bt = 0;
+            for (Path p : (Iterable<Path>) st::iterator) {
+                String n = p.getFileName().toString().toLowerCase();
+                if (!(n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".bmp") || n.endsWith(".gif"))) continue;
+                long t = Files.getLastModifiedTime(p).toMillis(); if (t > bt) { bt = t; best = p; }
+            }
+            if (best != null && bt > lastImported && (!hasImage() || bt > Files.getLastModifiedTime(file()).toMillis())) { lastImported = bt; save(best); }
+            else if (best != null) lastImported = Math.max(lastImported, bt);
+        } catch (Throwable ignored) {}
     }
     /** Перевести любую картинку в PNG (до 1024 px по большей стороне) и положить на место фона. */
     public static void save(Path src) {

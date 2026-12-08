@@ -151,7 +151,7 @@ public final class Modules {
             .add(Setting.mode("type", "Эффект", 0, "Феникс", "Оковы", "Сбой", "Душа", "Обычный"))
             .add(Setting.bool("hide_vanilla", "Убрать тотем на весь экран", false))
             .add(Setting.bool("others", "И у других игроков рядом", true));
-        m("tab_customizer", "Значок в Tab", V, true, "Буква M в Tab у игроков с MogLauncher").bind(() -> MogSettings.tabBadge, v -> MogSettings.tabBadge = v);
+        m("tab_customizer", "Значок в Tab", V, true, "Буква M в Tab у игроков с Hit Launcher").bind(() -> MogSettings.tabBadge, v -> MogSettings.tabBadge = v);
         m("event_markers", "Метки ивентов", V, true, "Метки ивентов из чата").bind(() -> MogSettings.eventMarks, v -> MogSettings.eventMarks = v);
         m("structure_markers", "Метки построек", V, true, "Метки адских крепостей, бастионов, затонувших кораблей и подводных крепостей рядом (в прогруженных чанках)")
             .add(Setting.bool("fortress", "Адская крепость", true)).add(Setting.bool("bastion", "Бастион", true))
@@ -165,7 +165,7 @@ public final class Modules {
         m("small_chat", "Маленький чат", H, true, "Чат в 2 раза меньше — не закрывает экран")
             .add(Setting.num("scale", "Размер чата", 0.5, 0.3, 1, 0.05));
         m("hud_editor", "Редактор HUD", H, false, "Расставь плашки HUD мышкой — ровно и без наложений");
-        m("watermark", "Водяной знак", H, true, "Плашка MogLauncher, пинг и FPS").bind(() -> MogSettings.watermark, v -> MogSettings.watermark = v)
+        m("watermark", "Водяной знак", H, true, "Плашка Hit Launcher, пинг и FPS").bind(() -> MogSettings.watermark, v -> MogSettings.watermark = v)
             .add(Setting.bool("ping", "Пинг", true)).add(Setting.bool("fps", "FPS", true)).add(Setting.bool("time", "Время", false));
         m("armor_hud", "Броня", H, true, "Броня с прочностью").bind(() -> MogSettings.armor, v -> MogSettings.armor = v);
         m("inventory_hud", "Инвентарь", H, true, "Инвентарь у прицела").bind(() -> MogSettings.inventory, v -> MogSettings.inventory = v);
@@ -181,6 +181,7 @@ public final class Modules {
             .add(Setting.bool("inf", "Показывать бесконечные", true))
             .add(Setting.num("width", "Ширина плашки", 124, 90, 180, 2));
         m("hud_style", "Вид плашек", H, true, "Прозрачность фона и рамка у всех плашек HUD (зелья, броня, музыка, цель…)")
+            .add(Setting.mode("look", "Вид", 0, "Тёмные", "Стекло", "Светлое стекло"))
             .add(Setting.num("alpha", "Непрозрачность фона %", 92, 0, 100, 2))
             .add(Setting.bool("border", "Тонкая рамка", true))
             .add(Setting.num("margin", "Отступ от края", 6, 0, 24, 1))
@@ -231,7 +232,7 @@ public final class Modules {
         m("launcher_music", "Что играет", U, true, "Плашка с музыкой: лаунчер или то, что играет на компьютере (Яндекс Музыка, браузер, Spotify). Лаунчер должен быть открыт. Пауза — Pause/Break, следующий — Page Down, предыдущий — Page Up")
             .add(Setting.bool("hud", "Название трека на экране", true))
             .add(Setting.mode("style", "Вид", 0, "Карточка", "Островок у знака"));
-        m("voice", "Голосовой чат", U, false, "Голос между игроками с MogLauncher (остальные не слышат). Лаунчер должен быть открыт. Говорить — зажать кнопку рации (по умолчанию B). ПКМ — настройки")
+        m("voice", "Голосовой чат", U, false, "Голос между игроками с Hit Launcher (остальные не слышат). Лаунчер должен быть открыт. Говорить — зажать кнопку рации (по умолчанию B). ПКМ — настройки")
             .add(Setting.mode("mode", "Кого слышать", 0, "Рядом + команда", "Только команда"))
             .add(Setting.bool("ptt", "Говорить по кнопке (рация)", true))
             .add(Setting.mode("key", "Кнопка рации", 0, "B", "G", "Z", "X", "Left Alt", "Caps Lock", "Мышь 4", "Мышь 5"))
@@ -299,7 +300,7 @@ public final class Modules {
             .add(Setting.num("dim", "Затемнение картинки %", 25, 0, 80, 5))
             .add(Setting.num("slots", "Непрозрачность ячеек %", 55, 0, 100, 5))
             .add(Setting.bool("frame", "Рамка в цвет клиента", true));
-        m("inventory_pick", "Выбрать картинку для инвентаря", V, false, "Откроется окно выбора файла: PNG или JPG с компьютера");
+        m("inventory_pick", "Выбрать картинку для инвентаря", V, false, "Откроется папка — положи туда любую картинку (PNG/JPG), она сразу станет фоном инвентаря");
         m("inventory_clear", "Убрать картинку инвентаря", V, false, "Вернуть обычный фон инвентаря");
         m("slot_hover", "Наведение на предмет", V, true, "Когда наводишь на предмет в инвентаре: свечение в цвет клиента и предмет плавно увеличивается")
             .add(Setting.mode("style", "Вид", 0, "Свечение", "Рамка", "Неон"))

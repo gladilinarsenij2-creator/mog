@@ -272,7 +272,7 @@ public final class Backdrop {
         int w = g.w(), h = g.h();
         double t = System.currentTimeMillis() / 1000.0;
         // картинка-фон (луна, озеро, фиолетовое дерево) с медленным покачиванием
-        if (g.wallpaper(0, 0, w, h, (float) (Math.sin(t * 0.07) * 0.6), ((int) (255 * alpha) << 24) | 0xFFFFFF)) {
+        if (g.wallpaper(0, 0, w, h, 0f, ((int) (255 * alpha) << 24) | 0xFFFFFF)) {
             g.grad(0, 0, w, h / 5, a(0x60000000, alpha), 0);
             g.grad(0, h * 3 / 5, w, h, 0, a(0xA0000000, alpha));
             return;

@@ -14,7 +14,7 @@ import net.minecraft.class_526;
 /** Главное меню MogLauncher в стиле Pulse (1.21.11). */
 public class MogTitleScreen extends class_437 {
     private final TitleGui gui = new TitleGui("1.21.11");
-    public MogTitleScreen() { super(class_2561.method_43470("MogLauncher")); }
+    public MogTitleScreen() { super(class_2561.method_43470("Hit Launcher")); }
 
     @Override
     public void method_25394(class_332 g, int mx, int my, float d) { gui.render(new Gx(g), mx, my); }

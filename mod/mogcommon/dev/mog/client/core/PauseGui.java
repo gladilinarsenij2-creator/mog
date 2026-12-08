@@ -2,7 +2,7 @@ package dev.mog.client.core;
 
 /** Меню паузы в стиле Pulse: заголовок «Меню» и плоские тёмные кнопки. */
 public final class PauseGui {
-    public static final String[] LABELS = { "Вернуться к игре", "Достижения", "Статистика", "Настройки", "Кейбинд менеджер", "Меню MogLauncher", "Сохранить и выйти" };
+    public static final String[] LABELS = { "Вернуться к игре", "Достижения", "Статистика", "Настройки", "Кейбинд менеджер", "Меню Hit Launcher", "Сохранить и выйти" };
     private final Runnable[] actions;
     public PauseGui(Runnable[] actions) { this.actions = actions; }
 

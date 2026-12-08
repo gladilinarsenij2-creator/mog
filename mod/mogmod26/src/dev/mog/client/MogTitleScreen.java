@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 /** Главное меню MogLauncher в стиле Pulse. */
 public class MogTitleScreen extends Screen {
     private final TitleGui gui = new TitleGui("26.2");
-    public MogTitleScreen() { super(Component.literal("MogLauncher")); }
+    public MogTitleScreen() { super(Component.literal("Hit Launcher")); }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float d) { gui.render(new Gx(g), mx, my); }

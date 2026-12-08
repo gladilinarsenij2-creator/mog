@@ -14,7 +14,7 @@ public class MogPulseScreen extends Screen {
     private final PulseGui gui; private final Screen parent;
     public MogPulseScreen() { this(null, null); }
     public MogPulseScreen(Screen parent, PulseGui.Page page) {
-        super(Component.literal("MogLauncher")); this.parent = parent;
+        super(Component.literal("Hit Launcher")); this.parent = parent;
         gui = page == null ? new PulseGui(this::onClose) : new PulseGui(this::onClose, page);
     }
 

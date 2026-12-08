@@ -15,7 +15,18 @@ public final class Plates {
     /** Фон плашки: прозрачность и рамка из модуля «Вид плашек». */
     public static int bg() { try { if (Modules.on("hud_style")) { int a = (int) Math.round(Modules.get("hud_style").s("alpha").num * 2.55); return (Math.max(0, Math.min(255, a)) << 24) | (BG & 0xFFFFFF); } } catch (Throwable ignored) {} return BG; }
     public static boolean border() { try { return !Modules.on("hud_style") || Modules.get("hud_style").s("border").bool; } catch (Throwable e) { return true; } }
-    public static void card(Gx g, int x, int y, int w, int h) { if (border()) g.round(x, y, w, h, 0x2CFFFFFF); int b = bg(); if ((b >>> 24) > 0) g.round(x + 1, y + 1, w - 2, h - 2, b); }
+    /** Вид плашек: 0 — тёмные, 1 — стекло, 2 — светлое стекло. */
+    public static int look() { try { return Modules.on("hud_style") ? Modules.get("hud_style").s("look").mode : 0; } catch (Throwable e) { return 0; } }
+    public static void card(Gx g, int x, int y, int w, int h) {
+        int lk = look();
+        if (lk == 0) { if (border()) g.round(x, y, w, h, 0x2CFFFFFF); int b = bg(); if ((b >>> 24) > 0) g.round(x + 1, y + 1, w - 2, h - 2, b); return; }
+        // стекло: полупрозрачная заливка, светлая тонкая рамка и мягкий блик сверху
+        int a = (bg() >>> 24);
+        if (border()) g.round(x, y, w, h, lk == 2 ? 0x46FFFFFF : 0x34FFFFFF);
+        int fill = lk == 2 ? ((Math.max(20, a / 4) << 24) | 0xFFFFFF) : ((Math.max(30, a / 2) << 24) | 0x0B0A12);
+        g.round(x + 1, y + 1, w - 2, h - 2, fill);
+        g.grad(x + 3, y + 1, x + w - 3, y + Math.min(h - 1, 9), lk == 2 ? 0x22FFFFFF : 0x16FFFFFF, 0x00FFFFFF);
+    }
 
     /** Шапка: фиолетовый значок и жирный заголовок. */
     public static void head(Gx g, int x, int y, int w, String icon, String title, String badge) {
