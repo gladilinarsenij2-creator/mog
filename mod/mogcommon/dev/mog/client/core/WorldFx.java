@@ -248,7 +248,7 @@ public final class WorldFx {
             for (int i = 0; i < n; i += 2) {
                 double[] a = trail.get(i); double k = (double) i / n, life = 1 - (now - a[3]) / 1500.0;
                 if (life <= 0) continue;
-                double r = wd * 0.35 * (0.4 + 0.6 * life), x = a[0] - cx + Math.sin(i * 1.7) * 0.25, y = a[1] - cy + 0.15 + Math.sin(i * 2.3) * 0.08 + (1 - life) * 0.25, z = a[2] - cz + Math.cos(i * 1.3) * 0.25;
+                double r = wd * 0.6 * (0.4 + 0.6 * life), x = a[0] - cx + Math.sin(i * 1.7) * 0.25, y = a[1] - cy + 0.15 + Math.sin(i * 2.3) * 0.08 + (1 - life) * 0.25, z = a[2] - cz + Math.cos(i * 1.3) * 0.25;
                 int c = trailColor(m, k, t + i), al = (int) (220 * life), ce = argb(al, c), cs = argb((int) (al * 0.55), mix(c, 0xFFFFFF, 0.35));
                 double rot = t * 2 + i;
                 double[][] eq = new double[4][];
