@@ -71,6 +71,8 @@ public final class SmoothText {
         try {
             float px = g.pxScale(); if (px <= 0.1f || px > 16f) return false;
             int p100 = Math.round(px * 4) * 25; px = p100 / 100f;
+            // мелкий текст рисуем в двойном размере и плавно уменьшаем — буквы стоят ровно, без «дырок» между ними
+            if (px < 2f) { px *= 2f; p100 *= 2; }
             Key k = new Key(s, b, p100);
             Tex t = CACHE.get(k);
             if (t == null) {
