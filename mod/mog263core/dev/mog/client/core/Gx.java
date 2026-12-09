@@ -23,6 +23,9 @@ public final class Gx {
     /** Огонёк Hit Launcher перед ником (в табе и над головой). */
     public static net.minecraft.network.chat.MutableComponent badge() { return net.minecraft.network.chat.Component.empty().append(net.minecraft.network.chat.Component.literal("\uE001").withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("moglauncher", "icons"))).withColor(0x9B6CFF))).append(net.minecraft.network.chat.Component.literal(" ")); }
     public static net.minecraft.network.chat.Component c(String s) { return net.minecraft.network.chat.Component.literal(s).withStyle(UI); }
+    /** Пиксельный шрифт Minecraft (без сглаживания). */
+    public void textPixel(String s, int x, int y, int c) { g.text(f, c(s), x, y, c, false); }
+    public int widthPixel(String s) { return f.width(c(s)); }
     public void text(String s, int x, int y, int c) { if (!SmoothText.draw(this, s, x, y, c, false, false)) g.text(f, c(s), x, y, c, false); }
     public void textS(String s, int x, int y, int c) { if (!SmoothText.draw(this, s, x, y, c, false, true)) g.text(f, c(s), x, y, c, true); }
     public void center(String s, int cx, int y, int c) { text(s, cx - width(s) / 2, y, c); }

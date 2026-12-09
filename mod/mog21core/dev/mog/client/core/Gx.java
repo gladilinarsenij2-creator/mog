@@ -21,6 +21,9 @@ public final class Gx {
     public static final net.minecraft.class_2583 UI = net.minecraft.class_2583.field_24360.method_27704(new net.minecraft.class_11719.class_11721(net.minecraft.class_2960.method_60655("moglauncher", "ui")));
     public static net.minecraft.class_5250 badge() { return net.minecraft.class_2561.method_43473().method_10852(net.minecraft.class_2561.method_43470("\uE001").method_27696(net.minecraft.class_2583.field_24360.method_27704(new net.minecraft.class_11719.class_11721(net.minecraft.class_2960.method_60655("moglauncher", "icons"))).method_36139(0x9B6CFF))).method_10852(net.minecraft.class_2561.method_43470(" ")); }
     public static net.minecraft.class_2561 c(String s) { return net.minecraft.class_2561.method_43470(s).method_27696(UI); }
+    /** Пиксельный шрифт Minecraft (без сглаживания). */
+    public void textPixel(String s, int x, int y, int c) { g.method_51439(f, c(s), x, y, c, false); }
+    public int widthPixel(String s) { return f.method_27525(c(s)); }
     public void text(String s, int x, int y, int c) { if (!SmoothText.draw(this, s, x, y, c, false, false)) g.method_51439(f, c(s), x, y, c, false); }
     public void textS(String s, int x, int y, int c) { if (!SmoothText.draw(this, s, x, y, c, false, true)) g.method_51439(f, c(s), x, y, c, true); }
     public void center(String s, int cx, int y, int c) { text(s, cx - width(s) / 2, y, c); }
