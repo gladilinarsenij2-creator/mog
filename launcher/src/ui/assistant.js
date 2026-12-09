@@ -184,7 +184,7 @@
 
     if (done.length) return say('✅ Сделал: <b>' + done.map(esc).join('</b>, <b>') + '</b>.');
     // база знаний: ищем самый подходящий ответ
-    const kb = window.MOG_KB || [];
+    const kb = (window.MOG_KB || []).concat(window.MOG_KB_EXTRA || []);
     let best = null, bestScore = 0;
     for (const e of kb) { const sc = e.k.reduce((n, w) => n + (t.includes(w) ? w.length : 0), 0); if (sc > bestScore) { bestScore = sc; best = e; } }
     if (best && bestScore >= 3) {
