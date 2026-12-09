@@ -81,6 +81,7 @@ public final class SkinShare {
     /** Служебные коды уходят ТОЛЬКО тем, кого ты сам добавил в друзья в лаунчере — никогда случайным игрокам. */
     private static volatile Set<String> friendsRef = Set.of();
     public static boolean okTo(String who) { return allowed() && who != null && friendsRef.contains(who.toLowerCase(Locale.ROOT)); }
+    public static boolean isFriend(String who) { return who != null && friendsRef.contains(who.toLowerCase(Locale.ROOT)); }
     public static void send(String to, String text, boolean urgent) {
         if (!okTo(to)) return;
         String[] m = { to, text };

@@ -63,7 +63,7 @@ public final class HudEditor {
     public static int handTab; // 0 — основная рука, 1 — вторая
     public static Runnable openHandSettings;
     private boolean handDrag; private double hx, hy;
-    private int[] tabRect, skinRect;
+    private int[] tabRect, skinRect, vmRect;
     public static Runnable openSkins;
     /** Полоска снизу: «Основная рука | ЛКМ Двигать | Колесо Размер | ПКМ Настройки | СКМ Сброс». */
     private static void pill(Gx g, int x, int y, int w, int h, int c) {
@@ -75,6 +75,8 @@ public final class HudEditor {
         int H = 22, ph = 16, pad = 3;
         int tw = 8 + 10 + 4 + g.width(tab) + 9, total = pad + tw + 8;
         for (String[] hh : hints) total += (g.width(hh[0]) + 12) + 5 + g.width(hh[1]) + 10;
+        String vm = "Углы и предметы"; int vmw = g.width(vm) + 14;
+        total += vmw + 6;
         total += pad - 4;
         int x = g.w() / 2 - total / 2, by = y - 4;
         // капсула
@@ -95,6 +97,10 @@ public final class HudEditor {
             g.text(hh[1], cx + kw + 5, py + 4, 0xFFD9D6E4);
             cx += kw + 5 + g.width(hh[1]) + 10;
         }
+        boolean vh = mx >= cx && mx < cx + vmw && my >= py && my < py + ph;
+        pill(g, cx, py, vmw, ph, ViewModel.open ? 0xFF7C5CFF : vh ? 0x70FFFFFF : 0x40FFFFFF);
+        g.text(vm, cx + 7, py + 4, 0xFFFFFFFF);
+        vmRect = new int[] { cx, py, vmw, ph };
         // рамка вокруг области руки
         int w = g.w(), h = g.h();
         boolean over = handAt(mx, my, w, h) >= 0;
@@ -118,6 +124,7 @@ public final class HudEditor {
     private static String k(String base) { return handTab == 0 ? base : "o" + base; }
     private boolean handClick(double mx, double my, int button, int w, int h) {
         if (skinRect != null && mx >= skinRect[0] && mx < skinRect[0] + skinRect[2] && my >= skinRect[1] && my < skinRect[1] + skinRect[3]) { if (openSkins != null) openSkins.run(); return true; }
+        if (vmRect != null && mx >= vmRect[0] && mx < vmRect[0] + vmRect[2] && my >= vmRect[1] && my < vmRect[1] + vmRect[3]) { ViewModel.open = !ViewModel.open; Module m0 = hm(); if (ViewModel.open && !m0.on()) m0.set(true); return true; }
         if (tabRect != null && mx >= tabRect[0] && mx < tabRect[0] + tabRect[2] && my >= tabRect[1] && my < tabRect[1] + tabRect[3]) { handTab = 1 - handTab; return true; }
         int side = handAt(mx, my, w, h); if (side < 0) return false;
         handTab = side;
@@ -161,8 +168,11 @@ public final class HudEditor {
                 gx.fill(e.x - 1, e.y, e.x, e.y + e.h, c); gx.fill(e.x + e.w, e.y, e.x + e.w + 1, e.y + e.h, c);
             }
             CHAT.handBar(gx, mx, my, h - 46);
+            ViewModel.render(gx, mx, my, handTab);
             // перетаскивание: следим за кнопкой мыши сами
             boolean down = Mc.mouseDown(0);
+            if (down && ViewModel.dragging()) ViewModel.drag(mx, handTab);
+            else if (!down && ViewModel.dragging()) ViewModel.release();
             if (down && (CHAT.handDrag || CHAT.drag != null)) {
                 if (CHAT.handDrag) CHAT.handDragged(mx, my, w, h); else CHAT.dragged(mx0, my0, (int) (w * K), (int) (h * K));
             } else if (!down && chatWasDown) { if (CHAT.handDrag) { CHAT.handDrag = false; Modules.save(); } CHAT.released(); }
@@ -174,6 +184,7 @@ public final class HudEditor {
         if (!Modules.on("chat_editor")) return false;
         double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K; int w = (int) (sw0 / HudLayout.K), h = (int) (sh0 / HudLayout.K);
         if (my0 > sh0 - 16) return false;
+        if (ViewModel.click(mx, my, button, handTab)) { chatWasDown = true; return true; }
         if (CHAT.at(mx, my) != null) { CHAT.click(mx0, my0, button); chatWasDown = true; return true; }
         // слева снизу — сообщения чата: туда кликают по ссылкам, вторую руку там не ловим
         if (handAt(mx, my, w, h) == 1 && mx0 < 340) return false;
@@ -183,6 +194,7 @@ public final class HudEditor {
     public static boolean chatScroll(double mx0, double my0, double v, int sw0, int sh0) {
         if (!Modules.on("chat_editor")) return false;
         double mx = mx0 / HudLayout.K, my = my0 / HudLayout.K; int w = (int) (sw0 / HudLayout.K), h = (int) (sh0 / HudLayout.K);
+        if (ViewModel.over(mx, my)) return true;
         if (CHAT.at(mx, my) != null) return CHAT.scrolled(mx0, my0, v);
         if (handAt(mx, my, w, h) == 1 && mx0 < 340) return false; // колесо над чатом — листает чат
         if (System.currentTimeMillis() - handArmed > 8000) return false; // размер руки — только после клика по руке

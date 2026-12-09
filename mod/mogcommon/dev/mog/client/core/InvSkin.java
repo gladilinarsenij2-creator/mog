@@ -17,11 +17,13 @@ public final class InvSkin {
     /** Рисовать ли свой фон: playerInv — обычный инвентарь (E), иначе сундук/печь и т.п. */
     public static boolean on(boolean playerInv) {
         try { tick(); } catch (Throwable ignored) {}
+        if (PvpVisuals.winter("inv")) return true;
         try { Module m = Modules.get("inventory_skin"); return m.on() && hasImage() && (playerInv || m.s("where").mode == 1); } catch (Throwable e) { return false; }
     }
 
     /** Картинка на месте окна инвентаря и тёмные ячейки под слотами. slots — {x, y} относительно (x, y). */
     public static void panel(Gx g, int x, int y, int w, int h, List<int[]> slots) {
+        if (PvpVisuals.winter("inv")) { PvpVisuals.winterPanel(g, x, y, w, h, slots); return; }
         Module m = Modules.get("inventory_skin");
         if (m.s("frame").bool) { g.round(x - 2, y - 2, w + 4, h + 4, (0xC0 << 24) | (Plates.ACC & 0xFFFFFF)); }
         if (!g.fileImage(file(), x, y, w, h, 0xFFFFFFFF)) return;

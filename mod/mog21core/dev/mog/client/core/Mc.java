@@ -359,6 +359,8 @@ public final class Mc {
         } catch (Throwable ignored) {}
         return out;
     }
+    public static int ping(Object e) { try { var c = mc().method_1562(); if (c == null) return -1; var i = c.method_2871(((net.minecraft.class_1297) e).method_5667()); return i == null ? -1 : i.method_2959(); } catch (Throwable t) { return -1; } }
+    public static boolean canSee(Object e) { try { return mc().field_1724.method_6057((net.minecraft.class_1297) e); } catch (Throwable t) { return false; } }
     public static Object lookedAt() { var e = mc().field_1692; return e instanceof net.minecraft.class_1309 ? e : null; }
 
     public static final java.util.Set<Object> hidden = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());

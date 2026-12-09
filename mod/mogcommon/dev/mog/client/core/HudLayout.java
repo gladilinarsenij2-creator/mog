@@ -55,6 +55,7 @@ public final class HudLayout {
         el("totem_tracker", "Снос тотемов", A.MR, 0, 0);
         el("scoreboard", "Скорборд сервера", A.MR, 0, 0);
         el("debuff_notify", "Дебафф", A.TC, 0, 34);
+        el("pvp_status", "Статус PvP", A.BC, 0, 64);
         load();
     }
 
@@ -155,7 +156,7 @@ public final class HudLayout {
         Map.entry("inventory", new int[] { 166, 58 }), Map.entry("armor", new int[] { 80, 20 }), Map.entry("totem_bar", new int[] { 30, 14 }),
         Map.entry("saturation_hud", new int[] { 44, 12 }), Map.entry("cooldowns_hud", new int[] { 82, 30 }), Map.entry("coords_hud", new int[] { 104, 30 }),
         Map.entry("module_list", new int[] { 72, 80 }), Map.entry("session_stats", new int[] { 92, 40 }), Map.entry("totem_tracker", new int[] { 92, 30 }),
-        Map.entry("scoreboard", new int[] { 110, 120 }), Map.entry("debuff_notify", new int[] { 150, 30 }));
+        Map.entry("scoreboard", new int[] { 110, 120 }), Map.entry("debuff_notify", new int[] { 150, 30 }), Map.entry("pvp_status", new int[] { 190, 26 }));
     /** Где стоял бы «призрак» (без отрисовки): ставит e.x/e.y/e.w/e.h. Стопки продолжаются после настоящих плашек. */
     public static void ghost(El e) {
         int[] d = GHOST.getOrDefault(e.id, new int[] { 80, 22 });

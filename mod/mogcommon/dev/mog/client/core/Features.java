@@ -331,6 +331,7 @@ public final class Features {
     public static boolean handApplies(Object stack) {
         try {
             if (Modules.get("custom_hand").s("apply").mode == 1) return true;
+            if (ViewModel.has(ViewModel.cat(stack), "")) return true;
             String k = Mc.itemKey(stack);
             return k.endsWith("_sword") || k.endsWith("_axe") || k.equals("mace") || k.equals("trident");
         } catch (Throwable e) { return true; }
@@ -449,11 +450,16 @@ public final class Features {
     private static final int[] HIT_COLS = { 0x8B5CF6, 0xF472B6, 0x22D3EE, 0xFFFFFF, 0x4ADE80, 0xFACC15, 0xEF4444, 0xF97316 };
     /** Контур вокруг того, кого только что ударил (цвет из «Подсветка при ударе»), 0 — нет. Только на миг после удара по нему. */
     public static int hitGlowColor(Object entity) {
-        if (entity == null || entity != lastTarget || !Modules.on("hit_color")) return 0;
-        Module hm = Modules.get("hit_color");
-        if (!hm.s("outline").bool || System.currentTimeMillis() - lastHitAt > hm.s("time").num) return 0;
-        return HIT_COLS[hm.s("color").mode];
+        if (entity == null) return 0;
+        if (entity == lastTarget && Modules.on("hit_color")) {
+            Module hm = Modules.get("hit_color");
+            if (hm.s("outline").bool && System.currentTimeMillis() - lastHitAt <= hm.s("time").num) return HIT_COLS[hm.s("color").mode];
+        }
+        return PvpVisuals.glowColor(entity);
     }
+    static int hitCol(int i) { return HIT_COLS[Math.max(0, Math.min(HIT_COLS.length - 1, i))]; }
+    static long lastHit() { return lastHitAt; }
+    static long lastHurt() { return hurtAt; }
     private static void hitColorTick() {
         if (overlayHook == null) return;
         Module hm = Modules.get("hit_color");
@@ -607,7 +613,10 @@ public final class Features {
         if (Modules.on("pickup_log")) pickupLog(g); HudLayout.flush();
         if (Modules.on("effect_apply")) effectPops(g);
         try { hotbarAnim(g); } catch (Throwable ignored) {}
+        try { PvpVisuals.winterHotbar(g); } catch (Throwable ignored) {}
         try { hotbarOverlay(g); } catch (Throwable ignored) {}
+        try { if (Modules.on("target_plate")) PvpVisuals.headPlate(g); } catch (Throwable ignored) {}
+        try { if (Modules.on("pvp_status")) PvpVisuals.pvpStatus(g); } catch (Throwable ignored) {} HudLayout.flush();
         if (Modules.on("target_hud")) targetHud(g); HudLayout.flush();
         if (Modules.on("use_progress")) useProgress(g, cx, cy + 14);
         int below = cy + 22;

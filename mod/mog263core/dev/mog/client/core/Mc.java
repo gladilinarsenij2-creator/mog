@@ -375,6 +375,8 @@ public final class Mc {
         } catch (Throwable ignored) {}
         return out;
     }
+    public static int ping(Object e) { try { var c = mc().getConnection(); if (c == null) return -1; var i = c.getPlayerInfo(((Entity) e).getUUID()); return i == null ? -1 : i.getLatency(); } catch (Throwable t) { return -1; } }
+    public static boolean canSee(Object e) { try { return mc().player.hasLineOfSight((Entity) e); } catch (Throwable t) { return false; } }
     public static Object lookedAt() { var e = mc().crosshairPickEntity; return e instanceof net.minecraft.world.entity.LivingEntity ? e : null; }
 
     // ---- «призрак» убитого: копия, которую видно только тебе (убегает, в неё бьёт шахед) ----

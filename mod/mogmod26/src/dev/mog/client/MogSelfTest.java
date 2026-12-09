@@ -254,7 +254,17 @@ public final class MogSelfTest {
                 if (t == 708) { var tr = dev.mog.client.core.Modules.get("target_ring"); tr.set(true); tr.s("style").mode = 2; dev.mog.client.core.Modules.get("hit_color").set(true);
                     for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.monster.zombie.Husk h && h.distanceTo(mc.player) < 5) { dev.mog.client.core.Features.onAttack(h); System.out.println("[MOGTEST] удар: цвет контура " + Integer.toHexString(dev.mog.client.core.Features.hitGlowColor(h))); break; } }
                 if (t == 711) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] наводка квадрат + подсветка при ударе"); }
-                if (t > 716) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 716) { var tp = dev.mog.client.core.Modules.get("target_plate"); tp.set(true); tp.s("mobs").bool = true; tp.s("hold").num = 5;
+                    dev.mog.client.core.Modules.get("winter_ui").set(true); dev.mog.client.core.Modules.get("pvp_status").set(true); dev.mog.client.core.Modules.get("target_ring").set(false); }
+                if (t == 724) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] табличка над целью + PvP статус + зимний хотбар, пинг=" + dev.mog.client.core.Mc.ping(mc.player) + " видно=" + dev.mog.client.core.Mc.canSee(mc.player)); }
+                if (t == 728) { mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
+                if (t == 736) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] зимний инвентарь"); mc.gui.setScreen(null); }
+                if (t == 740) { mc.player.getInventory().setItem(mc.player.getInventory().getSelectedSlot(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+                    dev.mog.client.core.Modules.get("chat_editor").set(true); dev.mog.client.core.ViewModel.open = true; dev.mog.client.core.ViewModel.cat = 1;
+                    dev.mog.client.core.ViewModel.set(1, "", 4, 90); dev.mog.client.core.ViewModel.set(1, "", 5, 35);
+                    mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)); }
+                if (t == 750) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] View Model: меч боком, ry=" + dev.mog.client.core.ViewModel.get(mc.player.getMainHandItem(), "", "ry") + " группа=" + dev.mog.client.core.ViewModel.cat(mc.player.getMainHandItem())); mc.gui.setScreen(null); }
+                if (t > 756) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }
