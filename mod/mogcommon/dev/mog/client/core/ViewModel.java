@@ -125,7 +125,7 @@ public final class ViewModel {
         if (!open) { box = null; return; }
         String pf = hand == 0 ? "" : "o";
         hits.clear();
-        int rows = KEYS.length, h = 26 + 34 + rows * 22 + 44;
+        int rows = KEYS.length, h = 26 + 34 + rows * 22 + 62;
         int x = g.w() - W - 10, y = Math.max(8, g.h() / 2 - h / 2 - 20);
         box = new int[] { x, y, W, h };
         g.round(x - 1, y - 1, W + 2, h + 2, 0x307C5CFF);
@@ -152,7 +152,7 @@ public final class ViewModel {
             g.text(NAMES[i], x + 10, sy, 0xFFD9D6E4);
             g.text(val, x + W - 10 - g.width(val), sy, 0xFFB79CFF);
             int tx = x + 10, tw = W - 20, ty = sy + 11;
-            double f = (v - lo) / (hi - lo);
+            double f = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
             g.round(tx, ty, tw, 4, 0x26FFFFFF);
             g.round(tx, ty, Math.max(4, (int) (tw * f)), 4, i == dragSlider ? 0xFFA78BFA : 0xFF7C5CFF);
             int kx = tx + (int) (tw * f) - 3; g.round(kx, ty - 2, 7, 8, 0xFFFFFFFF);
@@ -165,18 +165,19 @@ public final class ViewModel {
         boolean rh = mx >= x + 10 && mx < x + 10 + rw && my >= by && my < by + 14;
         g.round(x + 10, by, rw, 14, rh ? 0x60FF5C7C : 0x30FF5C7C); g.text(rs, x + 17, by + 3, 0xFFFFD6DE);
         hits.add(new int[] { x + 10, by, rw, 14, 2, 0 });
-        int px = x + 10 + rw + 6;
+        String hint = cat == 0 ? "Для всех предметов" : "Своё для: " + CATS[cat].toLowerCase();
+        g.text(Plates.fit(g, hint, W - 30 - rw), x + 10 + rw + 8, by + 3, 0xFF7E7891);
+        by += 18;
+        int px = x + 10;
         for (int n = 1; n <= 3; n++) {
-            String t = "Пресет " + n; int pw = (x + W - 10 - px - 8) / 3;
+            String t = "Пресет " + n; int pw = (W - 20 - 8) / 3;
             boolean ph = mx >= px && mx < px + pw && my >= by && my < by + 14, have = hasPreset(n);
             g.round(px, by, pw, 14, ph ? 0x50FFFFFF : have ? 0x357C5CFF : 0x1EFFFFFF);
             String tt = Plates.fit(g, t, pw - 4); g.text(tt, px + pw / 2 - g.width(tt) / 2, by + 3, have ? 0xFFF2F0F8 : 0xFF9893A8);
             hits.add(new int[] { px, by, pw, 14, 3, n });
             px += pw + 4;
         }
-        g.text("ЛКМ — загрузить  •  ПКМ — сохранить", x + 10, by + 20, 0xFF7E7891);
-        String note = cat == 0 ? "Для всех предметов без своей группы" : "Своё положение для: " + CATS[cat].toLowerCase();
-        g.text(Plates.fit(g, note, W - 20), x + 10, by + 31, 0xFF7E7891);
+        g.text(Plates.fit(g, "ЛКМ — загрузить, ПКМ — сохранить", W - 20), x + 10, by + 20, 0xFF7E7891);
     }
 
     /** true — клик съеден окном. */
