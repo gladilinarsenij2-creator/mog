@@ -67,6 +67,9 @@
   async function handle(raw) {
     const t = norm(raw.trim());
     // кнопки помощника: «мод: id ключ значение» — меняет модуль прямо в запущенной игре
+    { const lines = raw.split(/\n|;|(?=мод:)/i).map((x) => x.trim()).filter((x) => /^мод:/i.test(x));
+      if (lines.length > 1) { let n = 0; for (const ln of lines) { const q = ln.match(/^мод:\s*([a-z0-9_]+)\s+([a-z0-9_]+)\s+(\S+)/i); if (q) { api.gameSet(q[1], q[2], q[3]); n++; } }
+        return say('✅ Применил конфиг: <b>' + n + '</b> настроек. В игре всё поменяется через секунду.'); } }
     { const mm = raw.trim().match(/^мод:\s*([a-z0-9_]+)\s+([a-z0-9_]+)\s+(.+)$/i);
       if (mm) { api.gameSet(mm[1], mm[2], mm[3].trim()); return say('✅ Готово — применится в игре через секунду. Если игра не запущена, изменение применится при следующем входе в мир.'); } }
     const done = [];
