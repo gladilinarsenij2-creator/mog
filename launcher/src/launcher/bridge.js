@@ -6,6 +6,7 @@ const media = require('./media');
 
 let server = null, port = 0;
 const token = crypto.randomBytes(12).toString('hex');
+const modQ = []; // изменения модулей для игры: [id, ключ, значение]
 let state = { music: { playing: false, title: '' }, speaking: [], voiceReady: false };
 const outQ = [];
 let onSync = () => {};
@@ -28,8 +29,9 @@ function start(cb) {
         }
         if (g) { try { onSync(g); } catch {} }
         const out = outQ.splice(0, 20);
+        const mods = modQ.splice(0, 50);
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ...state, music, out }));
+        res.end(JSON.stringify({ ...state, music, out, mods }));
       });
     });
     server.listen(0, '127.0.0.1', () => { port = server.address().port; resolve(port); });
@@ -64,6 +66,7 @@ function artFile(url) {
   return '';
 }
 const fileText = () => `${port} ${token}`;
+function modSet(id, key, val) { modQ.push([String(id), String(key), String(val)]); while (modQ.length > 200) modQ.shift(); }
 function setState(s) { state = { ...state, ...s }; }
 function queue(to, body) { outQ.push([to, body]); if (outQ.length > 300) outQ.splice(0, outQ.length - 300); }
-module.exports = { pickMusic, start, fileText, setState, queue };
+module.exports = { pickMusic, start, fileText, setState, queue, modSet };

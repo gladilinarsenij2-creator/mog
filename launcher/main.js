@@ -288,6 +288,7 @@ ipcMain.handle('music:radio', (_e, q) => music.radio({ q: String(q || '').slice(
 ipcMain.handle('music:chart', (_e, id) => music.chart(String(id)));
 // ---------- мост с игрой ----------
 ipcMain.on('bridge:state', (_e, s) => bridge.setState(s));
+ipcMain.on('bridge:mod', (_e, id, key, val) => bridge.modSet(id, key, val));
 ipcMain.on('bridge:send', (_e, to, body) => bridge.queue(String(to), String(body).slice(0, 220)));
 ipcMain.handle('skin:save', (_e, d) => {
   if (!d) { db.skin = null; save(db); return { ok: true }; }
