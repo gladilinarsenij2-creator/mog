@@ -56,7 +56,7 @@ public final class Profiles {
         new Builtin("Crimson Contrast", "Красный акцент, непрозрачные плашки, яркие удары и предупреждение о здоровье",
             new B().look(0.85, 100, true, 6, 4, 3).on("hit_color", true).set("hit_color", "color", 3)
                 .on("low_hp", true).set("low_hp", "hp", 5).on("block_overlay", true).set("block_overlay", "color", 4).set("block_overlay", "fill", 26)
-                .on("target_ring", true).set("target_ring", "style", 0).on("kill_effect", true).on("sky", false).p),
+                .on("target_ring", true).set("target_ring", "style", 2).on("kill_effect", true).on("sky", false).p),
         new Builtin("Frost", "Зима: снегопад и иней на траве, ледяные круги прыжка, бирюзовое небо",
             new B().look(0.80, 75, true, 6, 4, 2).set("hud_style", "look", 2).on("weather", true).set("weather", "mode", 5).set("weather", "frost", 80)
                 .on("sky", true).set("sky", "color", 4).on("world_particles", true).set("world_particles", "type", 1).set("world_particles", "amount", 5)
@@ -99,13 +99,13 @@ public final class Profiles {
                 .on("hand_glow", true).set("hand_glow", "color", 0).on("china_hat", true).set("china_hat", "style", 1).set("china_hat", "alpha", 45)
                 .on("sky", true).set("sky", "color", 5).p),
         new Builtin("PvP Лёд", "Голубой круг у цели, ледяные кристаллы за спиной, иней от прыжков, бирюзовое небо",
-            new B().look(0.78, 80, true, 6, 4, 2).on("target_ring", true).set("target_ring", "style", 1).set("target_ring", "color", 2)
+            new B().look(0.78, 80, true, 6, 4, 2).on("target_ring", true).set("target_ring", "style", 2).set("target_ring", "color", 2)
                 .on("trails", true).set("trails", "type", 5).set("trails", "client_color", false).set("trails", "color1", 2).set("trails", "second", true).set("trails", "color2", 6)
                 .on("jump_circles", true).set("jump_circles", "style", 1).set("jump_circles", "color", 1)
                 .on("hit_color", true).set("hit_color", "color", 2).on("block_overlay", true).set("block_overlay", "color", 3).set("block_overlay", "fill", 14)
                 .on("hand_glow", true).set("hand_glow", "color", 6).on("sky", true).set("sky", "color", 4).p),
         new Builtin("PvP Закат", "Радужные уголки на цели, аврора из оранжевого в розовый, закатное небо, тёплые удары",
-            new B().look(0.82, 88, true, 6, 4, 5).on("target_ring", true).set("target_ring", "style", 0).set("target_ring", "color", 1)
+            new B().look(0.82, 88, true, 6, 4, 5).on("target_ring", true).set("target_ring", "style", 2).set("target_ring", "color", 1)
                 .on("trails", true).set("trails", "type", 6).set("trails", "client_color", false).set("trails", "color1", 5).set("trails", "second", true).set("trails", "color2", 1)
                 .on("jump_circles", true).set("jump_circles", "style", 0).set("jump_circles", "color", 0)
                 .on("hit_color", true).set("hit_color", "color", 5).on("block_overlay", true).set("block_overlay", "color", 2).set("block_overlay", "fill", 16)
@@ -118,7 +118,7 @@ public final class Profiles {
                 .on("block_overlay", true).set("block_overlay", "color", 4).set("block_overlay", "fill", 20)
                 .on("hand_glow", true).set("hand_glow", "color", 2).on("sky", false).p),
         new Builtin("PvP Звёзды", "Ночное небо со звёздами, звёздный след, снежинки от прыжков, фиолетовый круг у цели и шапка",
-            new B().look(0.78, 85, true, 6, 4, 0).on("target_ring", true).set("target_ring", "style", 1).set("target_ring", "color", 3)
+            new B().look(0.78, 85, true, 6, 4, 0).on("target_ring", true).set("target_ring", "style", 2).set("target_ring", "color", 3)
                 .on("trails", true).set("trails", "type", 0).on("jump_circles", true).set("jump_circles", "style", 2).set("jump_circles", "color", 2)
                 .on("world_particles", true).set("world_particles", "type", 3).set("world_particles", "amount", 4)
                 .on("china_hat", true).set("china_hat", "style", 0).set("china_hat", "alpha", 55)

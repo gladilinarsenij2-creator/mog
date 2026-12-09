@@ -446,10 +446,18 @@ public final class Features {
     // ---------- цвет урона ----------
     /** Перекрасить текстуру урона: ставит мод при создании OverlayTexture. */
     public static java.util.function.IntConsumer overlayHook; private static int overlayCur = 0xB2FF0000;
+    private static final int[] HIT_COLS = { 0x8B5CF6, 0xF472B6, 0x22D3EE, 0xFFFFFF, 0x4ADE80, 0xFACC15, 0xEF4444, 0xF97316 };
+    /** Контур вокруг того, кого только что ударил (цвет из «Подсветка при ударе»), 0 — нет. Только на миг после удара по нему. */
+    public static int hitGlowColor(Object entity) {
+        if (entity == null || entity != lastTarget || !Modules.on("hit_color")) return 0;
+        Module hm = Modules.get("hit_color");
+        if (!hm.s("outline").bool || System.currentTimeMillis() - lastHitAt > hm.s("time").num) return 0;
+        return HIT_COLS[hm.s("color").mode];
+    }
     private static void hitColorTick() {
         if (overlayHook == null) return;
-        int[] cols = { 0x8B5CF6, 0xF472B6, 0x22D3EE, 0xFFFFFF, 0x4ADE80, 0xFACC15 };
-        int want = Modules.on("hit_color") ? 0xB2000000 | cols[Modules.get("hit_color").s("color").mode] : 0xB2FF0000;
+        Module hm = Modules.get("hit_color");
+        int want = Modules.on("hit_color") && hm.s("tint").bool ? 0xB2000000 | HIT_COLS[hm.s("color").mode] : 0xB2FF0000;
         if (want != overlayCur) { overlayCur = want; overlayHook.accept(want); }
     }
 

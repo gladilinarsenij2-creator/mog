@@ -362,8 +362,13 @@ public final class WorldFx {
         } else if (style == 1) { // круг
             arc(out, x, y, z, u, v, R * 0.92 - th, R * 0.92, 0, Math.PI * 2, argb(235, col), argb(235, col), 48);
             arc(out, x, y, z, u, v, R * 0.92, R * 0.92 + th * 2.5, 0, Math.PI * 2, argb(70, col), argb(0, col), 48);
-        } else if (style == 2) { // квадрат
+        } else if (style == 2) { // квадрат: крутится, с мягкой заливкой внутри и свечением по краям
             double rot = t * 0.6 * spd + Math.PI / 4;
+            double[][] cs = new double[4][];
+            for (int i = 0; i < 4; i++) { double ca = rot + i * Math.PI / 2; cs[i] = p2(x, y, z, u, v, Math.cos(ca) * R, Math.sin(ca) * R); }
+            int fa = (int) (26 + 14 * Math.sin(t * 3));
+            quad(out, cs[0], cs[1], cs[2], cs[3], argb(fa, col), argb(fa, col), argb(fa, col), argb(fa, col));
+            quad(out, cs[3], cs[2], cs[1], cs[0], argb(fa, col), argb(fa, col), argb(fa, col), argb(fa, col));
             for (int i = 0; i < 4; i++) {
                 double ca = rot + i * Math.PI / 2, na = ca + Math.PI / 2;
                 double[] C = { Math.cos(ca) * R, Math.sin(ca) * R }, N = { Math.cos(na) * R, Math.sin(na) * R };

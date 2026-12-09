@@ -250,7 +250,11 @@ public final class MogSelfTest {
                 if (t == 686) { mc.gui.setScreen(new MogPulseScreen(null, dev.mog.client.core.PulseGui.Page.STUDIO)); dev.mog.client.core.StudioGui.test(6); }
                 if (t == 694) { int ok = 0; for (int i = 0; i < dev.mog.client.core.Profiles.ALL.length; i++) { try { dev.mog.client.core.Profiles.apply(i); ok++; } catch (Throwable e) { System.out.println("[MOGTEST] ошибка профиля " + dev.mog.client.core.Profiles.ALL[i].name() + ": " + e); } } System.out.println("[MOGTEST] профили применены: " + ok + "/" + dev.mog.client.core.Profiles.ALL.length); }
                 if (t == 696) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] меню: гладкий текст"); mc.gui.setScreen(null); }
-                if (t > 702) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 698) { mc.getConnection().sendCommand("summon husk ^ ^ ^3 {NoAI:1b,PersistenceRequired:1b}"); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }
+                if (t == 708) { var tr = dev.mog.client.core.Modules.get("target_ring"); tr.set(true); tr.s("style").mode = 2; dev.mog.client.core.Modules.get("hit_color").set(true);
+                    for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.monster.zombie.Husk h && h.distanceTo(mc.player) < 5) { dev.mog.client.core.Features.onAttack(h); System.out.println("[MOGTEST] удар: цвет контура " + Integer.toHexString(dev.mog.client.core.Features.hitGlowColor(h))); break; } }
+                if (t == 711) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] наводка квадрат + подсветка при ударе"); }
+                if (t > 716) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

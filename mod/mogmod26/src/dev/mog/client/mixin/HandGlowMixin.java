@@ -57,7 +57,7 @@ public class HandGlowMixin {
     private static net.minecraft.client.renderer.texture.TextureAtlasSprite mogWhite;
     /** Клетки контура берём прямо из боковых граней предмета: за каждой гранью — пустая клетка снаружи формы. */
     private static boolean[] mog$edges(List<?> qs) {
-        boolean[] ring = new boolean[18 * 18]; // с запасом в 1 клетку по краям
+        boolean[] ring = new boolean[18 * 18], solid = new boolean[18 * 18]; // с запасом в 1 клетку по краям
         for (Object o : qs) {
             BakedQuad q = (BakedQuad) o; var dir = q.direction();
             if (dir == net.minecraft.core.Direction.NORTH || dir == net.minecraft.core.Direction.SOUTH) continue;
@@ -65,13 +65,22 @@ public class HandGlowMixin {
             for (int i = 0; i < 4; i++) { var v = q.position(i); x0 = Math.min(x0, v.x()); x1 = Math.max(x1, v.x()); y0 = Math.min(y0, v.y()); y1 = Math.max(y1, v.y()); }
             int cx0 = Math.round(x0 * 16), cx1 = Math.round(x1 * 16), cy0 = Math.round(y0 * 16), cy1 = Math.round(y1 * 16);
             switch (dir) {
-                case UP -> { for (int c = cx0; c < Math.max(cx1, cx0 + 1); c++) mog$set(ring, c, cy0); }
-                case DOWN -> { for (int c = cx0; c < Math.max(cx1, cx0 + 1); c++) mog$set(ring, c, cy0 - 1); }
-                case EAST -> { for (int r = cy0; r < Math.max(cy1, cy0 + 1); r++) mog$set(ring, cx0, r); }
-                case WEST -> { for (int r = cy0; r < Math.max(cy1, cy0 + 1); r++) mog$set(ring, cx0 - 1, r); }
+                case UP -> { for (int c = cx0; c < Math.max(cx1, cx0 + 1); c++) { mog$set(ring, c, cy0); mog$set(solid, c, cy0 - 1); } }
+                case DOWN -> { for (int c = cx0; c < Math.max(cx1, cx0 + 1); c++) { mog$set(ring, c, cy0 - 1); mog$set(solid, c, cy0); } }
+                case EAST -> { for (int r = cy0; r < Math.max(cy1, cy0 + 1); r++) { mog$set(ring, cx0, r); mog$set(solid, cx0 - 1, r); } }
+                case WEST -> { for (int r = cy0; r < Math.max(cy1, cy0 + 1); r++) { mog$set(ring, cx0 - 1, r); mog$set(solid, cx0, r); } }
                 default -> {}
             }
         }
+        // уголки: на лесенках (диагональ клинка) клетки контура касаются только углами — заполняем угол, чтобы линия была сплошной и ровной
+        boolean[] add = new boolean[18 * 18];
+        for (int r = 0; r < 18; r++) for (int c = 0; c < 18; c++) {
+            int i = r * 18 + c; if (ring[i] || solid[i]) continue;
+            boolean L = c > 0 && ring[i - 1], R = c < 17 && ring[i + 1], D = r > 0 && ring[i - 18], U = r < 17 && ring[i + 18];
+            if ((L || R) && (U || D)) add[i] = true;
+        }
+        for (int i = 0; i < add.length; i++) if (add[i]) ring[i] = true;
+        for (int i = 0; i < ring.length; i++) if (solid[i]) ring[i] = false;
         return ring;
     }
     private static void mog$set(boolean[] r, int c, int row) { if (c >= -1 && c <= 16 && row >= -1 && row <= 16) r[(row + 1) * 18 + c + 1] = true; }

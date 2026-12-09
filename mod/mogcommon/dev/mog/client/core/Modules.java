@@ -75,7 +75,7 @@ public final class Modules {
             .add(Setting.num("alpha", "Прозрачность", 255, 20, 255, 5).onChange(s -> { Cross.alpha = (int) s.num; Cross.save(); }));
         m("full_bright", "Яркость", V, true, "Светло в темноте").bind(() -> MogSettings.fullbright, v -> MogSettings.fullbright = v);
         m("target_ring", "Наводка на цели", V, true, "Круг вокруг соперника по центру тела, размером с хитбокс, как в Pulse. При ударе вспыхивает")
-            .add(Setting.mode("style", "Режим", 0, "Уголки", "Круг", "Квадрат", "Призраки"))
+            .add(Setting.mode("style", "Режим", 2, "Уголки", "Круг", "Квадрат", "Призраки"))
             .add(Setting.mode("color", "Цвет", 0, "Белый", "Радуга", "Голубой", "Фиолетовый"))
             .add(Setting.num("width", "Жирность", 2, 1, 4, 1))
             .add(Setting.bool("marker", "Метка над головой", true))
@@ -109,8 +109,11 @@ public final class Modules {
             if (get("kill_effect").s("type").mode == 11) { double lx = l[0] / n, lz = l[2] / n; Bukhanka.start(p[0] + lx * 6, p[1], p[2] + lz * 6, -lz, lx, null); return; }
             WorldFx.onKill(p[0] + l[0] / n * 7, p[1], p[2] + l[2] / n * 7); };
         m("clear_water", "Без тумана в воде и лаве", V, true, "Под водой и в лаве нет мутного тумана — видно далеко (No Fluid)");
-        m("hit_color", "Цвет урона", V, false, "Свой цвет, которым подсвечивается игрок или моб при ударе (вместо красного)")
-            .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Розовый", "Голубой", "Белый", "Зелёный", "Жёлтый"));
+        m("hit_color", "Подсветка при ударе", V, true, "Кого ударил — игрок или моб — на миг подсвечивается выбранным цветом: окрашивается и обводится контуром")
+            .add(Setting.mode("color", "Цвет", 0, "Фиолетовый", "Розовый", "Голубой", "Белый", "Зелёный", "Жёлтый", "Красный", "Оранжевый"))
+            .add(Setting.bool("tint", "Окрашивать (вместо красного)", true))
+            .add(Setting.bool("outline", "Контур вокруг", true))
+            .add(Setting.num("time", "Сколько держится, мс", 600, 200, 1500, 50));
         m("hit_sound", "Звук удара", V, false, "Свой звук при ударе по сопернику (слышишь только ты)")
             .add(Setting.mode("sound", "Звук", 0, "Колокольчик", "Опыт", "Аметист", "Клик", "Стекло", "Наковальня"))
             .add(Setting.num("volume", "Громкость", 0.7, 0.1, 1, 0.05));
@@ -397,7 +400,7 @@ public final class Modules {
         return false;
     }
     public static double hudScale() { Module m = get("hud_size"); return m != null && m.on() ? m.s("scale").num : 1.0; }
-    private static int fixLevel = 1;
+    private static int fixLevel = 2;
     public static void load() {
         // настройки прицела держим в одном месте
         try (Reader r = Files.newBufferedReader(file())) {
@@ -408,7 +411,12 @@ public final class Modules {
             if (Integer.parseInt(p.getProperty("fix", "0")) < 1) {
                 get("streamer").set(false);
                 if (get("target_ring").s("style").mode == 2) get("target_ring").s("style").mode = 0;
-                fixLevel = 1; save();
+            }
+            // 2.72: наводка — квадрат (как просили), подсветка при ударе включена
+            if (Integer.parseInt(p.getProperty("fix", "0")) < 2) {
+                get("target_ring").s("style").mode = 2;
+                get("hit_color").set(true);
+                fixLevel = 2; save();
             }
         } catch (Exception ignored) {}
         // прицел берём только из его файла (его пишет лаунчер) — старые значения из модулей не перебивают
