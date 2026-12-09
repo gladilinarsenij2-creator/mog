@@ -616,7 +616,7 @@ public final class Features {
         try { PvpVisuals.winterHotbar(g); } catch (Throwable ignored) {}
         try { hotbarOverlay(g); } catch (Throwable ignored) {}
         try { if (Modules.on("target_plate")) PvpVisuals.headPlate(g); } catch (Throwable ignored) {}
-        try { if (Modules.on("pvp_status")) PvpVisuals.pvpStatus(g); } catch (Throwable ignored) {} HudLayout.flush();
+        try { if (Modules.on("pvp_status") && Modules.get("pvp_status").s("where").mode == 1) PvpVisuals.pvpStatus(g); } catch (Throwable ignored) {} HudLayout.flush();
         if (Modules.on("target_hud")) targetHud(g); HudLayout.flush();
         if (Modules.on("use_progress")) useProgress(g, cx, cy + 14);
         int below = cy + 22;

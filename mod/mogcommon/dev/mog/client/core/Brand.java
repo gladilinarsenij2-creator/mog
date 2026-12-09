@@ -49,7 +49,9 @@ public final class Brand {
     public static int island(Gx g, boolean draw, Object player, String nick, int ping, int fps, String time) {
         final int H = 17, PAD = 7;
         String name = "Hit Launcher", sep = "  /  ";
-        String tail = (ping >= 0 ? sep + ping + " ms" : "") + (fps >= 0 ? sep + fps + " FPS" : "") + (time != null ? sep + time : "");
+        int kd = PvpVisuals.kdInIsland();
+        String kds = kd >= 0 ? "КД " + kd + " сек" : null;
+        String tail = (kds != null ? sep + kds : "") + (ping >= 0 ? sep + ping + " ms" : "") + (fps >= 0 ? sep + fps + " FPS" : "") + (time != null ? sep + time : "");
         int w = PAD + 10 + 5 + g.widthB(name) + g.width(tail) + PAD + 2;
         if (!draw) return w;
         pill(g, 0, 0, w, H, 0x2CFFFFFF);
@@ -57,6 +59,12 @@ public final class Brand {
         int x = PAD;
         flame(g, x, 3, 10, Plates.ACC & 0xFFFFFF, 1f); x += 10 + 5;
         g.textB(name, x, 5, 0xFFFFFFFF); x += g.widthB(name);
+        if (kds != null) {
+            g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep);
+            float pulse = kd <= 5 ? (float) (0.55 + 0.45 * Math.sin(System.currentTimeMillis() / 110.0)) : 1f;
+            int c = kd <= 5 ? 0xFFFFE066 : 0xFFFF5C6C;
+            g.text(kds, x, 5, ((int) (255 * pulse) << 24) | (c & 0xFFFFFF)); x += g.width(kds);
+        }
         if (ping >= 0) { g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep); g.text(ping + " ms", x, 5, 0xFFE9E7F0); x += g.width(ping + " ms"); }
         if (fps >= 0) { g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep); g.text(fps + " FPS", x, 5, 0xFFE9E7F0); x += g.width(fps + " FPS"); }
         if (time != null) { g.text(sep, x, 5, 0xFF6E6A7C); x += g.width(sep); g.text(time, x, 5, 0xFFE9E7F0); }

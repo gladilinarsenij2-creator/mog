@@ -130,6 +130,23 @@ public final class PvpVisuals {
         return null;
     }
 
+    /** Секунды КД (PvP режима) для плашки Hit Launcher, -1 — КД нет или показывать не надо. */
+    public static int kdInIsland() {
+        try {
+            if (!Modules.on("pvp_status") || Modules.get("pvp_status").s("where").mode != 0 || !Mc.inGame()) return -1;
+            return kdSeconds(Modules.get("pvp_status").s("own").bool);
+        } catch (Throwable e) { return -1; }
+    }
+    static int kdSeconds(boolean own) {
+        Object[] sv = serverPvp();
+        if (sv != null) return Math.max(0, (Integer) sv[1]);
+        if (own) {
+            long last = Math.max(Features.lastHit(), Features.lastHurt()), left = 20000 - (System.currentTimeMillis() - last);
+            if (last > 0 && left > 0) return (int) Math.ceil(left / 1000.0);
+        }
+        return -1;
+    }
+
     public static void pvpStatus(Gx g) {
         Module m = Modules.get("pvp_status");
         long now = System.currentTimeMillis();
