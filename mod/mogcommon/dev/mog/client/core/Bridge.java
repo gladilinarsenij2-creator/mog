@@ -126,6 +126,9 @@ public final class Bridge {
                 resultsTitle = str(mu, "resultsTitle");
                 if (mu.has("results")) { java.util.List<String[]> rl = new java.util.ArrayList<>(); for (JsonElement e : mu.getAsJsonArray("results")) { JsonArray a = e.getAsJsonArray(); rl.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString(), a.size() > 2 ? a.get(2).getAsString() : "" }); } results = rl; }
             }
+            if (j.has("ai")) for (JsonElement e : j.getAsJsonArray("ai")) { try { JsonObject o = e.getAsJsonObject(); java.util.List<String[]> acts = new java.util.ArrayList<>();
+                if (o.has("a")) for (JsonElement x : o.getAsJsonArray("a")) { JsonArray a = x.getAsJsonArray(); if (a.size() >= 2) acts.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString() }); }
+                AiChat.reply(str(o, "t"), acts); } catch (Exception ignored) {} }
             if (j.has("mods")) for (JsonElement e : j.getAsJsonArray("mods")) { JsonArray a = e.getAsJsonArray(); if (a.size() >= 3) modIn.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString(), a.get(2).getAsString() }); }
             if (j.has("out")) for (JsonElement e : j.getAsJsonArray("out")) { JsonArray a = e.getAsJsonArray(); outbox.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString() }); }
             if (j.has("speaking")) { Set<String> s = new HashSet<>(); for (JsonElement e : j.getAsJsonArray("speaking")) s.add(e.getAsString().toLowerCase(Locale.ROOT)); speaking = s; }

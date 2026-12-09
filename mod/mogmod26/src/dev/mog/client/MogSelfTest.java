@@ -267,7 +267,9 @@ public final class MogSelfTest {
                 if (t == 750) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] View Model: меч боком, ry=" + dev.mog.client.core.ViewModel.get(mc.player.getMainHandItem(), "", "ry") + " группа=" + dev.mog.client.core.ViewModel.cat(mc.player.getMainHandItem())); mc.gui.setScreen(null); }
                 if (t == 751) { MogCosmetics.myHat = "crown_royal"; mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); }
                 if (t == 755) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] новая корона"); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }
-                if (t > 758) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 757) { dev.mog.client.core.AiChat.ask("сделай лёд", null); dev.mog.client.core.AiChat.reply("Конфиг «Лёд»: зимний инвентарь, ледяные сердца, снежинки и голубые эффекты.", java.util.List.of(new String[] { "Применить «Лёд»", "мод: winter_ui on 1" }, new String[] { "Отмена", "мод: winter_ui on 0" })); dev.mog.client.core.AiChat.open = true; mc.gui.setScreen(new MogPulseScreen()); }
+                if (t == 763) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] помощник в правом шифте"); mc.gui.setScreen(null); }
+                if (t > 766) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }

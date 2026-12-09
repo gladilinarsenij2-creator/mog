@@ -98,6 +98,90 @@ public final class PulseGui {
         dock(g, mx, my);
         if ((bindFor != null || zoomBind) && page == Page.MODULES) bindPopup(g);
         if (settingsFor != null && page == Page.MODULES) settingsPanel(g, mx, my);
+        if (AiChat.open) aiPanel(g, mx, my);
+    }
+
+    // ---------- помощник (свой значок-искра, не чужой логотип) ----------
+    private void aiIcon(Gx g, int x, int y, boolean hot) {
+        g.round(x, y, 16, 16, hot ? 0xFF8E70FF : 0xFF2A2340);
+        int c = 0xFFFFFFFF, cx = x + 8, cy = y + 8;
+        long t = System.currentTimeMillis(); int p = (int) ((t / 300) % 2);
+        g.fill(cx - 1, cy - 5, cx + 1, cy + 5, c); g.fill(cx - 5, cy - 1, cx + 5, cy + 1, c);
+        g.fill(cx - 2, cy - 2, cx + 2, cy + 2, c);
+        g.fill(x + 12, y + 3, x + 13 + p, y + 4 + p, 0xFFFDE68A);
+        aiRect = new int[] { x, y, 16, 16 };
+    }
+    private int[] aiRect, aiBox, aiInput;
+    private final java.util.List<Object[]> aiBtns = new java.util.ArrayList<>();
+    private java.util.List<String> aiWrap(Gx g, String text, int w) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String para : text.split("\n")) {
+            StringBuilder line = new StringBuilder();
+            for (String word : para.split(" ")) {
+                String tryS = line.length() == 0 ? word : line + " " + word;
+                if (g.width(tryS) > w && line.length() > 0) { out.add(line.toString()); line = new StringBuilder(word); } else { line = new StringBuilder(tryS); }
+            }
+            out.add(line.toString());
+        }
+        return out;
+    }
+    private void aiPanel(Gx g, int mx, int my) {
+        AiChat.timedOut();
+        int W = Math.min(240, pw - 40), x = px + pw - W - 8, y = py + 28, H = ph - 36;
+        aiBox = new int[] { x, y, W, H };
+        g.round(x - 1, y - 1, W + 2, H + 2, 0x507C5CFF);
+        g.round(x, y, W, H, 0xF7121019);
+        aiIcon(g, x + 8, y + 7, true);
+        g.textB("Помощник", x + 30, y + 11, TXT);
+        g.text("×", x + W - 14, y + 10, in(mx, my, x + W - 18, y + 6, 14, 14) ? TXT : DIM);
+        // сообщения снизу вверх
+        aiBtns.clear();
+        int inY = y + H - 24, bottom = inY - 6, top = y + 28, cy = bottom;
+        java.util.List<AiChat.Msg> msgs; synchronized (AiChat.log) { msgs = new java.util.ArrayList<>(AiChat.log); }
+        if (msgs.isEmpty()) {
+            String hint = "Привет! Спроси что угодно: «сделай неон», «убери тряску», «табличку больше», «как поднять фпс». Изменения применятся сразу в игре.";
+            int hy = top + 6; for (String l : aiWrap(g, hint, W - 24)) { g.text(l, x + 12, hy, DIM); hy += 11; }
+        }
+        if (AiChat.waiting) { String d = ".".repeat(1 + (int) ((System.currentTimeMillis() / 300) % 3)); cy -= 16; g.round(x + 8, cy, 30, 14, 0xFF241F33); g.text(d, x + 15, cy + 3, TXT); cy -= 4; }
+        for (int i = msgs.size() - 1; i >= 0 && cy > top; i--) {
+            AiChat.Msg m = msgs.get(i);
+            java.util.List<String> lines = aiWrap(g, m.text, W - 40);
+            int bw = 0; for (String l : lines) bw = Math.max(bw, g.width(l)); bw += 14;
+            int bh = lines.size() * 11 + 8 + (m.acts.isEmpty() ? 0 : 4 + ((m.acts.size() + 1) / 2) * 16);
+            if (!m.acts.isEmpty()) bw = W - 24;
+            cy -= bh;
+            if (cy < top) break;
+            int bx = m.me ? x + W - 8 - bw : x + 8;
+            g.round(bx, cy, bw, bh, m.me ? 0xFF7C5CFF : 0xFF221E30);
+            int ly = cy + 5; for (String l : lines) { g.text(l, bx + 7, ly, 0xFFF2F0F8); ly += 11; }
+            if (!m.acts.isEmpty()) {
+                int ax = bx + 6, ay = ly + 2, aw = (bw - 16) / 2;
+                for (int k = 0; k < m.acts.size(); k++) {
+                    String[] a = m.acts.get(k); int bxx = ax + (k % 2) * (aw + 4), byy = ay + (k / 2) * 16;
+                    boolean h = in(mx, my, bxx, byy, aw, 14);
+                    g.round(bxx, byy, aw, 14, h ? 0xFF8E70FF : 0xFF3A2F5C);
+                    String lab = Plates.fit(g, a[0], aw - 8); g.text(lab, bxx + aw / 2 - g.width(lab) / 2, byy + 3, 0xFFFFFFFF);
+                    aiBtns.add(new Object[] { new int[] { bxx, byy, aw, 14 }, a });
+                }
+            }
+            cy -= 6;
+        }
+        // поле ввода
+        aiInput = new int[] { x + 8, inY, W - 16, 18 };
+        g.round(x + 8, inY, W - 16, 18, 0xFF1C1B23);
+        String shown = AiChat.input.isEmpty() ? "Напиши помощнику…" : AiChat.input;
+        String fit = shown; while (g.width(fit) > W - 40 && fit.length() > 1) fit = fit.substring(1);
+        g.text(fit + (!AiChat.input.isEmpty() && (System.currentTimeMillis() / 500) % 2 == 0 ? "_" : ""), x + 14, inY + 5, AiChat.input.isEmpty() ? DIM : TXT);
+        Icons.draw(g, "check", x + W - 22, inY + 4, AiChat.input.isEmpty() ? DIM : ACC);
+    }
+    private boolean aiClick(double mx, double my) {
+        if (aiRect != null && in(mx, my, aiRect[0], aiRect[1], aiRect[2], aiRect[3]) && !(AiChat.open && aiBox != null && in(mx, my, aiBox[0], aiBox[1], aiBox[2], aiBox[3]))) { AiChat.open = !AiChat.open; return true; }
+        if (!AiChat.open || aiBox == null) return false;
+        if (!in(mx, my, aiBox[0], aiBox[1], aiBox[2], aiBox[3])) return false;
+        if (in(mx, my, aiBox[0] + aiBox[2] - 18, aiBox[1] + 6, 14, 14)) { AiChat.open = false; return true; }
+        for (Object[] b : aiBtns) { int[] r = (int[]) b[0]; String[] a = (String[]) b[1]; if (in(mx, my, r[0], r[1], r[2], r[3])) { AiChat.ask(a[1], a[0]); return true; } }
+        if (aiInput != null && in(mx, my, aiInput[0] + aiInput[2] - 24, aiInput[1], 24, 18)) { AiChat.ask(AiChat.input, null); AiChat.input = ""; }
+        return true;
     }
 
     private void logo(Gx g, int x, int y) { g.image("textures/gui/logo.png", x - 1, y - 2, 12, 12, 0, 0, 64, 64, 64, 64); }
@@ -129,7 +213,7 @@ public final class PulseGui {
         // кнопки: «Меч и руки» и «Редактор HUD» (короче, если мало места)
         {
             String hl = "Меч и руки", el = "Редактор HUD";
-            int hw = g.width(hl) + 22, ew = g.width(el) + 22, right = ix - 8;
+            int hw = g.width(hl) + 22, ew = g.width(el) + 22, right = ix - 8 - 20;
             if (page == Page.CONFIGS) right = px + pw - 64 - (g.width(Modules.activeConfig) + 22) - 8;
             if (right - hw - ew - 6 < tx) { hl = "Меч"; el = "HUD"; hw = g.width(hl) + 22; ew = g.width(el) + 22; }
             int ex = right - ew, hx = ex - 5 - hw;
@@ -138,6 +222,7 @@ public final class PulseGui {
             g.round(ex, py + 6, ew, 16, eh ? 0xFF8E70FF : ACC); Icons.draw(g, "sliders", ex + 6, py + 10, 0xFFFFFFFF); g.text(el, ex + 17, py + 10, 0xFFFFFFFF);
             handRect = new int[] { hx, py + 6, hw, 16 }; editRect = new int[] { ex, py + 6, ew, 16 };
         }
+        aiIcon(g, ix - 22, py + 6, in(mx, my, ix - 22, py + 6, 16, 16) || AiChat.open);
         if (page == Page.MODULES) Icons.draw(g, "search", ix, py + 10, query != null || in(mx, my, ix - 2, py + 7, 12, 14) ? TXT : DIM);
         Icons.draw(g, "gear", ix + 16, py + 10, in(mx, my, ix + 14, py + 7, 12, 14) ? TXT : DIM);
         g.round(px + pw - 28, py + 6, 18, 18, 0xFF000000);
@@ -882,6 +967,7 @@ public final class PulseGui {
     // ---------------- ввод ----------------
     public boolean click(double mx, double my, int button) {
         if (page == Page.STUDIO) { try { return studio.click(mx, my, button); } catch (Throwable t) { crashGuard(t); return true; } }
+        if (aiClick(mx, my)) return true;
         if (bindFor != null || zoomBind || bindCmd >= 0) {
             if (button >= 2) { setBind(1000 + button); return true; }
             bindFor = null; zoomBind = false; bindCmd = -1; return true;
@@ -1025,6 +1111,13 @@ public final class PulseGui {
     /** Возвращает true, если клавишу обработали. */
     public boolean key(int key) {
         if (page == Page.STUDIO) { if (key == 344) { close.run(); return true; } try { return studio.key(key); } catch (Throwable t) { crashGuard(t); return true; } }
+        if (AiChat.open) {
+            if (key == 256) { AiChat.open = false; return true; }
+            if (key == 259) { if (!AiChat.input.isEmpty()) AiChat.input = AiChat.input.substring(0, AiChat.input.length() - 1); return true; }
+            if (key == 257 || key == 335) { AiChat.ask(AiChat.input, null); AiChat.input = ""; return true; }
+            if (key == 344) { close.run(); return true; }
+            return true;
+        }
         if (musicQuery != null) {
             if (key == 256) musicQuery = null;
             else if (key == 259 && !musicQuery.isEmpty()) musicQuery = musicQuery.substring(0, musicQuery.length() - 1);
@@ -1081,6 +1174,7 @@ public final class PulseGui {
     }
     public boolean chr(String s) {
         if (page == Page.STUDIO) { try { return studio.chr(s); } catch (Throwable t) { crashGuard(t); return true; } }
+        if (AiChat.open) { if (AiChat.input.length() < 200) AiChat.input += s; return true; }
         if (musicQuery != null) { if (musicQuery.length() < 60) musicQuery += s; return true; }
         if (teamName != null) { if (teamName.length() < 20) teamName += s; return true; }
         if (inviting) { if (inviteQ.length() < 16 && s.matches("[A-Za-z0-9_]+")) inviteQ += s; return true; }
