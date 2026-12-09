@@ -61,7 +61,7 @@ public final class PvpVisuals {
             float px = (float) s[0], py = (float) s[1];
             g.pushAt(px, py, k);
             int bx = Math.round(px - w / 2f), by = Math.round(py - H);
-            float al = Math.min(1f, plateA);
+            float al = want ? 1f : Math.min(1f, plateA);
             int bgc = m.s("border").mode == 0 ? 0xB389EA : bord & 0xFFFFFF;
             int W = 0xFFFFFFFF, mid = by + H / 2;
             g.round(bx, by, w, H, a(0xFF000000 | bgc, al));
