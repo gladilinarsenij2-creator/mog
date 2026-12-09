@@ -190,7 +190,7 @@
 
     if (done.length) return say('✅ Сделал: <b>' + done.map(esc).join('</b>, <b>') + '</b>.');
     // база знаний: ищем самый подходящий ответ
-    const kb = (window.MOG_KB || []).concat(window.MOG_KB_EXTRA || [], window.MOG_KB_ACT || []);
+    const kb = (window.MOG_KB || []).concat(window.MOG_KB_EXTRA || [], window.MOG_KB_ACT || [], window.MOG_KB_CFG || []);
     let best = null, bestScore = 0;
     const doIt = /(убер|сдела|постав|включ|выключ|верн|смени|измени|увелич|уменьш|скрой|покаж)/.test(t);
     for (const e of kb) { const sc = e.k.reduce((n, w) => n + (t.includes(w) ? w.length : 0), 0) + (doIt && e.act && e.k.some((w) => t.includes(w)) ? 6 : 0); if (sc > bestScore) { bestScore = sc; best = e; } }
