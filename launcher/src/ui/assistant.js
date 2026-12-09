@@ -187,9 +187,10 @@
 
     if (done.length) return say('✅ Сделал: <b>' + done.map(esc).join('</b>, <b>') + '</b>.');
     // база знаний: ищем самый подходящий ответ
-    const kb = (window.MOG_KB || []).concat(window.MOG_KB_EXTRA || []);
+    const kb = (window.MOG_KB || []).concat(window.MOG_KB_EXTRA || [], window.MOG_KB_ACT || []);
     let best = null, bestScore = 0;
-    for (const e of kb) { const sc = e.k.reduce((n, w) => n + (t.includes(w) ? w.length : 0), 0); if (sc > bestScore) { bestScore = sc; best = e; } }
+    const doIt = /(убер|сдела|постав|включ|выключ|верн|смени|измени|увелич|уменьш|скрой|покаж)/.test(t);
+    for (const e of kb) { const sc = e.k.reduce((n, w) => n + (t.includes(w) ? w.length : 0), 0) + (doIt && e.act && e.k.some((w) => t.includes(w)) ? 6 : 0); if (sc > bestScore) { bestScore = sc; best = e; } }
     if (best && bestScore >= 3) {
       const el = say(best.a);
       if (best.act) el.insertAdjacentHTML('beforeend', '<br>' + best.act.map(([l, c]) => `<button class="ai-act" data-ai="${esc(c)}">${esc(l)}</button>`).join(' '));
@@ -204,10 +205,10 @@
     say('Не совсем понял 🤔 Попробуй так: «собери сборку для пвп», «поставь мод appleskin», «6 гб памяти», «прицел красная точка», «надень крылья дракона». Напиши «что умеешь» — покажу всё.');
   }
 
-  async function send(text) {
+  async function send(text, label) {
     if (busy || !text.trim()) return;
     busy = true;
-    say(esc(text), 'me');
+    say(esc(label || text), 'me');
     const ty = typing(); await wait(350); ty.remove();
     try { await handle(text); } catch (e) { say('❌ ' + errText(e)); }
     busy = false;
@@ -228,7 +229,7 @@
     const chips = ['Собери PvP сборку', 'Сборка для слабого ПК', 'Красивая сборка на 26.2', 'Поставь 6 ГБ памяти', 'Прицел красная точка', 'Надень корону и крылья', 'Что умеешь?'];
     $('#aiChips').innerHTML = chips.map((c) => `<button data-ai="${esc(c)}">${esc(c)}</button>`).join('');
     $('#aiForm').onsubmit = (e) => { e.preventDefault(); const v = $('#aiText').value; $('#aiText').value = ''; send(v); };
-    document.addEventListener('click', (e) => { const b = e.target.closest('[data-ai]'); if (b) send(b.dataset.ai); });
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-ai]'); if (b) send(b.dataset.ai, b.textContent); });
     say(`Привет${state.account ? ', <b>' + esc(state.account.name) + '</b>' : ''}! Я помощник Hit Launcher 🤖\nМогу собрать сборку под PvP (только честные моды), поставить мод, настроить память, прицел, косметику и бинды. Напиши, что нужно, или нажми подсказку снизу.`);
     renderPacks();
   };
