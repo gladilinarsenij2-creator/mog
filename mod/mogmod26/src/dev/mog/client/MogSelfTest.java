@@ -258,13 +258,16 @@ public final class MogSelfTest {
                     dev.mog.client.core.Modules.get("winter_ui").set(true); dev.mog.client.core.Modules.get("pvp_status").set(true); dev.mog.client.core.Modules.get("target_ring").set(false); }
                 if (t == 724) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] табличка над целью + PvP статус + зимний хотбар, пинг=" + dev.mog.client.core.Mc.ping(mc.player) + " видно=" + dev.mog.client.core.Mc.canSee(mc.player)); }
                 if (t == 728) { mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
+                if (t == 729) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] анимация открытия инвентаря"); }
                 if (t == 736) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] зимний инвентарь"); mc.gui.setScreen(null); }
                 if (t == 740) { mc.player.getInventory().setItem(mc.player.getInventory().getSelectedSlot(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
                     dev.mog.client.core.Modules.get("chat_editor").set(true); dev.mog.client.core.ViewModel.open = true; dev.mog.client.core.ViewModel.cat = 1;
                     dev.mog.client.core.ViewModel.set(1, "", 4, 90); dev.mog.client.core.ViewModel.set(1, "", 5, 35);
                     mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)); }
                 if (t == 750) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] View Model: меч боком, ry=" + dev.mog.client.core.ViewModel.get(mc.player.getMainHandItem(), "", "ry") + " группа=" + dev.mog.client.core.ViewModel.cat(mc.player.getMainHandItem())); mc.gui.setScreen(null); }
-                if (t > 756) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
+                if (t == 751) { MogCosmetics.myHat = "crown_royal"; mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); }
+                if (t == 755) { net.minecraft.client.Screenshot.grab(mc, false); System.out.println("[MOGTEST] новая корона"); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }
+                if (t > 758) { stage = 99; System.out.println("[MOGTEST] готово"); mc.stop(); }
             }
         } catch (Throwable e) { System.out.println("[MOGTEST] ошибка: " + e); e.printStackTrace(System.out); stage = 99; }
     }
