@@ -64,7 +64,7 @@ final class MenuView {
         sidebar(s, g, mx, my);
         main(s, g, mx, my);
     }
-    private static int winRight;
+    static int winRight;
     // ---------- стекло: полупрозрачные панели поверх размытой игры ----------
     static boolean glassOn() { try { return Modules.on("menu_glass"); } catch (Throwable e) { return false; } }
     private static float glassK() { try { return (float) (Modules.get("menu_glass").s("opacity").num / 100.0); } catch (Throwable e) { return 1f; } }
@@ -133,7 +133,8 @@ final class MenuView {
         g.round(x0, top, x1 - x0, 24, pan(0xFF0F0E14));
         Icons.draw(g, cat == -2 ? "star" : cat >= 0 ? CAT_ICON[cat] : "grid", x0 + 9, top + 8, StudioGui.acc());
         g.textB(catTitle(), x0 + 22, top + 8, StudioGui.TXT);
-        int sw = Math.min(220, (x1 - x0) / 2), sx = x1 - 8 - sw; boolean sf = StudioGui.focus == 1;
+        int sw = Math.min(220, (x1 - x0) / 2) - 22, sx = x1 - 8 - sw; boolean sf = StudioGui.focus == 1;
+        AiChat.icon(g, sx - 21, top + 4, AiChat.open || (mx >= sx - 21 && mx < sx - 5 && my >= top + 4 && my < top + 20));
         g.round(sx, top + 4, sw, 16, sf ? ctl(0xFF22212B) : ctl(StudioGui.CARD));
         if (sf) s.outline(g, sx, top + 4, sw, 16, StudioGui.alpha(StudioGui.acc(), 0x90));
         Icons.draw(g, "search", sx + 5, top + 8, sf ? StudioGui.TXT : StudioGui.DIM);

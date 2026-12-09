@@ -99,6 +99,7 @@ public final class StudioGui {
         if (menuTab && !profilesTab) { // меню как в макете Figma: одно окно, без отдельной шапки и подсказок
             MenuView.draw(this, g, mx, my);
             if (MenuView.drop != null) MenuView.dropDraw(this, g, mx, my);
+            if (AiChat.open) { int W = 250; AiChat.panel(g, mx, my, MenuView.winRight - W - 6, top + 30, W, bot - top - 36, TXT, DIM, acc()); }
             return;
         }
         header(g, mx, my);
@@ -628,6 +629,7 @@ public final class StudioGui {
     public boolean click(double mx0, double my0, int button) {
         double mx = mx0 / sc, my = my0 / sc;
         lastMx = mx; lastMy = my;
+        if (menuTab && !profilesTab && AiChat.click(mx, my)) return true;
         if (focus == 3) { // модальное окно нового профиля: клик мимо — отмена
             focus = 0; return true;
         }
@@ -654,6 +656,7 @@ public final class StudioGui {
         else if (mx >= rx) rScroll -= amount * 18;
     }
     public boolean key(int key) {
+        if (AiChat.open && menuTab && !profilesTab && key != 344) return AiChat.key(key);
         if (MenuView.binding != null) { if (key != 256) { MenuView.binding.key = key == 261 || key == 259 ? -1 : key; Modules.save(); } MenuView.binding = null; return true; }
         if (MenuView.drop != null && key == 256) { MenuView.drop = null; return true; }
         if (focus > 0) {
@@ -682,6 +685,7 @@ public final class StudioGui {
         return false;
     }
     public boolean chr(String s) {
+        if (AiChat.open && menuTab && !profilesTab) return AiChat.chr(s);
         if (focus == 1) { if (query.length() < 24) { query += s; lScroll = 0; MenuView.scroll = 0; } return true; }
         if (focus == 2 || focus == 3) { if (input.length() < 28) input += s; return true; }
         if (!profilesTab && !s.isBlank()) { focus = 1; query = s; lScroll = 0; MenuView.scroll = 0; return true; } // начал печатать — сразу поиск
