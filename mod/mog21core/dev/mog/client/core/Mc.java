@@ -361,6 +361,8 @@ public final class Mc {
     }
     public static int ping(Object e) { try { var c = mc().method_1562(); if (c == null) return -1; var i = c.method_2871(((net.minecraft.class_1297) e).method_5667()); return i == null ? -1 : i.method_2959(); } catch (Throwable t) { return -1; } }
     public static boolean canSee(Object e) { try { return mc().field_1724.method_6057((net.minecraft.class_1297) e); } catch (Throwable t) { return false; } }
+    /** {еда, броня, воздух, макс. воздух, полоски видны 1/0, макс. ХП} */
+    public static int[] stats() { try { var p = mc().field_1724; return new int[] { p.method_7344().method_7586(), p.method_6096(), p.method_5669(), p.method_5748(), mc().field_1761 != null && mc().field_1761.method_2908() ? 1 : 0, Math.round(p.method_6063()) }; } catch (Throwable t) { return null; } }
     public static Object lookedAt() { var e = mc().field_1692; return e instanceof net.minecraft.class_1309 ? e : null; }
 
     public static final java.util.Set<Object> hidden = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());

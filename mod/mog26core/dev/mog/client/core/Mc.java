@@ -368,6 +368,8 @@ public final class Mc {
     }
     public static int ping(Object e) { try { var c = mc().getConnection(); if (c == null) return -1; var i = c.getPlayerInfo(((Entity) e).getUUID()); return i == null ? -1 : i.getLatency(); } catch (Throwable t) { return -1; } }
     public static boolean canSee(Object e) { try { return mc().player.hasLineOfSight((Entity) e); } catch (Throwable t) { return false; } }
+    /** {еда, броня, воздух, макс. воздух, полоски видны 1/0, макс. ХП} */
+    public static int[] stats() { try { var p = mc().player; return new int[] { p.getFoodData().getFoodLevel(), p.getArmorValue(), p.getAirSupply(), p.getMaxAirSupply(), mc().gameMode != null && mc().gameMode.canHurtPlayer() ? 1 : 0, Math.round(p.getMaxHealth()) }; } catch (Throwable t) { return null; } }
     public static Object lookedAt() { var e = mc().crosshairPickEntity; return e instanceof net.minecraft.world.entity.LivingEntity ? e : null; }
 
     // ---- «призрак» убитого: копия, которую видно только тебе (убегает, в неё бьёт шахед) ----

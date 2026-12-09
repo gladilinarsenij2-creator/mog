@@ -68,8 +68,8 @@ public final class Modules {
         m("target_plate", "Табличка над игроком", V, true, "Наведи прицел на игрока — над его головой появится табличка: голова, ник, предмет в руке, здоровье и пинг")
             .add(Setting.num("size", "Размер", 1, 0.6, 1.6, 0.05))
             .add(Setting.num("dist", "Дальность (блоки)", 24, 4, 64, 2))
-            .add(Setting.mode("border", "Цвет рамки", 0, "Цвет клиента", "Лёд", "Белый", "Красный", "Зелёный", "Золотой"))
-            .add(Setting.num("alpha", "Непрозрачность фона", 85, 20, 100, 5))
+            .add(Setting.mode("border", "Цвет таблички", 0, "Фиолетовый", "Лёд", "Белый", "Красный", "Зелёный", "Золотой"))
+            .add(Setting.num("alpha", "Непрозрачность фона", 94, 20, 100, 2))
             .add(Setting.bool("nick", "Ник", true))
             .add(Setting.bool("hp", "Здоровье", true))
             .add(Setting.bool("ping", "Пинг", true))
@@ -80,6 +80,7 @@ public final class Modules {
             .add(Setting.bool("inv", "Инвентарь и сундуки", true))
             .add(Setting.bool("hotbar", "Хотбар", true))
             .add(Setting.bool("snow", "Снежные шапки", true))
+            .add(Setting.bool("stats", "Зимние сердца, еда и броня", true))
             .add(Setting.num("ice", "Сила льда", 60, 10, 100, 5));
         m("block_overlay", "Обводка блока", V, true, "Красивая обводка блока под прицелом").bind(() -> MogSettings.blockOutline, v -> MogSettings.blockOutline = v)
             .add(Setting.mode("color", "Цвет", 0, "Переливается", "Белый", "Радуга", "Голубой", "Красный"))

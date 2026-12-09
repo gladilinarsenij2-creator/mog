@@ -4,7 +4,7 @@
   "package": "dev.mog.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "TabMixin", "HitGlowMixin", "ScreenAnimMixin", "HitGlowColorMixin",
+    "TabMixin", "HitGlowMixin", "ScreenAnimMixin", "WinterStatsMixin", "HitGlowColorMixin",
     "SkinMixin",
     "VisualsMixin",
     "FireMixin",

@@ -55,6 +55,7 @@ public class HandGlowMixin {
     }
 
     private static net.minecraft.client.renderer.texture.TextureAtlasSprite mogWhite;
+    private static boolean[] mog$lastSolid = new boolean[18 * 18];
     /** Клетки контура берём прямо из боковых граней предмета: за каждой гранью — пустая клетка снаружи формы. */
     private static boolean[] mog$edges(List<?> qs) {
         boolean[] ring = new boolean[18 * 18], solid = new boolean[18 * 18]; // с запасом в 1 клетку по краям
@@ -81,7 +82,23 @@ public class HandGlowMixin {
         }
         for (int i = 0; i < add.length; i++) if (add[i]) ring[i] = true;
         for (int i = 0; i < ring.length; i++) if (solid[i]) ring[i] = false;
+        mog$lastSolid = solid;
         return ring;
+    }
+    private static BakedQuad mog$q(float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz, long uv, net.minecraft.core.Direction dir, BakedQuad.MaterialInfo mi) {
+        return new BakedQuad(new org.joml.Vector3f(ax, ay, az), new org.joml.Vector3f(bx, by, bz), new org.joml.Vector3f(cx, cy, cz), new org.joml.Vector3f(dx, dy, dz), uv, uv, uv, uv, dir, mi);
+    }
+    /** Клетки, занятые самим предметом (по лицевой грани). */
+    private static boolean[] mog$solid(List<?> qs) {
+        boolean[] s = new boolean[256];
+        for (Object o : qs) {
+            BakedQuad q = (BakedQuad) o; if (q.direction() != net.minecraft.core.Direction.SOUTH) continue;
+            float x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+            for (int i = 0; i < 4; i++) { var v = q.position(i); x0 = Math.min(x0, v.x()); x1 = Math.max(x1, v.x()); y0 = Math.min(y0, v.y()); y1 = Math.max(y1, v.y()); }
+            if (x1 - x0 > 0.99f && y1 - y0 > 0.99f) continue; // общая лицевая грань всего спрайта — не клетка
+            for (int r = Math.round(y0 * 16); r < Math.round(y1 * 16); r++) for (int c = Math.round(x0 * 16); c < Math.round(x1 * 16); c++) if (r >= 0 && r < 16 && c >= 0 && c < 16) s[r * 16 + c] = true;
+        }
+        return s;
     }
     private static void mog$set(boolean[] r, int c, int row) { if (c >= -1 && c <= 16 && row >= -1 && row <= 16) r[(row + 1) * 18 + c + 1] = true; }
 
@@ -96,14 +113,21 @@ public class HandGlowMixin {
         var mi0 = q.materialInfo();
         var mi = new BakedQuad.MaterialInfo(w, mi0.layer(), mi0.itemRenderType(), tint, false, 15);
         long uv = net.minecraft.client.model.geom.builders.UVPair.pack((w.getU0() + w.getU1()) / 2, (w.getV0() + w.getV1()) / 2);
-        float zf = 8.6f / 16, zb = 7.4f / 16;
+        // Контур — сплошной «выдавленный» бортик той же толщины, что и предмет (7/16…9/16):
+        // перед, зад и наружные бока. Бока, которые касаются самого предмета, не рисуем — иначе z-fighting.
+        float zf = 9f / 16, zb = 7f / 16;
+        java.util.function.BiPredicate<Integer, Integer> on = (cx, cy) -> cx >= -1 && cx <= 16 && cy >= -1 && cy <= 16 && ring[(cy + 1) * 18 + cx + 1];
+        boolean[] solid = mog$lastSolid;
+        java.util.function.BiPredicate<Integer, Integer> sol = (cx, cy) -> cx >= -1 && cx <= 16 && cy >= -1 && cy <= 16 && solid[(cy + 1) * 18 + cx + 1];
         for (int row = -1; row <= 16; row++) for (int x = -1; x <= 16; x++) {
-            if (!ring[(row + 1) * 18 + x + 1]) continue;
+            if (!on.test(x, row)) continue;
             float x0 = x / 16f, x1 = (x + 1) / 16f, y0 = row / 16f, y1 = (row + 1) / 16f;
-            var a = new org.joml.Vector3f(x0, y1, zf); var b = new org.joml.Vector3f(x0, y0, zf); var c = new org.joml.Vector3f(x1, y0, zf); var d = new org.joml.Vector3f(x1, y1, zf);
-            out.add(new BakedQuad(a, b, c, d, uv, uv, uv, uv, net.minecraft.core.Direction.SOUTH, mi));
-            var a2 = new org.joml.Vector3f(x1, y1, zb); var b2 = new org.joml.Vector3f(x1, y0, zb); var c2 = new org.joml.Vector3f(x0, y0, zb); var d2 = new org.joml.Vector3f(x0, y1, zb);
-            out.add(new BakedQuad(a2, b2, c2, d2, uv, uv, uv, uv, net.minecraft.core.Direction.NORTH, mi));
+            out.add(mog$q(x0, y1, zf, x0, y0, zf, x1, y0, zf, x1, y1, zf, uv, net.minecraft.core.Direction.SOUTH, mi));
+            out.add(mog$q(x1, y1, zb, x1, y0, zb, x0, y0, zb, x0, y1, zb, uv, net.minecraft.core.Direction.NORTH, mi));
+            if (!on.test(x - 1, row) && !sol.test(x - 1, row)) out.add(mog$q(x0, y1, zb, x0, y0, zb, x0, y0, zf, x0, y1, zf, uv, net.minecraft.core.Direction.WEST, mi));
+            if (!on.test(x + 1, row) && !sol.test(x + 1, row)) out.add(mog$q(x1, y1, zf, x1, y0, zf, x1, y0, zb, x1, y1, zb, uv, net.minecraft.core.Direction.EAST, mi));
+            if (!on.test(x, row + 1) && !sol.test(x, row + 1)) out.add(mog$q(x0, y1, zb, x0, y1, zf, x1, y1, zf, x1, y1, zb, uv, net.minecraft.core.Direction.UP, mi));
+            if (!on.test(x, row - 1) && !sol.test(x, row - 1)) out.add(mog$q(x0, y0, zf, x0, y0, zb, x1, y0, zb, x1, y0, zf, uv, net.minecraft.core.Direction.DOWN, mi));
         }
         return out;
     }

@@ -614,6 +614,7 @@ public final class Features {
         if (Modules.on("effect_apply")) effectPops(g);
         try { hotbarAnim(g); } catch (Throwable ignored) {}
         try { PvpVisuals.winterHotbar(g); } catch (Throwable ignored) {}
+        try { PvpVisuals.winterStatsDraw(g); } catch (Throwable ignored) {}
         try { hotbarOverlay(g); } catch (Throwable ignored) {}
         try { if (Modules.on("target_plate")) PvpVisuals.headPlate(g); } catch (Throwable ignored) {}
         try { if (Modules.on("pvp_status") && Modules.get("pvp_status").s("where").mode == 1) PvpVisuals.pvpStatus(g); } catch (Throwable ignored) {} HudLayout.flush();

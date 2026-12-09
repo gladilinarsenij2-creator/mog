@@ -43,64 +43,80 @@ public final class PvpVisuals {
             boolean player = Mc.isPlayer(e), friend = player && (Squad.isMember(name) || SkinShare.isFriend(name));
             int bord = m.s("border").mode == 0 ? Plates.ACC : BORDERS[Math.max(0, Math.min(BORDERS.length - 1, m.s("border").mode))];
             int bgA = (int) Math.round(m.s("alpha").num * 2.55);
-            // раскладка
-            int H = 16, x = 4;
+            // раскладка как в референсе: [аватар] ● [предмет] [PLAYER] Ник ♥ 20 ▂▄▆█ 96
+            int H = 22;
             boolean showNick = m.s("nick").bool, showHp = m.s("hp").bool, showPing = m.s("ping").bool && player, showItem = m.s("item").bool;
             Object held = showItem ? Mc.entityHand(e) : null; if (held != null && Mc.empty(held)) held = null;
             String badge = !player ? "MOB" : friend ? "FRIEND" : "PLAYER";
-            String hps = Math.round(hp) + "";
+            String hps = "" + Math.round(hp);
             int ping = showPing ? Mc.ping(e) : -1;
             String ps = ping >= 0 ? "" + ping : "";
-            int w = 4 + 12 + 4 + 6 + 4 + (held != null ? 14 : 0) + g.width(badge) + 8 + 5;
-            if (showNick) w += g.widthB(name) + 6;
-            if (showHp) w += 10 + g.width(hps) + 6;
-            if (showPing && !ps.isEmpty()) w += 10 + g.width(ps) + 4;
-            w += 2;
+            int bw = g.widthB(badge) + 12;
+            int w = 5 + 18 + 6 + 8 + 5 + (held != null ? 18 + 5 : 0) + bw + 8;
+            if (showNick) w += g.widthB(name) + 8;
+            if (showHp) w += 11 + 3 + g.widthB(hps) + 8;
+            if (ps.length() > 0) w += 12 + 3 + g.widthB(ps) + 2;
+            w += 4;
             float px = (float) s[0], py = (float) s[1];
-            g.pushAt(px, py, k);
+            g.pushAt(px, py, k * 0.9f);
             int bx = Math.round(px - w / 2f), by = Math.round(py - H);
             float al = Math.min(1f, plateA);
-            g.round(bx - 1, by - 1, w + 2, H + 2, a((0xC0 << 24) | (bord & 0xFFFFFF), al));
-            g.round(bx, by, w, H, a((bgA << 24) | 0x0C0D14, al));
-            g.fill(bx + 4, by + 1, bx + w - 4, by + 2, a(0x18FFFFFF, al));
-            int cx = bx + x;
-            // голова
-            g.round(cx - 1, by + 1, 14, 14, a(0xFF000000 | (friend ? 0x4ADE80 : bord & 0xFFFFFF), al));
-            if (player) g.face(e, cx, by + 2, 12);
-            else { g.round(cx, by + 2, 12, 12, a(0xFF2A2140, al)); String L = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT); g.text(L, cx + 6 - g.width(L) / 2, by + 4, a(0xFFFFFFFF, al)); }
-            cx += 12 + 5;
+            int bgc = m.s("border").mode == 0 ? 0xA77FEE : bord & 0xFFFFFF;
+            int W = 0xFFFFFFFF;
+            // фон: светло-фиолетовая «таблетка» с мягкой тенью и бликом
+            g.round(bx - 1, by + 1, w + 2, H + 2, a(0x40000000, al));
+            g.round(bx, by, w, H, a((bgA << 24) | bgc, al));
+            g.fill(bx + H / 2, by + 1, bx + w - H / 2, by + 2, a(0x40FFFFFF, al));
+            int cx = bx + 5, mid = by + H / 2;
+            // аватар в рамке (зелёная — игрок/друг, фиолетовая — моб)
+            int fr = player ? 0xFF4CD137 : 0xFF6D4AFF;
+            g.round(cx - 1, mid - 10, 20, 20, a(0xFF101014, al));
+            g.round(cx, mid - 9, 18, 18, a(fr, al));
+            if (player) g.face(e, cx + 2, mid - 7, 14);
+            else { g.round(cx + 2, mid - 7, 14, 14, a(0xFF2A2140, al)); String L = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT); g.textB(L, cx + 9 - g.widthB(L) / 2, mid - 4, a(W, al)); }
+            cx += 18 + 6;
             // статус
             boolean fight = e == Features.lastTargetObj() && now - Features.lastHit() < 8000;
-            int dot = friend ? 0xFF4ADE80 : fight ? 0xFFFF3B4E : 0xFFFF6B6B;
-            g.round(cx, by + 5, 6, 6, a(dot, al));
-            if (fight) { float pulse = (float) (0.5 + 0.5 * Math.sin(now / 150.0)); g.round(cx - 1, by + 4, 8, 8, a((int) (0x50 * pulse) << 24 | (dot & 0xFFFFFF), al)); }
-            cx += 6 + 4;
-            // предмет в руке
-            if (held != null) { g.pushAt(cx + 6, by + 8, 0.75f); g.item(held, cx - 2, by); g.pop(); cx += 14; }
-            // плашка ранга
-            int bw = g.width(badge) + 8;
-            g.round(cx, by + 3, bw, 10, a(0xFFDADCE6, al)); g.round(cx + 1, by + 4, bw - 2, 8, a(0xFF3A3D4A, al));
-            g.text(badge, cx + 4, by + 4, a(0xFFF2F2F6, al));
-            cx += bw + 5;
-            if (showNick) { g.textB(name, cx, by + 4, a(0xFFF2F0F7, al)); cx += g.widthB(name) + 6; }
+            int dot = friend ? 0xFF22C55E : 0xFFFF2B3A;
+            if (fight) { float pulse = (float) (0.5 + 0.5 * Math.sin(now / 150.0)); g.round(cx - 2, mid - 6, 12, 12, a((int) (0x60 * pulse) << 24 | (dot & 0xFFFFFF), al)); }
+            g.round(cx, mid - 4, 8, 8, a(dot, al));
+            cx += 8 + 5;
+            // предмет в руке в светлой рамке
+            if (held != null) {
+                g.round(cx - 1, mid - 9, 18, 18, a(0xFF1B1B22, al));
+                g.round(cx, mid - 8, 16, 16, a(0xFFE9E9EE, al));
+                g.item(held, cx, mid - 8);
+                cx += 18 + 5;
+            }
+            // бейдж PLAYER: серая плашка с белой обводкой
+            g.round(cx, mid - 7, bw, 14, a(W, al));
+            g.round(cx + 2, mid - 5, bw - 4, 10, a(0xFF8E8E96, al));
+            g.textB(badge, cx + 6, mid - 4, a(0xFFF4F4F6, al));
+            cx += bw + 8;
+            if (showNick) { g.textB(name, cx, mid - 4, a(W, al)); cx += g.widthB(name) + 8; }
             if (showHp) {
-                heart(g, cx, by + 4, a(0xFFF4F4F8, al));
-                int hc = hp / max > 0.5 ? 0xFFF2F0F7 : hp / max > 0.25 ? 0xFFFACC15 : 0xFFFF5C6C;
-                if (plateHp > hp + 0.3f) hc = 0xFFFF8A8A; // только что потерял здоровье
-                g.text(hps, cx + 10, by + 4, a(hc, al)); cx += 10 + g.width(hps) + 6;
+                bigHeart(g, cx, mid - 5, plateHp > hp + 0.3f ? a(0xFFFFC2C2, al) : a(W, al));
+                cx += 11 + 3;
+                g.textB(hps, cx, mid - 4, a(W, al)); cx += g.widthB(hps) + 8;
             }
-            if (showPing && !ps.isEmpty()) {
-                int pc = ping < 80 ? 0xFF4ADE80 : ping < 160 ? 0xFFFACC15 : 0xFFFF5C6C;
-                for (int i = 0; i < 4; i++) { int bh = 2 + i * 2; g.fill(cx + i * 2, by + 11 - bh, cx + i * 2 + 1, by + 11, a(i < (ping < 80 ? 4 : ping < 160 ? 3 : ping < 300 ? 2 : 1) ? 0xFFF4F4F8 : 0x50FFFFFF, al)); }
-                g.text(ps, cx + 10, by + 4, a(pc, al));
+            if (ps.length() > 0) {
+                int lvl = ping < 80 ? 4 : ping < 160 ? 3 : ping < 300 ? 2 : 1;
+                for (int i = 0; i < 4; i++) { int bh = 3 + i * 2; g.round(cx + i * 3, mid + 5 - bh, 2, bh, a(i < lvl ? W : 0x66FFFFFF, al)); }
+                cx += 12 + 3;
+                g.textB(ps, cx, mid - 4, a(W, al));
             }
-            // полоска здоровья снизу таблички (с плавным «следом»)
-            int lw = w - 8; double f = Math.min(1, hp / max), tf = Math.min(1, plateHp / max);
-            g.fill(bx + 4, by + H - 2, bx + 4 + lw, by + H - 1, a(0x30FFFFFF, al));
-            if (tf > f) g.fill(bx + 4, by + H - 2, bx + 4 + (int) (lw * tf), by + H - 1, a(0xA0FF8A8A, al));
-            g.fill(bx + 4, by + H - 2, bx + 4 + (int) (lw * f), by + H - 1, a(0xFF000000 | (friend ? 0x4ADE80 : bord & 0xFFFFFF), al));
+            // тонкая полоска здоровья под табличкой (с «следом» урона)
+            int lw = w - H; double f = Math.min(1, hp / max), tf = Math.min(1, plateHp / max);
+            int ly = by + H + 3;
+            g.round(bx + H / 2, ly, lw, 2, a(0x50000000, al));
+            if (tf > f) g.round(bx + H / 2, ly, (int) (lw * tf), 2, a(0xC0FFB4B4, al));
+            g.round(bx + H / 2, ly, Math.max(2, (int) (lw * f)), 2, a(hp / max > 0.35 ? 0xFF4ADE80 : 0xFFFF4D5E, al));
             g.pop();
         } finally { g.pop(); }
+    }
+    private static void bigHeart(Gx g, int x, int y, int c) {
+        String[] r = { ".###.###.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#...." };
+        for (int j = 0; j < r.length; j++) for (int i = 0; i < 9; i++) if (r[j].charAt(i) == '#') g.fill(x + i, y + j + 1, x + i + 1, y + j + 2, c);
     }
     private static void heart(Gx g, int x, int y, int c) {
         String[] r = { ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." };
@@ -265,6 +281,94 @@ public final class PvpVisuals {
     private static void flake(Gx g, int x, int y, int c) {
         g.fill(x + 3, y, x + 4, y + 7, c); g.fill(x, y + 3, x + 7, y + 4, c);
         g.fill(x + 1, y + 1, x + 2, y + 2, c); g.fill(x + 5, y + 1, x + 6, y + 2, c); g.fill(x + 1, y + 5, x + 2, y + 6, c); g.fill(x + 5, y + 5, x + 6, y + 6, c);
+    }
+
+
+    // =================== Зимние сердца, еда, броня, воздух ===================
+    private static final String[] HEART = { ".###.###.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#...." };
+    private static final String[] FOOD = { ".....###.", "....#####", "...######", "...######", "..######.", ".#####...", ".W.##....", "WW.......", ".W......." };
+    private static final String[] ARMOR = { "##.....##", "###...###", "#########", ".#######.", ".#######.", ".#######.", ".###.###.", ".##...##." };
+    private static final String[] BUBBLE = { "..###..", ".#WW.#.", "#W....#", "#.....#", "#.....#", ".#...#.", "..###.." };
+    private static float shownHp = -1, lostFrom = 0; private static long lostAt, healAt; private static float lastHp = -1;
+
+    public static boolean winterStats() { return winter("stats"); }
+
+    /** Пиксельная иконка с ледяной обводкой, объёмной заливкой и бликом. fill: 0..1 — какая часть залита (слева направо). */
+    private static void icon(Gx g, String[] m, int x, int y, int top, int bot, int empty, float fill, int outline) {
+        int h = m.length, w = m[0].length();
+        for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+            char ch = m[j].charAt(i); if (ch == '.') continue;
+            boolean edge = j == 0 || i == 0 || j == h - 1 || i == w - 1 || m[j - 1].charAt(i) == '.' || m[j + 1].charAt(i) == '.' || m[j].charAt(i - 1) == '.' || m[j].charAt(i + 1) == '.';
+            int c;
+            if (ch == 'W') c = 0xFFF3F6FA;
+            else if (edge) c = outline;
+            else if ((i + 0.5f) / w <= fill) c = Plates.mix(top, bot, j / (float) (h - 1));
+            else c = empty;
+            g.fill(x + i, y + j, x + i + 1, y + j + 1, c);
+        }
+        if (fill > 0.3f) { g.fill(x + 2, y + 1, x + 3, y + 2, 0xD0FFFFFF); g.fill(x + 1, y + 2, x + 2, y + 3, 0x90FFFFFF); }
+    }
+
+    public static void winterStatsDraw(Gx g) {
+        if (!winterStats()) return;
+        int[] st = Mc.stats(); if (st == null || st[4] == 0) return;
+        float K = HudLayout.K;
+        long now = System.currentTimeMillis();
+        g.push(1f / K);
+        try {
+            int GW = Math.round(g.w() * K), GH = Math.round(g.h() * K);
+            float hp = Mc.hp(), abs = Mc.absorb(); int maxHp = Math.max(2, st[5]);
+            if (lastHp < 0) { lastHp = hp; shownHp = hp; }
+            if (hp < lastHp - 0.01f) { lostFrom = Math.max(shownHp, lastHp); lostAt = now; }
+            if (hp > lastHp + 0.01f) healAt = now;
+            lastHp = hp;
+            shownHp += (hp - shownHp) * 0.08f;
+            int hearts = (int) Math.ceil(maxHp / 2.0), absH = (int) Math.ceil(abs / 2.0), total = hearts + absH;
+            int rows = (int) Math.ceil(total / 10.0), rowH = Math.max(10 - (rows - 2), 3);
+            int x0 = GW / 2 - 91, y0 = GH - 39;
+            boolean low = hp <= 4;
+            float lostA = Math.max(0, 1 - (now - lostAt) / 700f), healA = Math.max(0, 1 - (now - healAt) / 500f);
+            int ice = 0xFFBFE6FF;
+            for (int i = total - 1; i >= 0; i--) {
+                int row = i / 10, col = i % 10;
+                int x = x0 + col * 8, y = y0 - row * rowH;
+                if (low) y += (int) Math.round(Math.sin(now / 60.0 + i * 1.7) * 1);
+                if (i < hearts) {
+                    float v = Math.max(0, Math.min(1, (hp - i * 2) / 2f));
+                    float lost = Math.max(0, Math.min(1, (lostFrom - i * 2) / 2f)) - v;
+                    if (v > 0.99f && healA > 0) g.round(x - 2, y - 2, 13, 12, ((int) (0x70 * healA) << 24) | 0x7CF7C4);
+                    else if (v > 0.99f) g.round(x - 1, y - 1, 11, 10, 0x18FF4A6A);
+                    icon(g, HEART, x, y, 0xFFFF5C7A, 0xFFC0162E, 0xC0182235, v, ice);
+                    if (lost > 0 && lostA > 0) for (int j = 0; j < HEART.length; j++) for (int k = 0; k < 9; k++)
+                        if (HEART[j].charAt(k) == '#' && (k + 0.5f) / 9 > v && (k + 0.5f) / 9 <= v + lost) g.fill(x + k, y + j, x + k + 1, y + j + 1, ((int) (0xE0 * lostA) << 24) | 0xFFFFFF);
+                } else {
+                    float v = Math.max(0, Math.min(1, (abs - (i - hearts) * 2) / 2f));
+                    icon(g, HEART, x, y, 0xFFFFE27A, 0xFFE0A21A, 0xC0182235, v, 0xFFFFF4C8);
+                }
+            }
+            // броня — над сердцами
+            if (st[1] > 0) {
+                int ay = y0 - (rows - 1) * rowH - 10;
+                for (int i = 0; i < 10; i++) {
+                    float v = Math.max(0, Math.min(1, (st[1] - i * 2) / 2f));
+                    icon(g, ARMOR, x0 + i * 8, ay, 0xFFE8F4FF, 0xFF8FB4D6, 0xA0182235, v, 0xFF6E93B8);
+                }
+            }
+            // еда — справа налево
+            int fx = GW / 2 + 91;
+            for (int i = 0; i < 10; i++) {
+                float v = Math.max(0, Math.min(1, (st[0] - i * 2) / 2f));
+                int x = fx - i * 8 - 9, y = y0;
+                if (st[0] <= 6) y += (int) Math.round(Math.sin(now / 70.0 + i * 2.1) * 1);
+                icon(g, FOOD, x, y, 0xFFFFB26B, 0xFFB5531F, 0xC0182235, v > 0 ? 1f - (1 - v) * 0f : 0f, ice);
+                if (v > 0 && v < 1) g.fill(x + 1, y + 1, x + 4, y + 6, 0xC0182235);
+            }
+            // воздух — над едой
+            if (st[2] < st[3]) {
+                int bubbles = (int) Math.ceil(st[2] * 10.0 / Math.max(1, st[3]));
+                for (int i = 0; i < 10; i++) if (i < bubbles) icon(g, BUBBLE, fx - i * 8 - 8, y0 - 10, 0x00000000, 0x00000000, 0x00000000, 0f, 0xFFAEE3FF);
+            }
+        } finally { g.pop(); }
     }
 
     // =================== Подсветка игроков ===================
