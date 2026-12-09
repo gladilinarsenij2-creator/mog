@@ -32,6 +32,7 @@ public final class Bridge {
     private static final ConcurrentLinkedQueue<String[]> inbox = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<String> cmds = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<String[]> outbox = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<String[]> modIn = new ConcurrentLinkedQueue<>();
     public static Path configDir;
 
     /** Голосовое служебное сообщение от игрока — передаём лаунчеру. */
@@ -41,6 +42,7 @@ public final class Bridge {
     /** Каждый тик игры. */
     public static void tick(Set<String> mogUsers) {
         long now = System.currentTimeMillis();
+        applyMods();
         // отправка того, что попросил лаунчер (сигналы голоса)
         String[] o;
         while ((o = outbox.poll()) != null) SkinShare.send(o[0], "[MOG]V " + o[1], true);
@@ -78,6 +80,20 @@ public final class Bridge {
         Thread t = new Thread(Bridge::send, "mog-bridge"); t.setDaemon(true); t.start();
     }
 
+    /** Изменения модулей от помощника лаунчера: [id, ключ, значение]; ключ «on» — включить/выключить. */
+    private static void applyMods() {
+        String[] m; boolean any = false; String last = null;
+        while ((m = modIn.poll()) != null) {
+            try {
+                Module mod = Modules.get(m[0]); if (mod == null) continue;
+                String v = m[2].trim().toLowerCase(java.util.Locale.ROOT);
+                if (m[1].equals("on")) mod.set(v.equals("1") || v.equals("true") || v.equals("on") || v.equals("вкл"));
+                else { Setting st = mod.s(m[1]); if (st == null) continue; if (st.type == Setting.Type.BOOL) st.bool = v.equals("1") || v.equals("true") || v.equals("on") || v.equals("вкл"); else st.parse(m[2].trim()); }
+                any = true; last = mod.name;
+            } catch (Throwable ignored) {}
+        }
+        if (any) { Modules.save(); try { Mc.notify("Помощник: изменено — " + last); } catch (Throwable ignored) {} }
+    }
     private static String str(JsonObject o, String k) { return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
     private static double num(JsonObject o, String k) { try { return o.has(k) ? o.get(k).getAsDouble() : 0; } catch (Exception e) { return 0; } }
 
@@ -110,6 +126,7 @@ public final class Bridge {
                 resultsTitle = str(mu, "resultsTitle");
                 if (mu.has("results")) { java.util.List<String[]> rl = new java.util.ArrayList<>(); for (JsonElement e : mu.getAsJsonArray("results")) { JsonArray a = e.getAsJsonArray(); rl.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString(), a.size() > 2 ? a.get(2).getAsString() : "" }); } results = rl; }
             }
+            if (j.has("mods")) for (JsonElement e : j.getAsJsonArray("mods")) { JsonArray a = e.getAsJsonArray(); if (a.size() >= 3) modIn.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString(), a.get(2).getAsString() }); }
             if (j.has("out")) for (JsonElement e : j.getAsJsonArray("out")) { JsonArray a = e.getAsJsonArray(); outbox.add(new String[] { a.get(0).getAsString(), a.get(1).getAsString() }); }
             if (j.has("speaking")) { Set<String> s = new HashSet<>(); for (JsonElement e : j.getAsJsonArray("speaking")) s.add(e.getAsString().toLowerCase(Locale.ROOT)); speaking = s; }
             voiceReady = j.has("voiceReady") && j.get("voiceReady").getAsBoolean();
