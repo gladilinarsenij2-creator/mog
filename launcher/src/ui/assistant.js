@@ -9,9 +9,29 @@
     const d = document.createElement('div');
     d.className = 'ai-msg ' + who;
     d.innerHTML = html;
+    if (capture) { capture.push(d); return d; }
     log().appendChild(d); log().scrollTop = 1e9;
     return d;
   }
+  // Помощник из игры (правый Shift): вопрос приходит через мост, ответ уходит обратно в игру
+  let capture = null;
+  async function askFromGame(text) {
+    capture = [];
+    try { await handle(text); } catch {}
+    const out = capture; capture = null;
+    const lines = [], acts = [];
+    for (const d of out) {
+      d.querySelectorAll('[data-ai]').forEach((b) => acts.push([b.textContent.trim(), b.dataset.ai]));
+      d.querySelectorAll('button').forEach((b) => b.remove());
+      d.querySelectorAll('br').forEach((b) => b.replaceWith('\n'));
+      const t = d.textContent.trim(); if (t) lines.push(t);
+    }
+    return { t: lines.join('\n') || 'Готово.', a: acts.slice(0, 6) };
+  }
+  api.onBridge?.(async (g) => {
+    if (!g || !Array.isArray(g.cmd)) return;
+    for (const c of g.cmd) if (typeof c === 'string' && c.startsWith('ai:')) { const r = await askFromGame(c.slice(3)); api.bridgeAi?.(r); }
+  });
   function typing() { return say('<span class="ai-typing"><span></span><span></span><span></span></span>'); }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 

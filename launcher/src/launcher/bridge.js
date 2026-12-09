@@ -6,7 +6,8 @@ const media = require('./media');
 
 let server = null, port = 0;
 const token = crypto.randomBytes(12).toString('hex');
-const modQ = []; // изменения модулей для игры: [id, ключ, значение]
+const modQ = []; const aiQ = []; // ответы помощника для игры
+function aiOut(r) { if (r && typeof r.t === 'string') { aiQ.push({ t: r.t.slice(0, 1500), a: Array.isArray(r.a) ? r.a.slice(0, 6) : [] }); while (aiQ.length > 20) aiQ.shift(); } } // изменения модулей для игры: [id, ключ, значение]
 let state = { music: { playing: false, title: '' }, speaking: [], voiceReady: false };
 const outQ = [];
 let onSync = () => {};
@@ -30,8 +31,9 @@ function start(cb) {
         if (g) { try { onSync(g); } catch {} }
         const out = outQ.splice(0, 20);
         const mods = modQ.splice(0, 50);
+        const ai = aiQ.splice(0, 5);
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ...state, music, out, mods }));
+        res.end(JSON.stringify({ ...state, music, out, mods, ai }));
       });
     });
     server.listen(0, '127.0.0.1', () => { port = server.address().port; resolve(port); });
@@ -69,4 +71,4 @@ const fileText = () => `${port} ${token}`;
 function modSet(id, key, val) { modQ.push([String(id), String(key), String(val)]); while (modQ.length > 200) modQ.shift(); }
 function setState(s) { state = { ...state, ...s }; }
 function queue(to, body) { outQ.push([to, body]); if (outQ.length > 300) outQ.splice(0, outQ.length - 300); }
-module.exports = { pickMusic, start, fileText, setState, queue, modSet };
+module.exports = { pickMusic, start, fileText, setState, queue, modSet, aiOut };

@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('api', {
   bridgeState: (s) => ipcRenderer.send('bridge:state', s),
   bridgeSend: (to, body) => ipcRenderer.send('bridge:send', to, body),
   gameSet: (id, key, val) => ipcRenderer.send('bridge:mod', id, key, val),
+  bridgeAi: (r) => ipcRenderer.send('bridge:ai', r),
   skinSave: (d) => ipcRenderer.invoke('skin:save', d),
   bundleExport: () => ipcRenderer.invoke('bundle:export'),
   bundleImport: () => ipcRenderer.invoke('bundle:import'),
