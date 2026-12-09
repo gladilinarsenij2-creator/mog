@@ -147,7 +147,7 @@ final class MenuView {
             { collapsed.isEmpty() ? "collapse" : "expand", (Runnable) () -> { if (collapsed.isEmpty()) for (Module m : Modules.ALL) collapsed.add(m.id); else collapsed.clear(); } },
             { "layout", (Runnable) () -> run("hud_editor") },
         };
-        int bx = sx - 6 - btn.length * 20;
+        int bx = sx - 6 - 22 - btn.length * 20;
         for (Object[] b0 : btn) {
             boolean h = StudioGui.in(mx, my, bx, top + 4, 16, 16), act = b0[0].equals("star") && cat == -2;
             g.round(bx, top + 4, 16, 16, act ? StudioGui.acc() : h ? ctl(0xFF2A2934) : ctl(StudioGui.CARD));

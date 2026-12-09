@@ -56,7 +56,7 @@ public final class AiChat {
         AiChat.timedOut();
         aiBox = new int[] { x, y, W, H };
         g.round(x - 1, y - 1, W + 2, H + 2, 0x507C5CFF);
-        g.round(x, y, W, H, 0xF7121019);
+        g.round(x, y, W, H, 0xFF121019);
         drawIcon(g, x + 8, y + 7, true);
         g.textB("Помощник", x + 30, y + 11, TXT);
         g.text("×", x + W - 14, y + 10, in(mx, my, x + W - 18, y + 6, 14, 14) ? TXT : DIM);
