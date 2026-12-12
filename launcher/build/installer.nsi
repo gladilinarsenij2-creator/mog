@@ -2,7 +2,7 @@ Unicode true
 !define APP "Hit Launcher"
 !define VER "2.80.0"
 Name "${APP}"
-OutFile "../dist/MogLauncher-Setup.exe"
+OutFile "..\dist\MogLauncher-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\MogLauncher"
 InstallDirRegKey HKCU "Software\MogLauncher" "InstallDir"
 RequestExecutionLevel user
@@ -32,7 +32,7 @@ Section "MogLauncher"
   nsExec::Exec 'taskkill /IM MogLauncher.exe /F'
   Sleep 800
   SetOutPath "$INSTDIR"
-  File /r "../dist/win-unpacked/*.*"
+  File /r "..\dist\win-unpacked\*.*"
   File "icon.ico"
   WriteRegStr HKCU "Software\MogLauncher" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Удалить MogLauncher.exe"
