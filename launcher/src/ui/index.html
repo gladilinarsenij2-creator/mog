@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="pulse.css" />
+  <link rel="stylesheet" href="hit.css" />
   <script src="fonts-picker.js"></script>
 </head>
 <body>
@@ -77,7 +78,7 @@
       <section class="page active" id="page-home">
         <div class="home">
           <div class="stage">
-            <div class="platform"><i></i><i></i><i></i></div>
+            <div class="stage-heading"><p>Minecraft Java Edition</p><h1>Играть</h1><p id="activeProfile"></p></div>
             <div class="nickpill homepill">
           <img id="pillCrown" alt="" />
           <input id="nickInput" maxlength="16" spellcheck="false" title="Нажми, чтобы сменить ник" />
@@ -133,11 +134,10 @@
           </div>
 
           <div class="panel ready">
-            <h3 id="readyText" class="ok"><i class="ok-ico" data-ico="check"></i><span>Готов к запуску!</span></h3>
-            <p>• Выбранная версия: <b id="selVersion">—</b></p>
-            <p>• <span id="statusText">Загружено: 100%</span></p>
-            <div class="bar"><i id="bar"></i></div>
-            <button class="btn-play wide" data-launch><i data-ico="play"></i><span>Запустить Minecraft</span></button>
+            <h3 id="readyText" class="ok"><i class="ok-ico" data-ico="check"></i><span>Готов к запуску</span></h3>
+            <p class="launch-version">Профиль <b id="selVersion">—</b></p>
+            <p id="statusText" role="status" aria-live="polite"></p>
+            <div class="bar" id="launchProgress" hidden><i id="bar"></i></div>
           </div>
         </div>
       </section>
@@ -220,33 +220,24 @@
 
       <!-- ВИЗУАЛЫ -->
       <section class="page" id="page-visuals">
-        <h2 class="page-title">Визуалы для PvP</h2>
-        <div class="panel">
-          <label class="switch-row">
-            <span><b>Включить визуалы</b><small>Ставятся сами при первом запуске 26.2, 1.21.11 и Fabric 1.16.5</small></span>
+        <header class="page-intro"><h1>Визуалы для PvP</h1><p>Управление установкой модов. Параметры HUD и эффектов доступны в игре по правому Shift.</p></header>
+        <div class="visual-controls">
+          <label class="panel switch-row">
+            <span><b>Автоустановка визуалов</b><small>Для сборок с визуалами. Выключение сохраняет уже установленные моды.</small></span>
             <input type="checkbox" id="visualsToggle" /><i class="switch"></i>
           </label>
-          <label class="switch-row">
-            <span><b>Реалистичные шейдеры</b><small>Графика «как в жизни». Выключено — чистая картинка и больше FPS</small></span>
+          <label class="panel switch-row">
+            <span><b>Шейдеры</b><small>Применяются при автоустановке, если для сборки доступны Iris и шейдерпак.</small></span>
             <input type="checkbox" id="shadersToggle" /><i class="switch"></i>
           </label>
         </div>
         <div class="feature-grid">
-          <div class="feature"><b>⇧ Меню как в Pulse</b><small>Правый Shift: Visuals / HUD / Utilities, ПКМ — настройки функции, «···» — своя клавиша. Внизу: метки, ивенты, конфиги.</small></div>
-          <div class="feature"><b>▤ HUD</b><small>Target HUD, эффекты, Keystrokes, тотемы, насыщение, откаты, урон от падения, комбо, таймер TNT, прогресс еды и лука, игроки рядом.</small></div>
-          <div class="feature"><b>✧ Эффекты</b><small>Круги при прыжке, частицы при ударе, эффект убийства, следы, светлячки, без дождя.</small></div>
-          <div class="feature"><b>⚙ Утилиты</b><small>Зум на C, авто-спринт, авто-возрождение, бинды команд.</small></div>
-          <div class="feature"><b>✛ Свой прицел</b><small>Стиль, цвет, размер, толщина, зазор и обводка. Настраивается здесь или в игре.</small></div>
-          <div class="feature"><b>◆ Метки ивентов</b><small>Ивент с координатами в чате — метка с подписью, конец ивента — метка пропадает.</small></div>
-          <div class="feature"><b>🖱 Метка на колёсико</b><small>Нажми колёсико — метка там, куда смотришь. Её видят друзья с MogLauncher.</small></div>
-          <div class="feature"><b>M в Tab</b><small>У игроков с Hit Launcher в списке Tab стоит фиолетовая буква M.</small></div>
-          <div class="feature"><b>▣ Инвентарь друзей</b><small>Правый Shift → «Инвентарь друзей»: список друзей на сервере, нажал на ник — их броня и предметы в руках.</small></div>
-          <div class="feature"><b>☺ Тиммейты</b><small>Слева на экране: здоровье, броня и оружие тиммейтов и друзей. V — снаряжение игрока под прицелом.</small></div>
-          <div class="feature"><b>🌌 Красивое небо</b><small>Шейдеры Complementary Reimagined через Iris: облака, закаты, звёзды, тени и вода.</small></div>
-          <div class="feature"><b>🟪 Подсветка блока</b><small>Своя фиолетовая обводка блока и квадрат-хитбокс цели.</small></div>
-          <div class="feature"><b>⚡ Много FPS</b><small>Sodium, Lithium, EntityCulling и FPS Boost.</small></div>
-          <div class="feature"><b>🔥 Динамический свет</b><small>LambDynamicLights: факел в руке светит.</small></div>
-          <div class="feature"><b>🗺 Мини-карта</b><small>Xaero's Minimap с координатами.</small></div>
+          <article class="feature"><i data-ico="layers"></i><h2>HUD</h2><p>Броня, эффекты, откаты и панель цели на поддерживаемых версиях.</p></article>
+          <article class="feature"><i data-ico="burst"></i><h2>Эффекты</h2><p>Круги прыжка, частицы ударов, следы и эффекты мира. Настройка в игровом меню.</p></article>
+          <article class="feature"><i data-ico="target"></i><h2>Прицел</h2><p>Выбери форму, размер, цвет и обводку.</p><button class="btn ghost" data-goto="crosshair">Редактор прицела</button></article>
+          <article class="feature"><i data-ico="keyboard"></i><h2>Утилиты и метки</h2><p>Зум, команды по клавише и метки с координатами.</p><button class="btn ghost" data-goto="binds">Открыть бинды</button></article>
+          <article class="feature"><i data-ico="users"></i><h2>Тиммейты</h2><p>Здоровье и снаряжение друзей в игровых виджетах.</p></article>
+          <article class="feature"><i data-ico="spark"></i><h2>Косметика</h2><p>Плащи, головные уборы и аксессуары для персонажа.</p><button class="btn ghost" data-goto="cosmetics">Открыть косметику</button></article>
         </div>
       </section>
 
@@ -469,7 +460,7 @@
 
       <!-- НАСТРОЙКИ -->
       <section class="page" id="page-settings">
-        <h2 class="page-title">Настройки</h2>
+        <header class="page-intro"><h1>Настройки</h1><p>Параметры запуска и оформления Hit Launcher.</p></header>
         <div class="quicklinks">
           <button class="ql" data-goto="crosshair"><i data-ico="target"></i>Прицел</button>
           <button class="ql" data-goto="binds"><i data-ico="keyboard"></i>Бинды</button>
@@ -478,16 +469,35 @@
           <button class="ql" data-goto="news"><i data-ico="news"></i>Новости</button>
           <button class="ql" data-goto="about"><i data-ico="info"></i>О лаунчере</button>
         </div>
-        <div class="panel">
+        <div class="panel settings-group">
+          <h2>Minecraft и Java</h2>
+          <div class="setting"><span><b id="settingsProfile">Выбранная сборка</b><small id="javaRequirement"></small></span><div class="settings-actions"><button class="btn ghost" data-goto="versions">Сборки</button><button class="btn ghost" id="settingsGameDir">Папка игры</button></div></div>
+        </div>
+        <div class="panel settings-group">
+          <h2>Производительность</h2>
           <div class="setting">
             <span><b>Оперативная память</b><small>Сколько ОЗУ отдать игре</small></span>
             <input type="range" id="ram" min="2" max="16" step="1" />
             <b id="ramVal" class="ram-val">4 ГБ</b>
           </div>
           <div class="setting">
-            <span><b>Шрифт лаунчера</b><small>Больше 100 шрифтов на выбор — с предпросмотром и поиском</small></span>
-            <button class="btn" id="fontPick"><b id="fontName">Обычный</b> · выбрать</button>
+            <span><b>FPS Boost</b><small>Моды для FPS: FerriteCore, Dynamic FPS. «Авто» — убирает их, только если с ними вылет</small></span>
+            <div class="seg" id="fpsBoost">
+              <button data-val="auto">Авто</button><button data-val="on">Вкл</button><button data-val="off">Выкл</button>
+            </div>
           </div>
+        </div>
+        <div class="panel settings-group"><h2>Мини-карта</h2>
+          <label class="switch-row">
+            <span><b>Мини-карта</b><small>Выключи — мини-карта пропадёт с экрана со следующего запуска игры</small></span>
+            <input type="checkbox" id="minimapOn" /><i class="switch"></i>
+          </label>
+          <label class="switch-row">
+            <span><b>Метки смерти</b><small>Выключи, чтобы убрать с мини-карты и экрана точки, где ты умирал, и больше их не ставить</small></span>
+            <input type="checkbox" id="deathMarks" /><i class="switch"></i>
+          </label>
+        </div>
+        <div class="panel settings-group"><h2>Запуск</h2>
           <div class="setting col">
             <span><b>Поведение лаунчера после запуска</b><small>Что делать с окном лаунчера, когда игра запустилась</small></span>
             <div class="seg alcards" id="afterLaunch">
@@ -497,28 +507,20 @@
             </div>
           </div>
           <div class="setting">
-            <span><b>FPS Boost</b><small>Моды для FPS: FerriteCore, Dynamic FPS. «Авто» — убирает их, только если с ними вылет</small></span>
-            <div class="seg" id="fpsBoost">
-              <button data-val="auto">Авто</button><button data-val="on">Вкл</button><button data-val="off">Выкл</button>
-            </div>
-          </div>
-          <label class="switch-row">
-            <span><b>Мини-карта</b><small>Выключи — мини-карта пропадёт с экрана со следующего запуска игры</small></span>
-            <input type="checkbox" id="minimapOn" /><i class="switch"></i>
-          </label>
-          <label class="switch-row">
-            <span><b>Метки смерти</b><small>Выключи, чтобы убрать с мини-карты и экрана точки, где ты умирал, и больше их не ставить</small></span>
-            <input type="checkbox" id="deathMarks" /><i class="switch"></i>
-          </label>
-          <div class="setting">
             <span><b>Окно игры</b><small>Размер окна при запуске</small></span>
             <div class="seg" id="winMode">
               <button data-val="window">Оконный</button><button data-val="full">Полный экран</button>
             </div>
-            <span class="res"><input id="resW" type="number" min="640" max="7680" /> × <input id="resH" type="number" min="480" max="4320" /></span>
+            <span class="res"><input aria-label="Ширина окна" id="resW" type="number" min="640" max="7680" /> × <input aria-label="Высота окна" id="resH" type="number" min="480" max="4320" /></span>
           </div>
         </div>
-        <div class="panel">
+        <div class="panel settings-group"><h2>Интерфейс</h2>
+          <div class="setting">
+            <span><b>Шрифт лаунчера</b><small>Больше 100 шрифтов на выбор — с предпросмотром и поиском</small></span>
+            <button class="btn" id="fontPick"><b id="fontName">Обычный</b> · выбрать</button>
+          </div>
+        </div>
+        <div class="panel settings-group">
           <div class="panel-head"><h3>Консоль</h3><button class="btn ghost small" id="openFolder">Папка лаунчера</button></div>
           <pre id="log" class="log"></pre>
         </div>
