@@ -1,0 +1,100 @@
+name: Build Windows launcher
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'launcher/**'
+      - 'mod/mogcommon/**'
+      - '.github/workflows/build-launcher-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - name: Compile the in-game menus for Fabric
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $manifest = Invoke-RestMethod 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
+          $staging = Join-Path $env:RUNNER_TEMP 'mog-menu-build'
+          New-Item -ItemType Directory -Path $staging | Out-Null
+          $loader = Join-Path $staging 'fabric-loader.jar'
+          Invoke-WebRequest 'https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar' -OutFile $loader
+          foreach ($version in '26.2', '26.3') {
+            $entry = $manifest.versions | Where-Object id -eq $version | Select-Object -First 1
+            if (!$entry) { throw "Minecraft version not in manifest: $version" }
+            $metadata = Invoke-RestMethod $entry.url
+            $client = Join-Path $staging "$version.jar"
+            Invoke-WebRequest $metadata.downloads.client.url -OutFile $client
+            if ((Get-FileHash $client -Algorithm SHA1).Hash -ne $metadata.downloads.client.sha1) {
+              throw "Minecraft client checksum mismatch: $version"
+            }
+            $mod = "launcher/src/assets/mods/moglauncher-client-$version.jar"
+            $classes = Join-Path $staging "classes-$version"
+            $core = 'mod/mogcommon/dev/mog/client/core'
+            javac --release 25 -encoding UTF-8 -proc:none -cp "$mod;$client;$loader" -d $classes "$core/PulseGui.java" "$core/Modules.java" "$core/TitleGui.java"
+            jar uf $mod -C $classes .
+          }
+      - name: Package the Windows application
+        working-directory: launcher
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci
+          npm exec -- electron-builder --win --x64 --dir --publish never
+      - name: Build the NSIS installer
+        working-directory: launcher/build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $archive = Join-Path $env:RUNNER_TEMP 'mog-nsis.7z'
+          $nsis = Join-Path $env:RUNNER_TEMP 'mog-nsis'
+          Invoke-WebRequest 'https://github.com/electron-userland/electron-builder-binaries/releases/download/nsis-3.0.4.1/nsis-3.0.4.1.7z' -OutFile $archive
+          & 'C:/Program Files/7-Zip/7z.exe' x $archive "-o$nsis" -y
+          & (Join-Path $nsis 'Bin/makensis.exe') /INPUTCHARSET UTF8 installer.nsi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MogLauncher-Setup
+          path: launcher/dist/MogLauncher-Setup.exe
+          if-no-files-found: error
+
+  draft-release:
+    if: github.event_name == 'pull_request' && github.repository == 'gladilinarsenij2-creator/mog' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/hit-launcher-interface'
+    needs: setup
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MogLauncher-Setup
+      - name: Create the 2.80.1 release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if gh release view v2.80.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create v2.80.1 MogLauncher-Setup.exe \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_COMMIT" \
+            --title "Hit Launcher 2.80.1" \
+            --notes "Обновлены интерфейс лаунчера и меню визуалов по правому Shift для Fabric 26.2 и 26.3." \
+            --draft

@@ -1,8 +1,8 @@
 Unicode true
 !define APP "Hit Launcher"
-!define VER "2.80.0"
+!define VER "2.80.1"
 Name "${APP}"
-OutFile "../dist/MogLauncher-Setup.exe"
+OutFile "..\dist\MogLauncher-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\MogLauncher"
 InstallDirRegKey HKCU "Software\MogLauncher" "InstallDir"
 RequestExecutionLevel user
@@ -21,7 +21,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Russian"
 
-VIProductVersion "2.6.6.0"
+VIProductVersion "2.80.1.0"
 VIAddVersionKey /LANG=${LANG_RUSSIAN} "ProductName" "MogLauncher"
 VIAddVersionKey /LANG=${LANG_RUSSIAN} "FileDescription" "Установщик MogLauncher"
 VIAddVersionKey /LANG=${LANG_RUSSIAN} "FileVersion" "${VER}"
@@ -32,7 +32,7 @@ Section "MogLauncher"
   nsExec::Exec 'taskkill /IM MogLauncher.exe /F'
   Sleep 800
   SetOutPath "$INSTDIR"
-  File /r "../dist/win-unpacked/*.*"
+  File /r "..\dist\win-unpacked\*.*"
   File "icon.ico"
   WriteRegStr HKCU "Software\MogLauncher" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Удалить MogLauncher.exe"

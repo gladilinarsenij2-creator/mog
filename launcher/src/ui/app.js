@@ -40,7 +40,6 @@ function go(page) {
   if (page === 'skin' && window.initSkinEditor) initSkinEditor();
   if (page === 'music' && window.initMusic) initMusic();
   if (page === 'voice' && window.initVoice) initVoice();
-  if (page === 'home') window.replayIntro();
   window.dispatchEvent(new CustomEvent('mog:page', { detail: page }));
   pause3d();
 }
@@ -71,13 +70,16 @@ function renderVersions() {
   $('#vselName').textContent = sel ? sel.title : '—';
   $('#vselIcon').src = sel ? versionIcon(sel) : ICONS.grass;
   $('#selVersion').textContent = sel ? sel.title : '—';
+  $('#settingsProfile').textContent = sel ? sel.title : 'Выбранная сборка';
+  $('#activeProfile').textContent = sel ? `${sel.loader === 'fabric' ? 'Fabric' : 'Vanilla'} · ${sel.mc}` : 'Выбери сборку';
+  $('#javaRequirement').textContent = sel ? `Minecraft ${sel.mc} · Java ${sel.java}` : '';
   const ago = (t) => { if (!t) return 'Ещё не запускали'; const m = Math.round((Date.now() - t) / 60000); return 'Играли ' + (m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'); };
   const dur = (m) => (m >= 60 ? Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин' : (m || 0) + ' мин');
   const vq = (($('#verSearch') || {}).value || '').toLowerCase(); const vl = state.versions.filter((v) => v.title.toLowerCase().includes(vq));
   if ($('#verCount')) $('#verCount').textContent = vl.length;
   $('#versionGrid').innerHTML = vl.map((v) => { const p = (state.play || {})[v.id] || {}; return `
     <div class="vcard pv ${v.id === state.selected ? 'sel' : ''}">
-      <div class="pv-head"><img src="${v.visuals ? 'logo.png' : versionIcon(v)}" alt=""><div><h3>${esc(v.visuals ? 'Hit Launcher ' + v.mc : v.title)}</h3><span class="pv-tag">${v.loader === 'fabric' ? 'Fabric ' + v.mc : 'Vanilla ' + v.mc}</span>${v.visuals ? '<span class="pv-tag acc">🔥 Hit</span>' : ''}</div></div>
+      <div class="pv-head"><img src="${v.visuals ? 'logo.png' : versionIcon(v)}" alt=""><div><h3>${esc(v.visuals ? 'Hit Launcher ' + v.mc : v.title)}</h3><span class="pv-tag">${v.loader === 'fabric' ? 'Fabric ' + v.mc : 'Vanilla ' + v.mc}</span>${v.visuals ? '<span class="pv-tag acc">Визуалы</span>' : ''}</div></div>
       <ul class="pv-info"><li><i data-ico="clock"></i>${ago(p.last)}</li><li><i data-ico="play"></i>Время в игре: ${dur(p.total)}</li><li><i data-ico="puzzle"></i>${(state.modCounts || {})[v.id] || 0} модов</li></ul>
       <button class="btn" data-v="${v.id}"><i data-ico="play"></i>Играть</button>${v.custom ? `<button class="btn ghost" data-vdel="${v.id}">Удалить</button>` : ''}
     </div>`; }).join('');
@@ -215,43 +217,14 @@ function mogDanceAnimation() {
     s.head.rotation.x = p[7]; player.position.y = -p[6] * 16;
   });
 }
-// как в Pulse: персонаж влетает снизу с разворотом, приземляется и машет рукой, потом спокойно стоит
-function hitIntroAnimation() {
-  const ease = (x) => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-  return new skinview3d.FunctionAnimation((player, t) => {
-    const s = player.skin;
-    s.rightArm.rotation.set(0, 0, 0); s.leftArm.rotation.set(0, 0, 0); s.rightLeg.rotation.x = 0; s.leftLeg.rotation.x = 0; s.head.rotation.set(0, 0, 0);
-    player.position.set(0, 0, 0); player.rotation.set(0, 0.25, 0); player.scale.set(1, 1, 1);
-    if (t < 0.9) { // вылет
-      const f = ease(Math.min(1, t / 0.9));
-      player.position.y = -38 * (1 - f); player.position.z = -30 * (1 - f);
-      player.rotation.y = 0.25 - (1 - f) * Math.PI * 1.2;
-      const k = 0.55 + 0.45 * Math.min(1, t / 0.9); player.scale.set(k, k, k);
-      s.rightArm.rotation.z = 0.5 * (1 - f); s.leftArm.rotation.z = -0.5 * (1 - f);
-      s.rightLeg.rotation.x = 0.3 * (1 - f); s.leftLeg.rotation.x = -0.3 * (1 - f);
-    } else if (t < 2.8) { // машет рукой
-      const w = t - 0.9, up = Math.min(1, w / 0.25) * Math.min(1, (1.9 - w) / 0.25 + 0.0001);
-      s.rightArm.rotation.z = -(2.6 + Math.sin(w * 11) * 0.35) * Math.max(0, up);
-      s.rightArm.rotation.x = 0;
-      s.head.rotation.z = Math.sin(w * 5.5) * 0.06; s.head.rotation.y = 0.15;
-      player.position.y = Math.max(0, Math.sin(Math.min(1, w / 0.3) * Math.PI)) * 1.2;
-    } else { // стоит и дышит
-      const i = t - 2.8;
-      s.rightArm.rotation.z = 0.04 + Math.sin(i * 1.6) * 0.03; s.leftArm.rotation.z = -0.04 - Math.sin(i * 1.6) * 0.03;
-      s.head.rotation.y = Math.sin(i * 0.5) * 0.18; s.head.rotation.x = Math.sin(i * 0.8) * 0.04;
-    }
-  });
-}
-window.replayIntro = () => { try { if (skinViewer) skinViewer.animation = hitIntroAnimation(); } catch {} };
 function initSkin() {
   if (!window.skinview3d) return;
   try {
     skinViewer = new skinview3d.SkinViewer({ canvas: $('#skin3d'), width: 300, height: 400 });
     skinViewer.zoom = 0.78; skinViewer.fov = 38;
-    skinViewer.animation = hitIntroAnimation();
     skinViewer.controls.enablePan = false;
     skinViewer.controls.enableZoom = false;
-    api.skinGet().then((sk) => sk && sk.png ? skinViewer.loadSkin(sk.png) : Promise.reject()).catch(() => skinViewer.loadSkin(defaultSkin(), { model: 'default' })).finally(() => window.replayIntro());
+    api.skinGet().then((sk) => sk && sk.png ? skinViewer.loadSkin(sk.png) : Promise.reject()).catch(() => skinViewer.loadSkin(defaultSkin(), { model: 'default' }));
     api.getCosmetic().then((c) => { cos = { ...cos, ...c }; applyCapeTo(skinViewer, cos.cape); }).catch(() => {});
   } catch (e) { console.warn('skin', e); }
 }
@@ -440,17 +413,25 @@ function setBusy(b, text) {
 }
 async function launch(server) {
   // пока игра запущена, 3D-персонаж в лаунчере не рисуется — вся видеокарта для игры
-  gameRunning = true; pause3d();
   if (busy) return;
   closeDrops();
-  await saveNick();
-  if (!state.account) { toast('Введи ник', true); $('#nickInput').focus(); return; }
   go('home');
   setBusy(true, 'Подготовка…');
-  try { await api.launch(server ? { server } : {}); }
+  $('#statusText').textContent = '';
+  $('#launchProgress').hidden = true;
+  try {
+    await saveNick();
+    if (!state.account) throw new Error('Введи ник перед запуском');
+    gameRunning = true;
+    pause3d();
+    await api.launch(server ? { server } : {});
+  }
   catch (e) {
     const msg = errText(e);
+    gameRunning = false;
+    pause3d();
     setBusy(false);
+    $('#launchProgress').hidden = true;
     setReady('err', 'Ошибка запуска');
     $('#statusText').textContent = msg;
     toast(msg, true);
@@ -460,15 +441,18 @@ function bindJoin() { $$('[data-join]').forEach((b) => (b.onclick = () => launch
 
 api.onStatus(({ text, progress }) => {
   const pct = Math.round((progress ?? 0) * 100);
-  $('#statusText').textContent = text + (progress != null ? ` — ${pct}%` : '');
-  $('#bar').style.width = pct + '%';
+  if (busy) {
+    $('#statusText').textContent = text + (progress != null ? ` · ${pct}%` : '');
+    $('#launchProgress').hidden = progress == null || text === 'Игра запущена!';
+    $('#bar').style.width = pct + '%';
+  }
   // прогресс прямо на кнопке «Играть» (как в Pulse) и в каталоге версий
   const short = (text.length > 26 ? text.slice(0, 25) + '…' : text) + (progress != null && progress > 0 && progress < 1 ? ` ${pct}%` : '');
   if (busy) $$('[data-launch] span').forEach((x) => (x.textContent = short));
   if (cat.busy) { $$('[data-cat]').forEach((x) => { if (x.dataset.cat === cat.cur) x.textContent = short; }); }
   if (busy) setReady('busy', text === 'Игра запущена!' ? 'Игра запущена!' : text.length > 34 ? text.slice(0, 33) + '…' : text);
 });
-api.onClosed(() => { gameRunning = false; pause3d(); setBusy(false); $('#statusText').textContent = 'Загружено: 100%'; $('#bar').style.width = '100%'; });
+api.onClosed(() => { gameRunning = false; pause3d(); setBusy(false); $('#statusText').textContent = ''; $('#launchProgress').hidden = true; });
 api.onCrashed((info) => {
   setTimeout(() => {
     setReady('err', 'Игра вылетела');
@@ -814,18 +798,20 @@ function bind() {
   $('#offlineLogin').onsubmit = (e) => { e.preventDefault(); useNick($('#offlineName').value.trim()); };
   $('#logout').onclick = async () => { state.account = await api.logout(); renderAccount(); };
 
+  $('#settingsGameDir').onclick = () => api.openGame();
   const ram = $('#ram');
   ram.value = state.settings.ram; $('#ramVal').textContent = ram.value + ' ГБ';
   ram.oninput = () => ($('#ramVal').textContent = ram.value + ' ГБ');
-  ram.onchange = () => { state.settings.ram = +ram.value; api.setState({ settings: state.settings }); };
+  ram.onchange = () => { state.settings.ram = +ram.value; api.setState({ settings: { ram: state.settings.ram } }); };
   $('#minimapOn').checked = state.settings.minimap !== false;
-  $('#minimapOn').onchange = (e) => { state.settings.minimap = e.target.checked; api.setState({ settings: state.settings }); toast(e.target.checked ? 'Мини-карта вернётся при следующем запуске игры' : 'Мини-карта уберётся при следующем запуске игры'); };
+  $('#minimapOn').onchange = (e) => { state.settings.minimap = e.target.checked; api.setState({ settings: { minimap: state.settings.minimap } }); toast(e.target.checked ? 'Мини-карта вернётся при следующем запуске игры' : 'Мини-карта уберётся при следующем запуске игры'); };
   $('#deathMarks').checked = state.settings.deathMarks !== false;
-  $('#deathMarks').onchange = (e) => { state.settings.deathMarks = e.target.checked; api.setState({ settings: state.settings }); toast(e.target.checked ? 'Метки смерти будут показываться' : 'Метки смерти уберутся при следующем запуске игры'); };
+  $('#deathMarks').onchange = (e) => { state.settings.deathMarks = e.target.checked; api.setState({ settings: { deathMarks: state.settings.deathMarks } }); toast(e.target.checked ? 'Метки смерти будут показываться' : 'Метки смерти уберутся при следующем запуске игры'); };
   $('#visualsToggle').checked = state.settings.visuals;
-  $('#visualsToggle').onchange = (e) => { state.settings.visuals = e.target.checked; api.setState({ settings: state.settings }); };
+  $('#visualsToggle').onchange = (e) => { state.settings.visuals = e.target.checked; $('#shadersToggle').disabled = !e.target.checked; api.setState({ settings: { visuals: state.settings.visuals } }); };
+  $('#shadersToggle').disabled = !state.settings.visuals;
   $('#shadersToggle').checked = state.settings.shaders === true;
-  $('#shadersToggle').onchange = (e) => { state.settings.shaders = e.target.checked; api.setState({ settings: state.settings }); toast(e.target.checked ? 'Шейдеры включатся при запуске' : 'Шейдеры выключены — включатся обратно только тут'); };
+  $('#shadersToggle').onchange = (e) => { state.settings.shaders = e.target.checked; api.setState({ settings: { shaders: state.settings.shaders } }); toast(e.target.checked ? 'Шейдеры включатся при запуске' : 'Шейдеры выключены — включатся обратно только тут'); };
   const seg = (id, get, set) => {
     const box = $('#' + id);
     const paint = () => box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.val === get()));
@@ -837,8 +823,10 @@ function bind() {
   seg('winMode', () => (state.settings.fullscreen ? 'full' : 'window'), (v) => (state.settings.fullscreen = v === 'full'));
   $('#resW').value = state.settings.width || 1280; $('#resH').value = state.settings.height || 720;
   const saveRes = () => {
-    state.settings.width = Math.min(7680, Math.max(640, +$('#resW').value || 1280));
-    state.settings.height = Math.min(4320, Math.max(480, +$('#resH').value || 720));
+    state.settings.width = Math.min(7680, Math.max(640, Math.round(+$('#resW').value) || 1280));
+    state.settings.height = Math.min(4320, Math.max(480, Math.round(+$('#resH').value) || 720));
+    $('#resW').value = state.settings.width;
+    $('#resH').value = state.settings.height;
     api.setState({ settings: state.settings });
   };
   $('#resW').onchange = saveRes; $('#resH').onchange = saveRes;
@@ -897,7 +885,7 @@ function bind() {
   let v = null;
   const show = (src, slim) => { try {
     if (!v) { v = new skinview3d.SkinViewer({ canvas: $('#skUp3d'), width: 380, height: 440 }); v.zoom = 0.8; v.fov = 40; v.controls.enableZoom = false; }
-    v.loadSkin(src, { model: slim ? 'slim' : 'default' }).finally(() => { v.animation = hitIntroAnimation(); });
+    v.loadSkin(src, { model: slim ? 'slim' : 'default' });
   } catch {} };
   const refresh = () => api.skinGet().then((sk) => show(sk && sk.png ? sk.png : defaultSkin(), sk && sk.slim)).catch(() => show(defaultSkin()));
   window.addEventListener('mog:page', (e) => { if (e.detail === 'skin') refresh(); });

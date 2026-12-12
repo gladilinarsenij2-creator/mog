@@ -1,9 +1,9 @@
 package dev.mog.client.core;
 
-/** Главное меню как в Pulse: логотип, три широкие кнопки, ряд круглых иконок, аккаунт и версия по углам. */
+/** Главное меню Hit Launcher для Minecraft. */
 public final class TitleGui {
     public enum Act { SINGLE, MULTI, VISUALS, OPTIONS, LANGUAGE, MODS, FRIENDS, QUIT, ACCOUNT, COSMETICS }
-    private static final int BTN = 0xB0262531, BTN_H = 0xD0302F3C, ACC = 0xC07C5CFF, ACC_H = 0xE08B6BFF, TXT = 0xFFE9E7F2, DIM = 0xFFB2AFC2;
+    private static final int BTN = 0xFF29332D, BTN_H = 0xFF39473D, ACC = 0xFF336947, ACC_H = 0xFF417B55, TXT = 0xFFF0F3ED, DIM = 0xFFB5C3B9;
     private int w, h;
     private final String version;
     public TitleGui(String version) { this.version = version; }
@@ -14,7 +14,7 @@ public final class TitleGui {
 
     private static final float K = 1 / 1.5f; // меню в 1.5 раза меньше
     public void render(Gx g, int mx0, int my0) {
-        g.fill(0, 0, g.w(), g.h(), 0x7A141320);
+        g.fill(0, 0, g.w(), g.h(), 0xFF161A18);
         g.push(K);
         draw(g, (int) (mx0 / K), (int) (my0 / K));
         g.pop();
@@ -22,15 +22,16 @@ public final class TitleGui {
     private void draw(Gx g, int mx, int my) {
         w = Math.round(g.w() / K); h = Math.round(g.h() / K);
         // логотип
-        String name = "MogLauncher"; float k = 2.2f;
+        String name = "Hit Launcher"; float k = 2.0f;
         int tw = (int) (g.width(name) * k), lx = w / 2 - (tw + 22) / 2, ly = by() - 50;
         g.image("textures/gui/logo.png", lx, ly + 1, 16, 16, 0, 0, 64, 64, 64, 64);
         g.textBig(name, lx + 22, ly + 2, 0xFFFFFFFF, k);
+        g.center("Minecraft Java Edition · " + version, w / 2, by() - 23, DIM);
         // кнопки
         String[] lab = { "Одиночная игра", "Сетевая игра", "Визуалы" };
         String[] ico = { "user", "users", "sliders" };
         for (int i = 0; i < 3; i++) {
-            int x = bx(), y = by() + i * 26; boolean hov = in(mx, my, x, y, 220, 22), acc = i == 2;
+            int x = bx(), y = by() + i * 26; boolean hov = in(mx, my, x, y, 220, 22), acc = i == 0;
             g.round(x, y, 220, 22, acc ? (hov ? ACC_H : ACC) : (hov ? BTN_H : BTN));
             int lw = g.width(lab[i]) + 13, sx = w / 2 - lw / 2;
             Icons.draw(g, ico[i], sx, y + 7, acc ? 0xFFFFFFFF : DIM);
@@ -44,15 +45,15 @@ public final class TitleGui {
             int x = x0 + i * (s + gap); boolean hov = in(mx, my, x, row, s, s);
             g.round(x, row, s, s, hov ? BTN_H : BTN);
             Icons.draw(g, ic[i], x + 7, row + 7, hov ? 0xFFFFFFFF : DIM);
-            if (hov) { int t = g.width(tip[i]) + 10; g.round(x + s / 2 - t / 2, row + s + 4, t, 13, 0xF0201F27); g.text(tip[i], x + s / 2 - t / 2 + 5, row + s + 7, TXT); }
+            if (hov) { int t = g.width(tip[i]) + 10; g.round(x + s / 2 - t / 2, row + s + 4, t, 13, 0xFF202623); g.text(tip[i], x + s / 2 - t / 2 + 5, row + s + 7, TXT); }
         }
         // аккаунт (слева сверху)
         String nick = Mc.userName(); int aw = g.width(nick) + 26; boolean ah = in(mx, my, 6, 6, aw, 18);
-        g.round(6, 6, aw, 18, ah ? BTN_H : BTN); Icons.draw(g, "user", 12, 11, 0xFFA78BFA); g.text(nick, 24, 11, TXT);
+        g.round(6, 6, aw, 18, ah ? BTN_H : BTN); Icons.draw(g, "user", 12, 11, 0xFFB6DFBA); g.text(nick, 24, 11, TXT);
         // косметика (справа сверху)
         String cs = "Косметика"; int cw = g.width(cs) + 26; boolean ch = in(mx, my, w - cw - 6, 6, cw, 18);
         g.round(w - cw - 6, 6, cw, 18, ch ? ACC_H : ACC); Icons.draw(g, "shirt", w - cw, 11, 0xFFFFFFFF); g.text(cs, w - cw + 12, 11, 0xFFFFFFFF);
-        g.text("MogLauncher " + version, 8, h - 14, 0x80FFFFFF);
+
     }
 
     public Act click(double mx0, double my0) {
