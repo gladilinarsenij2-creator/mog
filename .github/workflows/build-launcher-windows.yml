@@ -50,13 +50,24 @@ jobs:
             javac --release 25 -encoding UTF-8 -proc:none -cp "$mod;$client;$loader" -d $classes "$core/PulseGui.java" "$core/Modules.java" "$core/TitleGui.java"
             jar uf $mod -C $classes .
           }
-      - name: Build the NSIS installer
+      - name: Package the Windows application
         working-directory: launcher
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           npm ci
-          npm exec -- electron-builder --win nsis --x64 --publish never
+          npm exec -- electron-builder --win --x64 --dir --publish never
+      - name: Build the NSIS installer
+        working-directory: launcher/build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $archive = Join-Path $env:RUNNER_TEMP 'mog-nsis.7z'
+          $nsis = Join-Path $env:RUNNER_TEMP 'mog-nsis'
+          Invoke-WebRequest 'https://github.com/electron-userland/electron-builder-binaries/releases/download/nsis-3.0.4.1/nsis-3.0.4.1.7z' -OutFile $archive
+          & 'C:/Program Files/7-Zip/7z.exe' x $archive "-o$nsis" -y
+          & (Join-Path $nsis 'Bin/makensis.exe') /INPUTCHARSET UTF8 installer.nsi
       - uses: actions/upload-artifact@v4
         with:
           name: MogLauncher-Setup
