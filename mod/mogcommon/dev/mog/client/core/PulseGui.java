@@ -12,8 +12,8 @@ import java.util.Locale;
  */
 public final class PulseGui {
     // цвета как в Pulse
-    static final int PANEL = 0xF2111116, ROW_ON = 0xFF19181F, TXT = 0xFFE9E7F2, TXT_OFF = 0xFF4B4958, DIM = 0xFF6F6C80,
-        ACC = 0xFF7C5CFF, TRACK_OFF = 0xFF25242D, KNOB_OFF = 0xFF55536A, POP = 0xFF16151C, LINE = 0x14FFFFFF;
+    static final int PANEL = 0xFA171623, ROW_ON = 0xFF292736, TXT = 0xFFF6F4FF, TXT_OFF = 0xFF9691A8, DIM = 0xFFAAA4BB,
+        ACC = 0xFF9D77FF, TRACK_OFF = 0xFF393646, KNOB_OFF = 0xFF777187, POP = 0xFF242231, LINE = 0x14FFFFFF;
 
     public enum Page { MODULES, MARKS, EVENTS, CONFIGS, BINDS, COSMETICS, ACCOUNTS, TEAM, MUSIC, HELP }
     private static Page page = Page.MODULES;
@@ -21,12 +21,17 @@ public final class PulseGui {
     private static double scroll;
     private static String query = null; // null — поиск выключен
     private static int spScroll;
+    private int settingsTop, settingsBottom;
     private static Module bindFor, settingsFor; private static boolean zoomBind;
     private static Setting dragging; private static int dragX, dragW;
     private static Waypoints.Wp selWp; private static boolean renaming;
     private Runnable close;
 
-    public PulseGui(Runnable close) { this.close = close; }
+    public PulseGui(Runnable close) {
+        this(close, Page.MODULES);
+        cat = Module.Cat.VISUALS;
+        query = null;
+    }
     public PulseGui(Runnable close, Page start) { this.close = close; page = start; settingsFor = null; scroll = 0; }
     private static int bindCmd = -1, editCmd = -1; private static String newNick = null; private static double scroll2;
 
@@ -59,7 +64,7 @@ public final class PulseGui {
     // ---------------- отрисовка ----------------
     public void render(Gx g, int mx, int my) {
         layout(g.w(), g.h());
-        g.fill(0, 0, w, h, 0x66000000);
+        g.fill(0, 0, w, h, 0x60201C31);
         g.round(px, py, pw, ph, PANEL);
         header(g, mx, my);
         switch (page) {
@@ -91,6 +96,7 @@ public final class PulseGui {
                 g.text(query + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : ""), tx + 13, py + 12, TXT);
             } else for (Module.Cat c : Module.Cat.values()) {
                 g.text(c.title, tx, py + 12, c == cat ? TXT : (in(mx, my, tx - 2, py + 8, g.width(c.title) + 4, 15) ? DIM : TXT_OFF));
+                if (c == cat) g.fill(tx, py + 24, tx + g.width(c.title), py + 26, ACC);
                 tx += g.width(c.title) + 14;
             }
         } else {
@@ -119,6 +125,10 @@ public final class PulseGui {
         g.round(on ? x + 11 : x + 1, y + 1, 8, 8, on ? 0xFFFFFFFF : KNOB_OFF);
     }
 
+    private static boolean hasSettings(Module module) {
+        return !module.settings.isEmpty() || module.id.equals("zoom");
+    }
+
     private void modules(Gx g, int mx, int my) {
         List<Module> list = visible();
         int top = contentTop(), bottom = contentBottom(), colW = (pw - 24) / 2, rowH = 24, pitch = 28;
@@ -130,10 +140,11 @@ public final class PulseGui {
             int x = px + 8 + (i % 2) * (colW + 8), y = top + (i / 2) * pitch - (int) scroll;
             if (y + rowH < top || y > bottom) continue;
             boolean on = m.on(), hover = in(mx, my, x, y, colW, rowH) && my >= top && my < bottom;
-            if (on || hover) g.round(x, y, colW, rowH, on ? ROW_ON : 0xFF141319);
+            g.round(x, y, colW, rowH, hover ? 0xFF393448 : on ? ROW_ON : 0xFF1D1C29);
             g.text(m.name, x + 10, y + 8, on ? TXT : (hover ? DIM : TXT_OFF));
             g.text("···", x + colW - 46, y + 7, m == bindFor ? TXT : DIM);
-            if (m.key >= 0) { String k = Keys.name(m.key); g.text(k, x + colW - 52 - g.width(k), y + 8, 0xFF5B5870); }
+            if (hasSettings(m)) Icons.draw(g, "gear", x + colW - 63, y + 8, m == settingsFor ? ACC : DIM);
+            if (m.key >= 0) { String k = Keys.name(m.key); g.text(k, x + colW - 69 - g.width(k), y + 8, DIM); }
             if (m.action == null) toggle(g, x + colW - 28, y + 7, on); else g.text("›", x + colW - 18, y + 8, DIM);
         }
         g.unscissor();
@@ -145,7 +156,7 @@ public final class PulseGui {
         // подсказка внизу
         Module hov = hovered(mx, my);
         if (hov != null && settingsFor == null && bindFor == null) {
-            String d = hov.desc + "  ·  ПКМ — настройки";
+            String d = hov.desc + (hasSettings(hov) ? "  ·  ПКМ — настройки" : "");
             g.textS(d, w / 2 - g.width(d) / 2, hintY(), 0xFFB9B5CC);
         }
     }
@@ -178,7 +189,7 @@ public final class PulseGui {
         String k = cur >= 0 ? Keys.name(cur) : "Клавиша / кнопка";
         g.round(x + 8, y + 34, bw - 16, 16, 0xFF1F1E27);
         g.text(k, x + bw / 2 - g.width(k) / 2, y + 38, cur >= 0 ? TXT : DIM);
-        g.text("Del — убрать", x + 8, y + 52, 0xFF4B4958);
+        g.text("Del — убрать", x + 8, y + 52, 0xFF9691A8);
     }
 
     private int spX() { return px + pw + 8 + 160 <= w ? px + pw + 8 : px + pw - 166; }
@@ -186,8 +197,9 @@ public final class PulseGui {
     private void settingsPanel(Gx g, int mx, int my) {
         Module m = settingsFor;
         int x = spX(), y = py + 30, sw = 160;
+        boolean preview = m.id.equals("crosshair") && h - y >= 180;
         List<String> descLines = wrap(g, m.desc, sw - 16);
-        int full = 30 + descLines.size() * 10 + (m.id.equals("crosshair") ? 66 : 0) + m.settings.size() * 30 + (m.id.equals("zoom") ? 30 : 0) + 6;
+        int full = 30 + descLines.size() * 10 + (preview ? 66 : 0) + m.settings.size() * 30 + (m.id.equals("zoom") ? 30 : 0) + 6;
         int hgt = Math.min(full, h - y - 6);
         spScroll = Math.max(0, Math.min(spScroll, full - hgt));
         g.round(x, y, sw, hgt, POP);
@@ -195,8 +207,11 @@ public final class PulseGui {
         int yy = y + 22;
         for (String l : descLines) { g.text(l, x + 8, yy, DIM); yy += 10; }
         yy += 4;
-        if (m.id.equals("crosshair")) { g.round(x + 8, yy, sw - 16, 58, 0xFF6B8FB5); g.fill(x + 8, yy + 40, x + sw - 8, yy + 58, 0xFF5B7A3A); g.crosshairPreview(x + sw / 2, yy + 29); yy += 66; }
-        g.scissor(x, yy - 2, x + sw, y + hgt - 4);
+        if (preview) { g.round(x + 8, yy, sw - 16, 58, 0xFF6B8FB5); g.fill(x + 8, yy + 40, x + sw - 8, yy + 58, 0xFF5B7A3A); g.crosshairPreview(x + sw / 2, yy + 29); yy += 66; }
+        settingsTop = yy - 2;
+        settingsBottom = y + hgt - 4;
+        if (settingsBottom <= settingsTop) return;
+        g.scissor(x, settingsTop, x + sw, settingsBottom);
         yy -= spScroll;
         if (full > hgt) { int lt = yy + spScroll, lh = y + hgt - 4 - lt, bh = Math.max(12, lh * hgt / full); int by = lt + (int) ((lh - bh) * (spScroll / (double) Math.max(1, full - hgt))); g.fill(x + sw - 3, by, x + sw - 1, by + bh, 0x50FFFFFF); }
         for (Setting s : m.settings) {
@@ -272,7 +287,7 @@ public final class PulseGui {
             int c = dev.mog.client.MogBinds.code(i);
             chip(g, x + 4, y + 3, bindCmd == i ? "..." : (c >= 0 ? Keys.name(c) : "Клавиша"), bindCmd == i, in(mx, my, x + 4, y + 3, 40, 14));
             int fx = x + 50, fw = rw - 76;
-            g.round(fx, y + 3, fw, 14, editCmd == i ? 0xFF2A2933 : 0xFF141319);
+            g.round(fx, y + 3, fw, 14, editCmd == i ? 0xFF2A2933 : 0xFF252332);
             String t = dev.mog.client.MogBinds.text(i) + (editCmd == i && (System.currentTimeMillis() / 500) % 2 == 0 ? "_" : "");
             g.text(t, fx + 5, y + 6, editCmd == i ? TXT : 0xFFCFCBE0);
             Icons.draw(g, "trash", x + rw - 16, y + 5, in(mx, my, x + rw - 19, y + 2, 16, 16) ? 0xFFF87171 : DIM);
@@ -680,13 +695,13 @@ public final class PulseGui {
         for (Waypoints.Wp wp : list) {
             if (yy > contentBottom() - 20) break;
             boolean sel = wp == selWp;
-            g.round(lx, yy, lw, 22, sel ? ROW_ON : (in(mx, my, lx, yy, lw, 22) ? 0xFF141319 : 0xFF121117));
+            g.round(lx, yy, lw, 22, sel ? ROW_ON : (in(mx, my, lx, yy, lw, 22) ? 0xFF252332 : 0xFF121117));
             g.fill(lx + 6, yy + 7, lx + 10, yy + 15, wp.color);
             g.text(wp.name, lx + 14, yy + 3, wp.visible ? TXT : TXT_OFF);
             g.text((int) wp.x + " " + (int) wp.y + " " + (int) wp.z, lx + 14, yy + 12, DIM);
             yy += 25;
         }
-        for (int i = list.size(); i < 6 && yy < contentBottom() - 20; i++) { g.round(lx, yy, lw, 22, 0xFF141319); yy += 25; }
+        for (int i = list.size(); i < 6 && yy < contentBottom() - 20; i++) { g.round(lx, yy, lw, 22, 0xFF252332); yy += 25; }
         int rx = lx + lw + 10, rw = px + pw - 8 - rx, cy = top + (contentBottom() - top) / 2;
         if (selWp == null || !list.contains(selWp)) {
             selWp = null;
@@ -785,7 +800,12 @@ public final class PulseGui {
                 Module m = hovered(mx, my);
                 if (m == null) { settingsFor = null; return true; }
                 int[] r = rowPos(m);
-                if (button == 1) { settingsFor = settingsFor == m ? null : m; spScroll = 0; return true; }
+                if (button == 1 || in(mx, my, r[0] + r[2] - 68, r[1], 17, 24) && hasSettings(m)) {
+                    settingsFor = hasSettings(m) && settingsFor != m ? m : null;
+                    settingsTop = settingsBottom = 0;
+                    spScroll = 0;
+                    return true;
+                }
                 if (in(mx, my, r[0] + r[2] - 50, r[1], 18, 24)) { bindFor = m; return true; }
                 if (m.action != null) { m.action.run(); return true; }
                 m.toggle(); Modules.save();
@@ -804,11 +824,10 @@ public final class PulseGui {
 
     private boolean settingsClick(double mx, double my, int button) {
         Module m = settingsFor;
-        int x = spX(), y = py + 30, sw = 160;
+        int x = spX(), sw = 160;
         if (mx < x || mx > x + sw) return false;
-        int yy = y + 22 + wrapCount(m.desc, sw - 16) * 10 + 4 + (m.id.equals("crosshair") ? 66 : 0);
-        if (my < yy - 2 || my > h - 10) return true;
-        yy -= spScroll;
+        if (my < settingsTop || my >= settingsBottom) return true;
+        int yy = settingsTop + 2 - spScroll;
         for (Setting s : m.settings) {
             if (my >= yy - 2 && my < yy + 28) {
                 switch (s.type) {
@@ -823,12 +842,6 @@ public final class PulseGui {
         if (m.id.equals("zoom") && my >= yy - 2 && my < yy + 28) { zoomBind = true; return true; }
         return true;
     }
-    private static int wrapCount(String s, int width) { // столько же строк, сколько при отрисовке (оценка по ширине символа)
-        int lines = 1, cur = 0;
-        for (String word : s.split(" ")) { int ww = Mc.textWidth(word + " "); if (cur + ww > width && cur > 0) { lines++; cur = ww; } else cur += ww; }
-        return lines;
-    }
-
     private void drag(double mx) {
         Setting s = dragging; if (s == null) return;
         double k = Math.max(0, Math.min(1, (mx - dragX) / dragW));
