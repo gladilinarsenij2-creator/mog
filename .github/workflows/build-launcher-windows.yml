@@ -73,3 +73,28 @@ jobs:
           name: MogLauncher-Setup
           path: launcher/dist/MogLauncher-Setup.exe
           if-no-files-found: error
+
+  draft-release:
+    if: github.event_name == 'pull_request' && github.repository == 'gladilinarsenij2-creator/mog' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/hit-launcher-interface'
+    needs: setup
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MogLauncher-Setup
+      - name: Create the 2.80.1 release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if gh release view v2.80.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create v2.80.1 MogLauncher-Setup.exe \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_COMMIT" \
+            --title "Hit Launcher 2.80.1" \
+            --notes "Обновлены интерфейс лаунчера и меню визуалов по правому Shift для Fabric 26.2 и 26.3." \
+            --draft
