@@ -7,7 +7,7 @@ const mcUtil = require('minecraft-server-util');
 
 const VERSIONS = require('./src/launcher/versions');
 const packs = require('./src/launcher/packs');
-const { ensureJava } = require('./src/launcher/java');
+const { ensureJava, resolveManualJava } = require('./src/launcher/java');
 const { ensureFabric, repairLibraries } = require('./src/launcher/fabric');
 const { installVisuals, prepareInstance, disableOptional } = require('./src/launcher/visuals');
 const { checkMods, analyzeCrash, moveOff } = require('./src/launcher/modcheck');
@@ -27,7 +27,7 @@ fs.mkdirSync(ROOT, { recursive: true });
 const defaults = {
   selected: VERSIONS[0].id,
   account: { type: 'offline', name: 'Player' }, // { type: 'microsoft'|'offline', name, uuid, msSave? }
-  settings: { ram: 4, visuals: true, closeOnLaunch: false, afterLaunch: 'stay', fpsBoost: 'auto', fullscreen: false, width: 1280, height: 720,
+  settings: { ram: 4, javaExecutable: '', fpsLimit: null, vsync: 'profile', visuals: true, closeOnLaunch: false, afterLaunch: 'stay', fpsBoost: 'auto', fullscreen: false, width: 1280, height: 720,
     crosshair: { enabled: true, style: 3, color: '#B56CFF', opacity: 100, size: 5, thickness: 1, gap: 2, outline: true }, crosshairStamp: 0, deathMarks: true,
     cosmetic: { cape: 'moglauncher', hat: 'none', back: 'none', neck: 'none', pet: 'none' }, cosmeticStamp: 0 },
   friends: [],               // [{ name }]
@@ -56,9 +56,9 @@ if (db.settings.closeOnLaunch && db.settings.afterLaunch === 'stay') db.settings
 let win;
 function createWindow() {
   win = new BrowserWindow({
-    width: 1400, height: 840, minWidth: 1180, minHeight: 720,
+    width: 1400, height: 840, minWidth: 720, minHeight: 560,
     frame: false, backgroundColor: '#0d0820', show: false,
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: path.join(__dirname, 'src', 'ui', 'logo.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
   win.loadFile(path.join(__dirname, 'src', 'ui', 'index.html'));
@@ -232,9 +232,18 @@ ipcMain.handle('mods:toggle', (_e, { file, on }) => mods.toggle(instDir(selVersi
 ipcMain.handle('mods:remove', (_e, file) => mods.remove(instDir(selVersion()), file));
 ipcMain.on('open:mods', () => { const d = path.join(instDir(selVersion()), 'mods'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
 ipcMain.handle('state:set', (_e, patch) => {
-  for (const k of ['selected', 'settings', 'friends', 'servers', 'nicks', 'binds']) if (k in patch) db[k] = patch[k];
-  if ('binds' in patch) db.bindsStamp = Date.now();
-  save(db);
+  const settings = { ...db.settings, ...patch.settings };
+  if (typeof settings.javaExecutable !== 'string' || settings.javaExecutable.length > 1024) throw new Error('Введи полный путь к Java');
+  if (settings.javaExecutable && settings.javaExecutable !== db.settings.javaExecutable) {
+    resolveManualJava(settings.javaExecutable);
+  }
+  if (settings.fpsLimit !== null && (!Number.isInteger(settings.fpsLimit) || settings.fpsLimit < 30 || settings.fpsLimit > 260)) throw new Error('Лимит FPS должен быть целым числом от 30 до 260');
+  if (!['profile', 'on', 'off'].includes(settings.vsync)) throw new Error('Выбери режим вертикальной синхронизации');
+  const next = { ...db, settings };
+  for (const k of ['selected', 'friends', 'servers', 'nicks', 'binds']) if (k in patch) next[k] = patch[k];
+  if ('binds' in patch) next.bindsStamp = Date.now();
+  save(next);
+  db = next;
   return true;
 });
 
@@ -443,6 +452,7 @@ async function doLaunch(opts = {}, attempt = 0) {
   if (!v) throw new Error('Версия не найдена');
   running = true;
   try {
+    const manualJava = db.settings.javaExecutable ? resolveManualJava(db.settings.javaExecutable, v.java) : null;
     const authorization = await getAuthorization();
     status('Проверяю соединение…', 0);
     const direct = await net.checkMojang();
@@ -452,13 +462,13 @@ async function doLaunch(opts = {}, attempt = 0) {
     // проверяем и докачиваем файлы игры по контрольным суммам (битые .jar перекачиваются)
     try { await catalog.install(ROOT, v.mc, 'vanilla', status); } catch (e) { send('log', 'Проверка файлов: ' + e.message); }
     status('Проверяю Java…', 0);
-    const javaPath = await ensureJava(ROOT, v.java, status);
+    const javaPath = manualJava || await ensureJava(ROOT, v.java, status);
 
     const gameDir = path.join(ROOT, 'instances', v.id);
     fs.mkdirSync(gameDir, { recursive: true });
 
     status('Готовлю меню Hit Launcher…', 0);
-    prepareInstance(gameDir, v, db.servers, path.join(__dirname, 'src', 'assets'));
+    prepareInstance(gameDir, v, db.servers, path.join(__dirname, 'src', 'assets'), db.settings);
     if (v.loader === 'fabric') { syncCrosshair(v); syncCosmetic(v); }
     // бинды: клавиша → команда. Что поменяли позже (лаунчер или «Кейбинд менеджер» в игре), то и главное
     if (v.loader === 'fabric') try {
