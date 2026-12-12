@@ -93,4 +93,21 @@ async function ensureJava(root, major, onStatus) {
   return java;
 }
 
-module.exports = { ensureJava };
+function resolveManualJava(executable, requiredMajor) {
+  const name = process.platform === 'win32' ? 'java.exe' : 'java';
+  if (!path.isAbsolute(executable) || path.basename(executable).toLowerCase() !== name || !isValid(executable)) {
+    throw new Error(`Укажи полный путь к ${name} в папке bin установленной Java`);
+  }
+  const release = path.join(path.dirname(executable), '..', 'release');
+  let version;
+  try {
+    version = fs.readFileSync(release, 'utf8').match(/^JAVA_VERSION="(?:1\.)?(\d+)/m)?.[1];
+  } catch {}
+  if (!version) throw new Error('Не удалось определить версию Java. Проверь файл release в папке Java.');
+  if (requiredMajor && Number(version) !== Number(requiredMajor)) {
+    throw new Error(`Этой сборке нужна Java ${requiredMajor}. Выбрана Java ${version}. Измени путь или очисти поле для автоматического выбора.`);
+  }
+  return executable;
+}
+
+module.exports = { ensureJava, resolveManualJava };
