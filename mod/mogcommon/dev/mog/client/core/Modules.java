@@ -63,7 +63,6 @@ public final class Modules {
             .add(Setting.num("hold", "Держать после удара (сек)", 3, 1, 8, 1));
         m("target_esp", "Квадрат на цели", V, false, "Квадрат-хитбокс на цели после удара").bind(() -> MogSettings.targetBox, v -> MogSettings.targetBox = v);
         m("jump_circles", "Круги прыжка", V, true, "Плавный круг на земле при прыжке — каждый прыжок своим цветом, при ударе вспыхивает")
-            .add(Setting.num("size", "Размер", 1.0, 0.5, 2.0, 0.1))
             .add(Setting.mode("color", "Цвет", 0, "Меняется", "Голубой", "Белый", "Радуга"))
             .add(Setting.num("size", "Размер", 1, 0.5, 2, 0.1))
             .add(Setting.num("time", "Длительность (сек)", 0.9, 0.4, 2, 0.1));
