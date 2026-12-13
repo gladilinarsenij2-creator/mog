@@ -1,0 +1,16 @@
+{
+  "version": "2.81.0",
+  "url": "https://raw.githubusercontent.com/gladilinarsenij2-creator/mog/updates/MogLauncher-Setup.exe",
+  "size": 98152781,
+  "notes": [
+    "Aura • Пять эффектов при ударе — Кометы, Иней, Звёзды, Гроза и Орбита.",
+    "Плашка над игроком плавно уменьшается от 3 до 20 блоков. Дальше 20 блоков она скрывается.",
+    "Палитра, свечение, волна, радиус и количество частиц настраиваются в «Всплеск PvP».",
+    "Три режима нагрузки — Авто, Экономия и Максимум.",
+    "Шесть готовых профилей и инструкция — https://github.com/gladilinarsenij2-creator/mog/tree/main/releases/2.81.0"
+  ],
+  "sha256": "197ab70405e794c18a2d7e99178d1d5c1abdd23a068c97bb491b9f35dec3e4a7",
+  "mirrors": [
+    "https://github.com/gladilinarsenij2-creator/mog/releases/download/v2.81.0/MogLauncher-Setup.exe"
+  ]
+}

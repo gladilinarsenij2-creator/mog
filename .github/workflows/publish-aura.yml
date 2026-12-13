@@ -1,0 +1,32 @@
+name: Publish Hit Launcher 2.81.0
+on:
+  push:
+    branches: [publish-aura-2.81.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble verified Windows installer
+        run: |
+          set -euo pipefail
+          cat setup.0 setup.1 setup.2 > "$RUNNER_TEMP/MogLauncher-Setup.exe"
+          echo '197ab70405e794c18a2d7e99178d1d5c1abdd23a068c97bb491b9f35dec3e4a7  ' "$RUNNER_TEMP/MogLauncher-Setup.exe" | sha256sum -c
+          test "$(stat -c %s "$RUNNER_TEMP/MogLauncher-Setup.exe")" = 98152781
+          git fetch --depth=1 origin refs/heads/updates:refs/remotes/origin/updates refs/heads/main:refs/remotes/origin/main
+          test "$(git rev-parse refs/remotes/origin/updates)" = "5c6c85044b96bcc389ae3a9d11485cd84cafb171"
+          git worktree add --detach "$RUNNER_TEMP/feed" 5c6c85044b96bcc389ae3a9d11485cd84cafb171
+          git worktree add --detach "$RUNNER_TEMP/source" 91171067c780f7949ddf5f3ec4035f054cafa254
+          cp "$RUNNER_TEMP/MogLauncher-Setup.exe" "$RUNNER_TEMP/feed/"
+          cp aura.json "$RUNNER_TEMP/feed/latest.json"
+          cd "$RUNNER_TEMP/feed"
+          git add MogLauncher-Setup.exe latest.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Hit Launcher 2.81.0 Aura'
+          git push origin HEAD:refs/heads/updates
+      - name: Publish release and profiles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.81.0 "$RUNNER_TEMP/MogLauncher-Setup.exe" "$RUNNER_TEMP/source/releases/2.81.0/Hit-Aura-Configs.txt" --target 91171067c780f7949ddf5f3ec4035f054cafa254 --title "Hit Launcher 2.81.0 · Aura" --notes-file release.md --latest
