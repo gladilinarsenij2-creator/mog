@@ -13,7 +13,7 @@ jobs:
         run: |
           set -euo pipefail
           cat setup.0 setup.1 setup.2 > "$RUNNER_TEMP/MogLauncher-Setup.exe"
-          echo '197ab70405e794c18a2d7e99178d1d5c1abdd23a068c97bb491b9f35dec3e4a7  ' "$RUNNER_TEMP/MogLauncher-Setup.exe" | sha256sum -c
+          echo '197ab70405e794c18a2d7e99178d1d5c1abdd23a068c97bb491b9f35dec3e4a7  '"$RUNNER_TEMP/MogLauncher-Setup.exe" | sha256sum -c
           test "$(stat -c %s "$RUNNER_TEMP/MogLauncher-Setup.exe")" = 98152781
           git fetch --depth=1 origin refs/heads/updates:refs/remotes/origin/updates refs/heads/main:refs/remotes/origin/main
           test "$(git rev-parse refs/remotes/origin/updates)" = "5c6c85044b96bcc389ae3a9d11485cd84cafb171"
