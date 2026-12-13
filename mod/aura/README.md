@@ -1,0 +1,3 @@
+Aura 2.81.0
+
+The launcher bundles the three compiled jars under launcher/src/assets/mods. These extension sources use the original 2.80.0 jars from commit 976d8aa35dac297120abad6bf8f3c68d3bf8d360. To rebuild in a Windows development environment copy this directory to work/aura, copy verified-packs.json to work/, put JDK 25 in work/jdk-25 and the original jars in work/base-moglauncher-client-{version}.jar. Extract each original jar into work/raw{version}/. Install all three game profiles in .moglauncher, including the Fabric intermediary jar for 1.21.11. Run python work/aura/build.py. Output files are work/HitAura-{version}.jar.
