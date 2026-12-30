@@ -1,0 +1,30 @@
+name: Hit Launcher 2.87.1
+on:
+  push:
+    branches: [publish-hit-2.87.1]
+    paths: ['releases/2.87.1/latest.json']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверка установщика и публикация в канале обновлений
+        run: |
+          set -euo pipefail
+          file=Hit-Update-2.87.1.exe
+          test "$GITHUB_REPOSITORY" = "gladilinarsenij2-creator/mog"
+          cat releases/2.87.1/update.?? > "$RUNNER_TEMP/$file"
+          echo "16953eeccfb5737debe7df270b34197b31f0103fe2f14b33b343fa5d74b9ac44  $RUNNER_TEMP/$file" | sha256sum -c
+          test "$(stat -c %s "$RUNNER_TEMP/$file")" = 42123602
+          git fetch --depth=1 origin refs/heads/updates:refs/remotes/origin/updates
+          test "$(git rev-parse refs/remotes/origin/updates)" = "69413498d41d6fdf65f4c7c1225090119268ba7e"
+          git worktree add --detach "$RUNNER_TEMP/feed" "69413498d41d6fdf65f4c7c1225090119268ba7e"
+          cp "$RUNNER_TEMP/$file" "$RUNNER_TEMP/feed/"
+          cp releases/2.87.1/latest.json "$RUNNER_TEMP/feed/latest.json"
+          cd "$RUNNER_TEMP/feed"
+          git add "$file" latest.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Hit 2.87.1 · Призма и фоновое обновление'
+          git push origin HEAD:refs/heads/updates
