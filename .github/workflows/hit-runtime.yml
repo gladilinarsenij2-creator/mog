@@ -1,0 +1,27 @@
+name: Hit 2.86.0 · Windows runtime check
+on:
+  push:
+    branches: [publish-hit-2.86.0]
+    paths: ['.github/workflows/hit-runtime.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify the three Windows runtime archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Test-HitPackage($url, $digest, $name) {
+            curl.exe --retry 2 -fsSL $url -o "$name.zip"
+            if ($LASTEXITCODE -ne 0) {throw "Download failed for $name"}
+            if ((Get-FileHash "$name.zip").Hash -ne $digest) {throw "SHA256 mismatch for $name"}
+            7z t "$name.zip" | Select-Object -Last 4
+            if ($LASTEXITCODE -ne 0) {throw "Damaged ZIP $name"}
+            Write-Host "Verified $name"
+          }
+          Test-HitPackage 'https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip' 'e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1' 'java-21'
+          Test-HitPackage 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip' '3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25' 'java-25'
+          Test-HitPackage 'https://github.com/electron/electron/releases/download/v33.4.11/electron-v33.4.11-win32-x64.zip' 'f64c8a5a81d9b420b636fdba13e180f49d69f2198e1d86a8b01f858b17a9483c' 'electron'
