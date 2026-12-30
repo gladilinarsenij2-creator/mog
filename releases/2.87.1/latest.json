@@ -1,0 +1,12 @@
+{
+  "version": "2.87.1",
+  "url": "https://raw.githubusercontent.com/gladilinarsenij2-creator/mog/updates/Hit-Update-2.87.1.exe",
+  "mirrors": [
+    "https://github.com/gladilinarsenij2-creator/mog/raw/refs/heads/updates/Hit-Update-2.87.1.exe"
+  ],
+  "size": 42123602,
+  "sha256": "16953eeccfb5737debe7df270b34197b31f0103fe2f14b33b343fa5d74b9ac44",
+  "notes": [
+    "Новая тема «Призма», ускоренная студия правого Shift и фоновая загрузка следующих обновлений. Перед установкой закрой Minecraft."
+  ]
+}
