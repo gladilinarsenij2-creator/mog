@@ -1,12 +1,13 @@
 {
-  "version": "2.86.0",
-  "url": "https://raw.githubusercontent.com/gladilinarsenij2-creator/mog/updates/Hit-Update-2.86.0.exe",
-  "size": 138509,
-  "sha256": "425e541d53a620650218cf4f356331e9e4698113285db969fa353ec153f90226",
+  "version": "2.87.1",
+  "url": "https://raw.githubusercontent.com/gladilinarsenij2-creator/mog/updates/Hit-Download-2.87.1.exe",
+  "mirrors": [
+    "https://cdn.jsdelivr.net/gh/gladilinarsenij2-creator/mog@updates/Hit-Download-2.87.1.exe",
+    "https://github.com/gladilinarsenij2-creator/mog/raw/refs/heads/updates/Hit-Download-2.87.1.exe"
+  ],
+  "size": 138921,
+  "sha256": "171529e64b0fddec551549ac542bcd052865f5beadcbfa2d0f9ddb2e064f05f4",
   "notes": [
-    "Новая главная с профилем, друзьями и быстрым запуском.",
-    "Правый Shift открывает студию с чатом помощника.",
-    "Изменение 19 параметров оформления и мини-карты после подтверждения.",
-    "Исправлено обновление встроенных модов. Для загрузки обновления нужен доступ к GitHub."
+    "«Призма» и быстрый правый Shift. Закрой Minecraft и нажми «Обновить лаунчер». Загрузка около 40 МБ, проверенные части сохраняются."
   ]
 }
