@@ -1,0 +1,79 @@
+name: Hit Launcher 2.88.0
+on:
+  push:
+    branches: [publish-hit-2.88.0]
+    paths: ['releases/2.88.0/latest.json']
+permissions:
+  contents: write
+concurrency: hit-release-2880
+jobs:
+  publish:
+    if: github.repository == 'gladilinarsenij2-creator/mog'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: v2.88.0
+      BASE: 91171067c780f7949ddf5f3ec4035f054cafa254
+      PREVIOUS: e4fae998e374d913fd367a407968d54f0da04ee4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Проверить установщик и исходники
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          python3 releases/2.88.0/verify.py "$RUNNER_TEMP/hit"
+      - name: Создать тег с исходниками и загрузить файлы в черновик
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/hit"
+          repo="$RUNNER_TEMP/release-source"
+          test "$(git ls-remote origin refs/heads/updates | cut -f1)" = "$PREVIOUS"
+          test -z "$(git ls-remote origin "refs/tags/$TAG")"
+          git worktree add --detach "$repo" "$BASE"
+          for part in launcher mod gen docs; do
+            mkdir -p "$repo/$part"
+            rsync -a --delete "$pkg/source/$part/" "$repo/$part/"
+          done
+          for f in .gitignore README.md ARCHITECTURE.md release.sh; do
+            cp "$pkg/source/$f" "$repo/$f"
+          done
+          chmod +x "$repo/release.sh"
+          git -C "$repo" add -f -A -- launcher mod gen docs .gitignore README.md ARCHITECTURE.md release.sh
+          git -C "$repo" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Hit Launcher 2.88.0 · Друзья и игровое меню'
+          git -C "$repo" push origin "HEAD:refs/tags/$TAG"
+          gh release create "$TAG" --verify-tag --draft --title "Hit Launcher 2.88.0 · Друзья" --notes-file "$pkg/RELEASE.md"
+          gh release upload "$TAG" "$pkg/Hit-Launcher-Setup-2.88.0.exe" "$pkg/Hit-Launcher-2.88.0-source.zip" "$pkg/FRIENDS.md" "$pkg/RELEASE.md" "$pkg/SHA256SUMS.txt" "$pkg/latest.json"
+      - name: Сверить файлы на GitHub перед публикацией
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json isDraft,assets,tagName > "$RUNNER_TEMP/receipt.json"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,json,hashlib
+          root=Path(os.environ['RUNNER_TEMP'])
+          data=json.loads((root/'receipt.json').read_text())
+          if not data['isDraft'] or data['tagName']!='v2.88.0': raise ValueError('release')
+          names={a['name']:a for a in data['assets']}
+          want={'Hit-Launcher-Setup-2.88.0.exe','Hit-Launcher-2.88.0-source.zip','FRIENDS.md','RELEASE.md','SHA256SUMS.txt','latest.json'}
+          if set(names)!=want: raise ValueError('assets')
+          for k,v in names.items():
+              p=root/'hit'/k
+              with p.open('rb') as f: digest='sha256:'+hashlib.file_digest(f,'sha256').hexdigest()
+              if v['size']!=p.stat().st_size or v['state']!='uploaded': raise ValueError(k)
+              if v.get('digest') and v['digest']!=digest: raise ValueError(k)
+              print(k,digest)
+          PY
+          gh release download "$TAG" --dir "$RUNNER_TEMP/verified"
+          (cd "$RUNNER_TEMP/verified" && sha256sum -c "$RUNNER_TEMP/hit/SHA256SUMS.txt")
+          cmp "$RUNNER_TEMP/verified/FRIENDS.md" "$RUNNER_TEMP/hit/FRIENDS.md"
+          test "$(git ls-remote origin refs/heads/updates | cut -f1)" = "$PREVIOUS"
+          gh release edit "$TAG" --draft=false --latest
