@@ -1,13 +1,12 @@
 {
-  "version": "2.87.1",
-  "url": "https://raw.githubusercontent.com/gladilinarsenij2-creator/mog/updates/Hit-Download-2.87.1.exe",
-  "mirrors": [
-    "https://cdn.jsdelivr.net/gh/gladilinarsenij2-creator/mog@updates/Hit-Download-2.87.1.exe",
-    "https://github.com/gladilinarsenij2-creator/mog/raw/refs/heads/updates/Hit-Download-2.87.1.exe"
-  ],
-  "size": 138921,
-  "sha256": "171529e64b0fddec551549ac542bcd052865f5beadcbfa2d0f9ddb2e064f05f4",
+  "version": "2.88.0",
+  "url": "https://github.com/gladilinarsenij2-creator/mog/releases/download/v2.88.0/Hit-Launcher-Setup-2.88.0.exe",
+  "size": 295293514,
+  "sha256": "1898e97b774a99f3b31926eb54c1a3f81dde690c7896e22d5df4c06267ea3382",
   "notes": [
-    "«Призма» и быстрый правый Shift. Закрой Minecraft и нажми «Обновить лаунчер». Загрузка около 40 МБ, проверенные части сохраняются."
+    "Музыка, голос, оформление и помощник доступны в Minecraft через правый Shift → В игре.",
+    "Статусы друзей в лаунчере и моде обновляются без перезапуска.",
+    "Добавлен обмен в локальной сети и через закрытую группу GitHub.",
+    "Сохранены мини-карта и гардероб «Горизонта»."
   ]
 }

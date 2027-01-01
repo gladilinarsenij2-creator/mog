@@ -1,22 +1,59 @@
-name: release
+name: Проверка и публикация обновления Hit
 on:
   push:
     branches: [updates]
+    paths: ['latest.json']
 permissions:
   contents: write
+concurrency: hit-update-feed
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: GitHub Release с установщиком (для обновления без VPN и для старых лаунчеров)
+        with:
+          persist-credentials: false
+      - name: Проверить манифест и соответствие установщика
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          V=$(python3 -c "import json;print(json.load(open('latest.json'))['version'])")
-          python3 -c "import json;print('\n'.join('- '+n for n in json.load(open('latest.json')).get('notes',[])))" > notes.md
-          if gh release view "v$V" >/dev/null 2>&1; then
-            gh release upload "v$V" MogLauncher-Setup.exe --clobber
-          else
-            gh release create "v$V" MogLauncher-Setup.exe --title "Hit Launcher $V" --notes-file notes.md --latest
-          fi
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,re,subprocess
+          from urllib.parse import urlparse
+          repo=os.environ['GITHUB_REPOSITORY']
+          data=json.loads(pathlib.Path('latest.json').read_text())
+          version=data['version']
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version):raise ValueError('version')
+          tag='v'+version
+          url=data['url']
+          name=pathlib.PurePosixPath(urlparse(url).path).name
+          if not re.fullmatch(r'[A-Za-z0-9._-]+\.exe',name):raise ValueError('asset')
+          digest=data['sha256']
+          if not re.fullmatch(r'[0-9a-f]{64}',digest):raise ValueError('sha256')
+          def check(p):
+              with p.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+              if actual!=digest or p.stat().st_size!=data['size']:raise ValueError('Wrong file or digest')
+              print(p.name,actual)
+          def gh(*args):
+              return subprocess.run(['gh','release',*args],check=True)
+          if url==f'https://github.com/{repo}/releases/download/{tag}/{name}':
+              # The asset was published before the feed switched. Never replace it with an older EXE.
+              dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'verify'
+              gh('download',tag,'--dir',str(dest),'--pattern',name)
+              check(dest/name)
+          elif url==f'https://raw.githubusercontent.com/{repo}/updates/{name}':
+              check(pathlib.Path(name))
+              notes=pathlib.Path(os.environ['RUNNER_TEMP'])/'notes.md'
+              notes.write_text('\n'.join('- '+n for n in data.get('notes',[])))
+              if subprocess.run(['gh','release','view',tag],stdout=subprocess.DEVNULL).returncode==0:
+                  dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'verify'
+                  gh('download',tag,'--dir',str(dest),'--pattern',name)
+                  check(dest/name)
+              else:
+                  gh('create',tag,'./'+name,'--title','Hit Launcher '+version,'--notes-file',str(notes),'--latest')
+          else:
+              raise ValueError('Unknown update URL')
+          PY
