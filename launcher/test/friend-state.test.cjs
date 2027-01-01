@@ -1,0 +1,68 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {index}=require('../src/ui/friend-state');
+const {createSession}=require('../src/launcher/game-session');
+const now=1910000010000;
+const servers=[{name:'Мир',ip:'play.example.test:25565'}];
+const friends=[{name:'Mint'},{name:'April'}];
+const net={lan:true,lanReady:true,rows:{}};
+const info={'play.example.test:25565':{online:true,sample:['MINT'],at:now}};
+const scenario=patch=>index({friends,servers,local:null,net,info:{},now,...patch});
+test('Короткий список сервера подтверждает присутствие, прямой статус важнее',()=>{
+  let a=scenario({info,net:{...net,rows:{april:{mode:'online'}}}});
+  assert.equal(a[0].text,'Играет на Мир');
+  assert.equal(a[1].text,'В сети');
+  assert.ok(a.every(x=>x.on));
+  a=scenario({info,net:{...net,rows:{mint:{mode:'online'}}}});
+  assert.equal(a[0].text,'В сети');assert.equal(a[0].ip,undefined);
+  assert.equal(a[1].text,'Не в сети');
+  assert.equal(scenario({info,now:now+65000})[0].on,false);
+});
+test('При замене игрока в TAB обновляются имена, сортировка и исходный индекс',()=>{
+  const local={inGame:true,server:'Play.EXAMPLE.test',me:'me',at:now,online:new Set(['Mint'])};
+  assert.equal(scenario({local})[0].text,'Играет на Мир');
+  local.online=new Set(['april']);
+  const list=scenario({local});
+  assert.equal(list[0].i,1);assert.equal(list[0].f.name,'April');assert.equal(list[1].on,false);
+  assert.equal(list[0].ip,servers[0].ip);
+  assert.ok(scenario({local,now:now+5000}).every(p=>!p.on));
+});
+test('Без канала связи нет ложного офлайна, неизвестный адрес не даёт кнопку входа',()=>{
+  const a=scenario({net:{error:'ошибка',rows:{mint:{mode:'playing',ip:'not-saved.test'}}}});
+  assert.equal(a[0].text,'Играет в Minecraft');assert.equal(a[0].ip,undefined);
+  assert.equal(a[1].text,'Нет данных');
+  assert.ok(scenario({net:{lan:false}}).every(p=>p.mode==='unknown'));
+});
+test('Мост подтверждает игру один раз даже без stdout, старая сессия не пишет сводку',async()=>{
+  let start=0,write=0,done;
+  const job=new Promise(ok=>done=ok),phase=[];
+  const game=createSession({friends:{stage:p=>phase.push(p),world(){}},board:{check:()=>job,save:()=>write++},servers:()=>servers,publish(){}});
+  const token=game.start({name:'Mint'});
+  assert.equal(game.bridge({inGame:true}),false);
+  game.watch(token,'game',servers[0].ip,false,()=>start++);
+  assert.equal(game.bridge({inGame:false}),false);
+  assert.equal(game.bridge({inGame:true,server:servers[0].ip}),true);
+  game.line(token,'Backend library: LWJGL 3.2');
+  game.stop(token);done();await job;await Promise.resolve();
+  assert.equal(start,1);assert.equal(write,0);
+  assert.deepEqual(phase,['preparing','playing','idle']);
+});
+test('Игра видит изменения списка друзей, TAB и локальный выход без перезапуска',t=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'Hit - '));
+  let time=now;
+  const data={friends:[...friends],servers,info:{},net:{...net,rows:{april:{mode:'online'}}}};
+  const board=require('../src/launcher/friend-board').create({data:()=>data,now:()=>time});
+  t.after(()=>{board.stop();fs.rmSync(root,{recursive:true,force:true});});
+  board.start(root);
+  const name=path.join(root,'config','hit-glass','friends.tsv');
+  const text=()=>fs.readFileSync(name,'utf8');
+  assert.match(text(),/April\tonline\tВ сети/);
+  board.world({inGame:true,server:'play.example.test',online:['mint']});board.refresh();
+  assert.match(text(),/Mint\tplaying\tИграет на Мир/);
+  time+=6000;board.refresh();assert.match(text(),/Mint\toffline/);
+  data.friends=[{name:'Mint'}];board.refresh();
+  assert.ok(!text().includes('April'));assert.equal(fs.readFileSync(path.join(root,'config','moglauncher-friends.txt'),'utf8'),'Mint');
+  board.stop();assert.ok(!fs.existsSync(name));
+});

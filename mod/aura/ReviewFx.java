@@ -19,8 +19,7 @@ final class ReviewFx {
             .add(Setting.bool("portrait","Портрет рядом с ником",true));
         Modules.get("trails").add(Setting.mode("blendFx","Переход двух цветов",0,"Волна","Градиент","Полосы","Пульсация"));
         Modules.get("crosshair")
-            .add(Setting.bool("react","Цвет при наведении",false))
-            .add(Setting.mode("reactTint","Цвет реакции",0,"Мята","Коралл","Золото","Сирень","Белый"))
+            .add(Setting.mode("trailTint","Цвет искр",0,"Мята","Коралл","Золото","Сирень","Белый"))
             .add(Setting.mode("swingMark","Маркер атаки",0,"Выкл","Крест","Искры","Кольцо"))
             .add(Setting.num("markMs","Маркер (мс)",300,100,800,25));
     }
@@ -70,11 +69,7 @@ final class ReviewFx {
     static void reticle(List<int[]> rects,int x,int y,int height) {
         if(x==0 && y==0 || !Mc.inGame()) return;
         Module m=Modules.get("crosshair");
-        int tint=TINT[m.s("reactTint").mode];
-        if(m.s("react").bool && Mc.lookedAt()!=null) {
-            int base=Cross.argb();
-            for(int[] r:rects) if(r[4]==base) r[4]=(base&0xFF000000)|tint;
-        }
+        int tint=TINT[m.s("trailTint").mode];
         int mode=m.s("swingMark").mode;
         if(mode==0 || attack==0) return;
         double t=(System.nanoTime()-attack)/(m.s("markMs").num*1e6);

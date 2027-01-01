@@ -1,0 +1,39 @@
+{
+  "idle": {
+    "ms": 2403,
+    "raf": 57,
+    "p95": 22,
+    "handler95": 0.1,
+    "pauses": 2,
+    "paintedFps": 58
+  },
+  "blur": {
+    "ms": 2409,
+    "raf": 59,
+    "p95": 21,
+    "handler95": 1,
+    "pauses": 1,
+    "paintedFps": 59
+  },
+  "opacity": {
+    "ms": 2407,
+    "raf": 57,
+    "p95": 25,
+    "handler95": 1.3,
+    "pauses": 1,
+    "paintedFps": 58
+  },
+  "tabs": {
+    "ms": 2437,
+    "raf": 37,
+    "p95": 78,
+    "handler95": 25.6,
+    "pauses": 13,
+    "paintedFps": 40
+  },
+  "reopen": {
+    "meanMs": 2.03,
+    "maxMs": 6.9,
+    "nodes": 116
+  }
+}

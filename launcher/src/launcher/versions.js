@@ -4,7 +4,7 @@ module.exports = [
     id: 'fabric-26.2',
     title: '26.2',
     subtitle: 'Fabric · рекомендуем, всё работает',
-    desc: 'Minecraft 26.2 на Fabric: шейдеры, мини-карта, своё меню MogLauncher, подсветка блока, хитбокс цели, светло в темноте.',
+    desc: 'Minecraft 26.2 на Fabric: шейдеры, мини-карта, настройки Hit Studio, анимации меча и переливание скина.',
     mc: '26.2',
     loader: 'fabric',
     java: 25,

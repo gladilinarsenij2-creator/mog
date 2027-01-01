@@ -1,6 +1,6 @@
 package dev.mog.client.core;
 final class Sprites {
- static final Object[] tex=new Object[14];
+ static final Object[] tex=new Object[22];
  static boolean failed;
  static int next;
  static void warm(Gx g){if(next<tex.length)load(g,next++);}

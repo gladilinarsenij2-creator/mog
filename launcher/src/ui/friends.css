@@ -1,0 +1,58 @@
+/* Пустое место между профилем и логотипом доступно для перетаскивания окна. */
+.app .topbar .top-right{grid-column:3}
+#page-home .wisp{pointer-events:none}
+#hit-studio .hs-help,body:not(.game-session) :is(#page-voice,#page-music,#page-assistant,#player){display:none!important}
+#page-home .peer-wire{
+  display:flex;align-items:center;gap:10px;justify-content:flex-start;flex:none;
+  min-height:40px;padding:0 12px;color:#c1c0d3;background:#bfb5fc0b;
+  border:1px solid #e6deff12;border-radius:11px;font-size:12px;font-weight:550;
+  transition:background .16s ease,color .16s ease
+}
+#page-home .peer-wire:hover{background:#9e87ed20;color:#fff}
+#page-home #friendsWire{height:40px!important;min-height:40px!important;max-height:40px;flex-shrink:0;white-space:nowrap}
+#friendsWire svg{margin-left:auto;color:#b29ae8;width:16px!important;height:16px!important;flex:0 0 16px}
+#serverList .watch-choice{cursor:pointer;background:transparent;border:none;color:#86849c;padding:5px;font-size:20px;line-height:1}
+#serverList .watch-choice[aria-pressed=true],#serverList .watch-choice:hover{color:#bbabff}
+.wire-lamp{display:block;width:7px;height:7px;border-radius:50%;background:#82849c;box-shadow:0 0 0 4px #a0a9de11}
+[data-health=ok] .wire-lamp{background:#66dfba;box-shadow:0 0 0 4px #5fe0bb11}
+[data-health=error] .wire-lamp{background:#ffbf7c}
+:is(#page-friends,#page-home) .peer-head{
+  flex:0 0 38px;display:grid;place-items:center;position:relative;width:38px;height:38px;
+  border-radius:11px;background:linear-gradient(135deg,#8274cb35,#493b691f);color:#cabdff;
+  border:1px solid #c0aaff0c
+}
+:is(#page-friends,#page-home) .peer-head img{position:absolute;inset:0;width:100%;height:100%;border-radius:10px!important;opacity:0}
+:is(#page-friends,#page-home) .peer-head img.loaded{opacity:1}
+.peer-head:after{content:'';position:absolute;right:-3px;bottom:-3px;width:9px;height:9px;border-radius:50%;background:#66677b;border:2px solid #1c1b29}
+.peer[data-mode=online] .peer-head:after,.me .peer-head:after{background:#61ddb2}
+.peer[data-mode=playing] .peer-head:after{background:#b29aff}
+.peer[data-mode=unknown] .peer-head:after{background:transparent;box-shadow:inset 0 0 0 1px #8e91ac}
+:is(#page-home,#page-friends) .peer[data-mode=playing] small{color:#bcadff}
+:is(#page-home,#page-friends) .peer[data-mode=online] small{color:#6edfc1}
+.peer-copy{min-width:0;display:block}
+.peer-copy b,.peer-copy small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-friends .fr2{grid-template-columns:minmax(0,1fr) clamp(300px,27vw,390px);align-items:start;gap:18px}
+#page-friends .fr2-main,#page-friends .fr2-side{min-width:0;background:#ffffff03;border:1px solid #ffffff0f;border-radius:16px;padding:20px}
+#page-friends .fr2-row{min-width:0;padding:13px 15px;border-radius:13px;background:#1c1c29;border:1px solid #efecff0a;gap:13px}
+#page-friends .fr2-row.me{background:linear-gradient(110deg,#28253c,#1e1f2c);border-color:#b9a2ff1f}
+#page-friends .fr2-row small,#page-friends .hint,#wire p{font-size:12px;line-height:1.55}
+#page-friends .fr2-row b{font-size:14px;font-weight:580}
+#page-friends .fr2-row .btn{padding:9px 16px;font-size:13px;color:#d4cbff;background:#aa90ff1c;border-radius:10px}
+#page-friends .fr2-row .btn:hover{background:#a78cff30}
+#page-friends .fr2-row .x{font-size:18px;color:#9e9daf}
+#page-friends .fr2-row .x:hover{color:#ffa3a3}
+#wire{border-top:1px solid #ffffff12;margin-top:16px;padding-top:16px}
+#wire [hidden]{display:none!important}
+#wire[aria-busy=true]{opacity:.64;pointer-events:none}
+#wire .peer-lan,#wire summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:540}
+#wire input[type=checkbox]{accent-color:#a08bff;width:16px;height:16px;cursor:pointer}
+#wire details{margin-top:15px}
+#wire summary{color:#c4b8ff}
+#wire summary:after{content:'+';margin-left:auto;font-size:18px}
+#wire details[open] summary:after{content:'−'}
+#wire p{color:#acaac1;margin:8px 0;overflow-wrap:anywhere}
+#wireConnect label{font-size:12px;font-weight:550;display:block;margin-top:10px}
+#wireConnect input{width:100%;border:1px solid #ffffff17;background:#101018;color:#f0eefb;padding:11px 12px;margin-top:6px;border-radius:10px;font:400 13px Inter,sans-serif}
+#wire button{width:100%;padding:11px 9px;margin-top:7px;border-radius:10px;font-size:13px;white-space:normal}
+#page-friends .fr2-side .fr2-add{flex-wrap:wrap}
+@media(max-height:700px){#page-home .peer-wire{min-height:33px}#page-home .friends .peer{padding:9px}}

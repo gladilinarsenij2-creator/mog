@@ -23,7 +23,7 @@
     const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
   }
-  const send = (to, body) => api.bridgeSend(to, body);
+  const send = (to, body) => enabled() && api.bridgeSend(to, body);
   async function sendSdp(to, type, desc) {
     const data = await pack(JSON.stringify({ t: desc.type, s: desc.sdp.split('\r\n').filter((l) => !/^a=(extmap|rtcp-fb|ssrc-group|msid-semantic)/.test(l)).join('\r\n') }));
     const id = Math.random().toString(36).slice(2, 6), n = Math.ceil(data.length / CH);
@@ -38,8 +38,10 @@
   }
 
   // ---------- микрофон ----------
-  let micBusy = null;
+  let micBusy = null, epoch = 0;
+  const enabled=()=>hasGame()&&game?.inGame&&game.voiceOn&&Date.now()-lastGame<=3000;
   async function ensureMic() {
+    if (!enabled()) return false;
     if (micTrack) return true;
     if (micBusy) return micBusy;
     micBusy = openMic().finally(() => (micBusy = null));
@@ -48,24 +50,42 @@
   async function openMic() {
     try {
       const dev = $('#voMic').value || undefined;
-      mic = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: dev ? { exact: dev } : undefined, echoCancellation: true, noiseSuppression: $('#voNoise').checked, autoGainControl: true } });
+      const turn=epoch;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: dev ? { exact: dev } : undefined, echoCancellation: true, noiseSuppression: $('#voNoise').checked, autoGainControl: true } });
+      if(turn!==epoch||!enabled()){stream.getTracks().forEach(t=>t.stop());return false;}
+      mic=stream;
       const a = AC(), srcNode = a.createMediaStreamSource(mic);
       micGain = a.createGain(); micGain.gain.value = $('#voGain').value / 100;
       micAnalyser = a.createAnalyser(); micAnalyser.fftSize = 512;
       micDest = a.createMediaStreamDestination();
       srcNode.connect(micGain); micGain.connect(micAnalyser); micGain.connect(micDest);
       micTrack = micDest.stream.getAudioTracks()[0]; micTrack.enabled = false;
-      for (const [, p] of peers) try { p.pc.getSenders().forEach((s) => s.track === null && s.replaceTrack(micTrack)); } catch {}
+      for (const [, p] of peers) try { p.pc.getSenders().forEach((s) => (!s.track || s.track.kind==='audio') && s.replaceTrack(micTrack).catch(()=>{})); } catch {}
       listMics();
       return true;
-    } catch (e) { setStatus('Нет доступа к микрофону: ' + e.message); return false; }
+    } catch (e) { stopMic();setStatus('Нет доступа к микрофону: ' + e.message); return false; }
   }
-  function stopMic() { try { mic && mic.getTracks().forEach((t) => t.stop()); } catch {} mic = micTrack = null; }
+  function stopMic() {
+    epoch++;
+    try { mic?.getTracks().forEach(t=>t.stop());micTrack?.stop(); } catch {}
+    try { micGain?.disconnect(); micAnalyser?.disconnect(); } catch {}
+    mic=micTrack=micGain=micAnalyser=micDest=null;
+  }
+  function reset() {
+    if(game||mic||micBusy||peers.size)stopMic();
+    game=null;lastGame=0;
+    for(const k of [...peers.keys()])drop(k);
+    parts.clear();helloAt.clear();
+  }
+  window.addEventListener('hit:end-session',()=>{
+    reset();if(ctx)ctx.close().catch(()=>{});ctx=null;
+    $('#voLevel').style.width='0%';
+  });
   async function listMics() {
     try {
       const d = (await navigator.mediaDevices.enumerateDevices()).filter((x) => x.kind === 'audioinput');
       const cur = $('#voMic').value;
-      $('#voMic').innerHTML = d.map((x) => `<option value="${x.deviceId}">${x.label || 'Микрофон'}</option>`).join('');
+      $('#voMic').replaceChildren(...d.map(x=>new Option(x.label || 'Микрофон',x.deviceId)));
       if (cur) $('#voMic').value = cur;
     } catch {}
   }
@@ -105,7 +125,8 @@
   }
   async function onMessage(who, body) {
     const w = lc(who); const me = lc(game && game.me);
-    if (!game || !game.voiceOn || !w || w === me) return;
+    if (!enabled() || !/^[a-z0-9_]{1,16}$/i.test(w) || w===me) return;
+    const turn=epoch;
     const sp = body.split(' ');
     if (sp[0] === 'H') { // «я с голосом» — меньший по алфавиту звонит
       if (peers.has(w) && peers.get(w).pc.connectionState === 'connected') return;
@@ -121,6 +142,7 @@
       parts.delete(key);
       try {
         const d = JSON.parse(await unpack(arr.join('')));
+        if (turn!==epoch||!enabled())return;
         if (type === 'O') await onOffer(w, { type: 'offer', sdp: d.s + '\r\n' });
         else { const p = peers.get(w); if (p && p.pc.signalingState === 'have-local-offer') await p.pc.setRemoteDescription({ type: 'answer', sdp: d.s + '\r\n' }); }
       } catch (e) { console.warn('voice sdp', e); }
@@ -146,11 +168,15 @@
   function levelOf(an) { if (!an) return 0; const b = new Uint8Array(an.fftSize); an.getByteTimeDomainData(b); let s = 0; for (const v of b) s += (v - 128) * (v - 128); return Math.sqrt(s / b.length) / 128; }
 
   async function tick(g) {
+    if (!hasGame())return;
     game = g; lastGame = Date.now();
     for (const c of g.cmd || []) if (window.MogMusic) MogMusic.command(c).catch(() => {});
+    if(!enabled()){
+      if(mic||micBusy||peers.size||parts.size||helloAt.size){reset();game=g;lastGame=Date.now();}
+      return;
+    }
     for (const [who, body] of g.inbox || []) onMessage(who, body);
-    if (!g.inGame || !g.voiceOn) { for (const k of [...peers.keys()]) drop(k); if (micTrack) micTrack.enabled = false; return; }
-    if (!(await ensureMic())) return;
+    if (!(await ensureMic())||game!==g||!enabled()) return;
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
     micTrack.enabled = !!g.talk;
     const cand = candidates(g);
@@ -179,11 +205,13 @@
     $('#voPeers').innerHTML = rows.join('') || '<p class="hint">Пока никого. Рядом должны быть игроки с Hit Launcher или твоя команда.</p>';
   }
   setInterval(() => {
+    if(!hasGame())return;
     const speaking = [...peers.entries()].filter(([, p]) => levelOf(p.analyser) > 0.04).map(([w]) => w);
     const ml = levelOf(micAnalyser);
     $('#voLevel').style.width = Math.min(100, ml * 400) + '%';
-    if (Date.now() - lastGame > 3000) { game = null; setStatus('Игра не запущена (или в ней нет мода Hit Launcher)'); for (const k of [...peers.keys()]) drop(k); }
-    else if (!game.voiceOn) setStatus('В игре голосовой чат выключен: Правый Shift → Команда → переключатель');
+    if (Date.now() - lastGame > 3000) { reset(); setStatus('Нет связи с игровым модом Hit'); }
+    else if (!game?.inGame) setStatus('Войди в мир, чтобы говорить');
+    else if (!game.voiceOn) setStatus('Правый Shift → В игре → Голосовой чат');
     else setStatus(micTrack ? (game.talk ? '🎤 Ты говоришь' : `Готово. Говорить — зажми кнопку рации в игре`) : 'Включаю микрофон…');
     if (document.querySelector('#page-voice.active')) renderPeers();
     api.bridgeState({ music: window.MogMusic ? MogMusic.state() : { playing: false, title: '' }, speaking, voiceReady: !!micTrack });

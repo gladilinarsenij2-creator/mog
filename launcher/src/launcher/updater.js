@@ -1,73 +1,101 @@
-// Автообновление: лаунчер сам видит новую версию, пишет «Обновить лаунчер»,
-// качает установщик и ставит его тихо, потом запускается заново.
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
-const { spawn } = require('child_process');
-const { getJson, download } = require('./net');
-
-let CFG = { manifests: [] };
-try { CFG = require('../update.json'); } catch {}
-
-// 1.2.10 > 1.2.9
-function newer(a, b) {
-  const pa = String(a).split('.').map((x) => parseInt(x, 10) || 0);
-  const pb = String(b).split('.').map((x) => parseInt(x, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-  }
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const {spawn}=require('node:child_process');
+const {createDownloader,matches}=require('./transfers');
+const {rawFetch}=require('./net');
+const {manifests}=require('../update.json');
+const repo='gladilinarsenij2-creator/mog';
+const ver=/^\d{1,5}\.\d{1,5}\.\d{1,5}$/;
+function newer(a,b){
+  const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);
+  for(let i=0;i<Math.max(x.length,y.length);i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);
   return false;
 }
-
-// манифест: { "version": "1.3.1", "url": "https://.../MogLauncher-Setup.exe", "mirrors": [...], "size": 123, "notes": ["..."] }
-// GitHub Releases: последний релиз → { version, url (установщик .exe), size, notes }
-function fromGithubRelease(r) {
-  if (!r || !r.tag_name) return null;
-  const a = (r.assets || []).find((x) => /\.exe$/i.test(x.name) && /setup/i.test(x.name)) || (r.assets || []).find((x) => /\.exe$/i.test(x.name));
-  if (!a) return null;
-  const notes = String(r.body || '').split(/\r?\n/).map((l) => l.replace(/^[-*•\s]+/, '').trim()).filter(Boolean).slice(0, 8);
-  return { version: r.tag_name.replace(/^v/i, ''), url: a.browser_download_url, size: a.size, notes };
+function allowed(u){
+  try{
+    const x=new URL(u);
+    return x.protocol==='https:'&&!x.port&&!x.username&&!x.password&&!x.hash&&(
+      (x.hostname==='raw.githubusercontent.com'&&x.pathname.startsWith('/'+repo+'/'))||
+      (x.hostname==='github.com'&&x.pathname.startsWith('/'+repo+'/'))||
+      (x.hostname==='cdn.jsdelivr.net'&&x.pathname.startsWith('/gh/'+repo+'@')));
+  }catch{return false;}
 }
-
-async function check(current) {
-  let best = null;
-  for (const url of CFG.manifests || []) {
-    try {
-      let m;
-      if (/api\.github\.com\/repos\/.+\/releases\/latest/.test(url)) m = fromGithubRelease(await getJson(url));
-      else m = await getJson(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
-      if (!m || !m.version || !m.url) continue;
-      if (!best || newer(m.version, best.version)) best = m;
-      if (!newer(m.version, current)) continue;
-      return m; // нашли свежую версию
-    } catch {}
+function parse(m,current){
+  if(m?.tag_name){
+    const a=m.assets?.find(f=>/^Hit-Update-.*\.exe$/i.test(f.name))||m.assets?.find(f=>/Setup.*\.exe$/i.test(f.name));
+    m={version:m.tag_name.replace(/^v/,''),url:a?.browser_download_url,size:a?.size,sha256:a?.digest?.replace(/^sha256:/,''),notes:String(m.body||'').split('\n')};
   }
-  return best && newer(best.version, current) ? best : null;
+  if(typeof m?.version!=='string'||!ver.test(m.version))throw Error('Некорректная версия обновления');
+  if(!newer(m.version,current))return null;
+  if(!allowed(m.url)||!Number.isSafeInteger(m.size)||m.size<1||m.size>650*1024*1024||typeof m.sha256!=='string'||!/^[a-f0-9]{64}$/i.test(m.sha256))
+    throw Error('Нет проверенной контрольной суммы или адреса обновления');
+  return {version:m.version,url:m.url,size:m.size,sha256:m.sha256.toLowerCase(),
+    mirrors:Array.isArray(m.mirrors)?m.mirrors.filter(allowed).slice(0,5):[],
+    notes:Array.isArray(m.notes)?m.notes.map(t=>String(t).slice(0,190)).slice(0,5):[]};
 }
-
-function sha256(file) {
-  return new Promise((res, rej) => { const h = require('crypto').createHash('sha256'); fs.createReadStream(file).on('data', (d) => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej); });
+async function requestManifest(url,request){
+  const u=new URL(url);u.searchParams.set('t',Date.now().toString());
+  const res=await request(u.href,{timeout:8500,headers:{'Cache-Control':'no-cache','Accept':url.includes('/contents/')?'application/vnd.github.raw+json':'application/json'}});
+  if(!res.ok){res._abort?.();throw Error('HTTP '+res.status);}
+  let timer;
+  try{
+    if(+res.headers.get('content-length')>262144)throw Error('Неверный размер ответа');
+    return await Promise.race([res.json(),new Promise((_,reject)=>{timer=setTimeout(()=>{res._abort?.();reject(Error('Таймаут'));},7000);})]);
+  }finally{clearTimeout(timer);}
 }
-
-async function install(m, onProgress, quit) {
-  const dest = path.join(os.tmpdir(), `MogLauncher-Setup-${m.version}.exe`);
-  let lastErr;
-  const REL = `https://github.com/gladilinarsenij2-creator/mog/releases/download/v${m.version}/MogLauncher-Setup.exe`;
-  const urls = [...new Set([m.url, ...(m.mirrors || []), REL])];
-  for (const url of urls) {
-    try {
-      await download(url, dest, (p) => onProgress?.(p));
-      const size = fs.statSync(dest).size;
-      if (m.size && size !== m.size) throw new Error('файл скачался не полностью');
-      if (m.sha256 && (await sha256(dest)) !== m.sha256) throw new Error('файл повреждён (не совпала контрольная сумма)');
-      lastErr = null;
-      break;
-    } catch (e) { lastErr = e; }
+// Адреса и контрольные суммы берём только с GitHub владельца.
+// Сбой связи отличается от успешного ответа без новой версии.
+async function check(current,request=rawFetch){
+  let cause,seen=false;
+  for(const url of manifests){
+    try{
+      const latest=parse(await requestManifest(url,request),current);
+      if(latest)return latest;
+      // Устаревший ответ CDN перепроверяем в API ветки.
+      if(!url.includes('/releases/')){
+        seen=true;
+        if(url.includes('/contents/'))return null;
+      }
+    }catch(e){cause=e;}
   }
-  if (lastErr) throw lastErr;
-  // /S — тихая установка; установщик сам закроет старый лаунчер и запустит новый
-  spawn(dest, ['/S'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-  setTimeout(quit, 500);
+  if(seen)return null;
+  throw Error('Не удалось проверить версию на GitHub. Повторим автоматически.',{cause});
 }
-
-module.exports = { check, install, newer, configured: () => (CFG.manifests || []).length > 0 };
+function downloader(request=rawFetch,wait){
+  return createDownloader(request,url=>[url],wait);
+}
+const download=downloader();
+async function prepare(m,dir,notify,fetchFile=download){
+  const safe=parse(m,'0.0.0');
+  if(!safe)throw Error('Некорректная версия');
+  const file=path.join(dir,'Hit-Update-'+safe.version+'-'+safe.sha256.slice(0,16)+'.exe');
+  await fs.promises.mkdir(dir,{recursive:true});
+  if(await matches(file,safe.sha256)&&(await fs.promises.stat(file)).size===safe.size){notify?.(1);return file;}
+  await fs.promises.rm(file,{force:true});
+  const urls=[...new Set([safe.url,...safe.mirrors])];
+  let reason;
+  for(const url of [...urls,urls[0]]){
+    try{
+      await fetchFile(url,file,notify,safe.sha256);
+      if((await fs.promises.stat(file)).size!==safe.size||!(await matches(file,safe.sha256))){
+        await fs.promises.rm(file,{force:true});throw Error('Неверная контрольная сумма');
+      }
+      notify?.(1);return file;
+    }catch(e){
+      if(e.code==='ENOSPC')throw Error('Для обновления нужно освободить место на диске');
+      if(['EACCES','EPERM','EROFS'].includes(e.code))throw Error('Нет доступа к папке обновлений Hit');
+      reason=e;
+    }
+  }
+  throw Error('Загрузка прервалась. Попробуем снова с сохранённого места.',{cause:reason});
+}
+async function install(m,file,appDir,launch=spawn){
+  if(!parse(m,'0.0.0')||!file||!(await matches(file,m.sha256))||(await fs.promises.stat(file)).size!==m.size)
+    throw Error('Проверка обновления не пройдена. Запусти загрузку ещё раз.');
+  await new Promise((ok,fail)=>{
+    const child=launch(file,['/S'],{cwd:appDir,detached:true,stdio:'ignore',windowsHide:false});
+    child.once('error',()=>fail(Error('Windows не запустила установщик. Проверь доступ к файлу и повтори.')));
+    child.once('spawn',()=>{child.unref();ok();});
+  });
+}
+module.exports={configured:()=>manifests.length>0,check,parse,newer,prepare,downloader,install};

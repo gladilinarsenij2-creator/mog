@@ -41,6 +41,7 @@
   function syncFavBtn() { const c = window.MogMusic.current; $('#plFav').textContent = c && fav.some((f) => f.id === c.id) ? '♥' : '♡'; }
 
   function play(i) {
+    if(!hasGame())return;
     if (i < 0 || i >= list.length) return;
     idx = i; const t = list[i];
     window.MogMusic.current = t; window.MogMusic.queue = list;
@@ -74,7 +75,7 @@
   audio.addEventListener('ended', () => next(1));
   let fails = 0;
   audio.addEventListener('playing', () => (fails = 0));
-  audio.addEventListener('error', () => { if (window.MogMusic.current && ++fails < 4) setTimeout(() => next(1), 800); });
+  audio.addEventListener('error', () => { if (window.MogMusic.current && ++fails < 4) setTimeout(() => { if(hasGame()&&window.MogMusic.current)next(1); }, 800); });
   audio.addEventListener('timeupdate', () => {
     $('#plCur').textContent = window.MogMusic.current && window.MogMusic.current.kind === 'radio' ? 'эфир' : time(audio.currentTime);
     $('#plDur').textContent = time(audio.duration);
@@ -91,6 +92,10 @@
 
   // поиск и подборки
   let timer;
+  window.addEventListener('hit:end-session',()=>{
+    clearTimeout(timer);
+    if(window.MogMusic.current)stop();
+  });
   const doSearch = () => { const q = $('#muQuery').value.trim(); if (q.length < 2) return; document.querySelectorAll('#muChips button').forEach((b) => b.classList.remove('on'));
     run(() => (src === 'radio' ? api.musicRadio(q) : api.musicSearch(q)), (src === 'radio' ? 'Радио: ' : 'Поиск: ') + q); };
   $('#muQuery').oninput = () => { clearTimeout(timer); timer = setTimeout(doSearch, 450); };

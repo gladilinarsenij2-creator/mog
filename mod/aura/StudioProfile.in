@@ -1,0 +1,120 @@
+package dev.mog.client.core;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+
+/** Применение только разрешённых визуальных полей в клиентском потоке. */
+public final class StudioProfile {
+    private static long next;
+    private static String seen="";
+    private static double number(JsonObject o,String key,double lo,double hi){
+        double n=o.get(key).getAsDouble();
+        if(!Double.isFinite(n)||n<lo||n>hi)throw new IllegalArgumentException(key);
+        return n;
+    }
+    private static int mode(JsonObject o,String key,String labels){
+        int i=List.of(labels.split(" ")).indexOf(o.get(key).getAsString());
+        if(i<0)throw new IllegalArgumentException(key);
+        return i;
+    }
+    public static void poll(){
+        long now=System.nanoTime();
+        if(now<next)return;
+        next=now+750_000_000L;
+        var mc=Minecraft.getInstance();
+        if(mc.player==null || mc.gui.screen()!=null)return;
+        Path dir=net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
+        StudioPlugins.poll(dir);
+        Path f=dir.resolve("hit-studio.json");
+        if(!Files.isRegularFile(f))return;
+        try{
+            String stamp=Files.getLastModifiedTime(f).toString()+"/"+Files.size(f);
+            if(seen.equals(stamp))return;
+            seen=stamp;
+            if(Files.size(f)>65536)throw new IllegalArgumentException("CFG > 64 KiB");
+            Path applied=f.resolveSibling("hit-studio.applied");
+            if(Files.isRegularFile(applied)&&Files.readString(applied).equals(stamp)){
+                var v=JsonParser.parseString(Files.readString(f)).getAsJsonObject().getAsJsonObject("visuals");
+                color(v);
+                return;
+            }
+            JsonObject data=JsonParser.parseString(Files.readString(f)).getAsJsonObject();
+            apply(data);
+            StudioPlugins.changed(data.getAsJsonObject("misc").get("name").getAsString());
+            Files.writeString(applied,stamp);
+            System.out.println("[Hit Studio] CFG applied");
+            Mc.notify("Hit Studio • Профиль применён");
+        }catch(Exception e){
+            System.err.println("[Hit Studio] CFG: "+e);
+            Mc.notify("Hit Studio • Проверь CFG: "+e.getMessage());
+        }
+    }
+    static void color(JsonObject v){
+        int rgb=Integer.parseInt(v.get("particle").getAsString().substring(1),16);
+        SwordFrames.particles=new int[]{rgb,0xffffff};
+    }
+    public static void apply(JsonObject data){
+        var opt=Minecraft.getInstance().options;
+        JsonObject combat=data.getAsJsonObject("combat"),move=data.getAsJsonObject("movement"),
+            v=data.getAsJsonObject("visuals"),hud=data.getAsJsonObject("hud");
+        double sensitivity=number(combat,"sensitivity",0,1),speed=number(combat,"speed",.25,3),smooth=number(combat,"smooth",0,1);
+        int fov=(int)number(combat,"fov",30,110),swing=mode(combat,"swing","vanilla arc cut lift");
+        int scene=v.has("scene")?mode(v,"scene","custom balanced beauty low"):0;
+        boolean cosmetic=data.getAsJsonObject("misc").has("visualOnly")&&data.getAsJsonObject("misc").get("visualOnly").getAsBoolean();
+        int skin=mode(v,"shimmer","off glow rim pulse rainbow palette"),pack=(int)number(v,"pack",0,5);
+        double a=number(v,"hueA",0,359),b=number(v,"hueB",0,359),rate=number(v,"rate",.1,3),power=number(v,"strength",0,1);
+        String anchor=HudLayout.A.valueOf(hud.get("anchor").getAsString()).name();
+        int x=(int)number(hud,"x",-800,800),y=(int)number(hud,"y",-600,600);
+        double scale=number(hud,"scale",.5,1.5);
+        boolean trail=v.get("trail").getAsBoolean(),flash=v.get("flash").getAsBoolean(),shake=v.get("shake").getAsBoolean();
+        if(!v.get("particle").getAsString().matches("#[a-fA-F0-9]{6}"))throw new IllegalArgumentException("RGB");
+        var keys=List.of(opt.keyJump,opt.keySprint,opt.keyShift,opt.keyUp);
+        var names=List.of("jump","sprint","sneak","forward");
+        Set<String> used=new HashSet<>();
+        for(var key:opt.keyMappings)if(!keys.contains(key))used.add(key.saveString());
+        List<String> target=new ArrayList<>();
+        int editor=(int)Modules.get("custom_hand").s("bladeKey").num;
+        if(!cosmetic)for(int i=0;i<keys.size();i++){
+            String suffix=move.get(names.get(i)).getAsString();
+            String id="key.keyboard."+suffix;
+            if(!suffix.matches("[a-z0-9]|space|left\\.(control|shift|alt)|right\\.(control|alt)|tab")
+              || !used.add(id) || suffix.equals("t") || (suffix.length()==1 && Character.toUpperCase(suffix.charAt(0))==editor))
+                throw new IllegalArgumentException("занята клавиша "+suffix);
+            InputConstants.getKey(id);
+            target.add(id);
+        }
+        Module blade=Modules.get("custom_hand"),tint=Modules.get("hit_shimmer"),packs=Modules.get("hit_packs");
+        var widget=Objects.requireNonNull(HudLayout.ALL.get("watermark"));
+        Modules.backupIfDirty();
+        if(!cosmetic){
+            opt.fov().set(fov);opt.sensitivity().set(sensitivity);
+            for(int i=0;i<keys.size();i++)keys.get(i).setKey(InputConstants.getKey(target.get(i)));
+            KeyMapping.resetMapping();
+        }
+        if(scene!=0){
+            NightSky.apply(scene);
+            opt.gamma().set(scene==2?.55:scene==3?.70:.62);
+        }
+        opt.save();
+        color(v);
+        blade.s("blade9").num=speed;blade.s("blade10").num=smooth;
+        blade.s("blade").bool=swing>0;
+        if(swing>0)blade.set(true);
+        SwordFrames.style.mode=swing;
+        SwordFrames.trail.bool=trail;SwordFrames.flash.bool=flash;SwordFrames.shake.bool=shake;
+        tint.set(skin>0);tint.s("mode").mode=Math.max(0,skin-1);
+        tint.s("a").num=a;tint.s("b").num=b;tint.s("rate").num=rate;tint.s("strength").num=power;
+        if(!cosmetic){
+            packs.s("preset").mode=pack;packs.set(pack!=0);
+            HudLayout.decode(widget,anchor+","+x+","+y+","+scale);
+            HudLayout.save();
+        }
+        Modules.save();
+    }
+}

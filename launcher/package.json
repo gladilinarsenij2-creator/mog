@@ -1,11 +1,13 @@
 {
   "name": "moglauncher",
   "productName": "MogLauncher",
-  "version": "2.81.0",
-  "description": "Собственный лаунчер Minecraft: 1.21.11, Fabric 1.16.5, 1.16.5 + визуалы для PvP",
+  "version": "2.88.0",
+  "description": "Hit Launcher для Windows с профилями Fabric, игровым меню и статусами друзей",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "test:ui": "electron test/render.cjs",
     "dist": "electron-builder --win --x64",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux AppImage"
@@ -28,6 +30,7 @@
       "main.js",
       "preload.js",
       "src/**/*",
+      "!src/assets/mods/*.jar",
       "package.json"
     ],
     "win": {

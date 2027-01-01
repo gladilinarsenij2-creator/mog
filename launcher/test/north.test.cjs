@@ -1,0 +1,74 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {inflateSync}=require('node:zlib');
+const Zip=require('adm-zip');
+const {handle,progress,texture}=require('../src/launcher/north');
+const {formats,options,apply}=require('../src/launcher/resource-packs');
+const tag='file/Hit-North-Totem.zip';
+const art=Array(256).fill(null);art[0]='#fefefe';art[255]='#ff11ff';
+function setup(t,mc='26.2'){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hit-test-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const env={db:{settings:{visuals:true,cosmetic:{hat:'blue'}}},save:()=>{},running:()=>false,instDir:()=>dir,selVersion:()=>({id:'fabric-'+mc,mc})};
+ const file=path.join(dir,'options.txt'),pack=path.join(dir,'resourcepacks/Hit-North-Totem.zip');
+ const folder=path.join(dir,'config/hit-north');
+ return {dir,env,file,pack,folder,go:(a,d)=>handle(env,a,d)};
+}
+test('Only earned levels, one claim, no changes to other clothes',t=>{
+ const {folder,go,env}=setup(t);
+ assert.throws(()=>go('claim',5));assert.throws(()=>go('equip',5));
+ assert.deepEqual(go('claim',0).claimed,[0]);assert.throws(()=>go('claim',0));
+ fs.writeFileSync(path.join(folder,'travel.properties'),'day=1000\nxp=535\nwalk=71\n');
+ assert.equal(go('read').level,5);
+ assert.throws(()=>go('claim',6));assert.throws(()=>go('claim',-1));assert.throws(()=>go('claim',1.5));
+ go('claim',5);go('equip',5);
+ assert.deepEqual(env.db.settings.cosmetic,{hat:'blue',pet:'pet_penguin'});
+ assert.deepEqual(go('read').claimed,[0,5]);
+ assert.deepEqual(go('read').today,[0,0,0,0]);
+ assert.deepEqual(progress(folder,new Date(1970,0,1001,13)).today,[71,0,0,0]);
+ assert.throws(()=>go('delete'));
+});
+for(const mc of Object.keys(formats))test(mc+' • apply / replace / disable own layer without touching other packs',t=>{
+ const {dir,file,pack,go}=setup(t,mc);
+ go('reset');assert.ok(!fs.existsSync(file));
+ const prev='key_key.attack:key.mouse.left\r\nresourcePacks:["vanilla","file/mine.zip"]\r\nincompatibleResourcePacks:["file/user.zip"]\r\n';
+ fs.writeFileSync(file,prev);
+ assert.ok(go('apply',art).enabled);
+ assert.equal(fs.readFileSync(file+'.hit-north.bak','utf8'),prev);
+ assert.deepEqual(options(dir).ids,['vanilla','file/mine.zip',tag]);
+ const zip=new Zip(pack);
+ assert.deepEqual(JSON.parse(zip.readAsText('pack.mcmeta')).pack.min_format,formats[mc]);
+ const png=zip.readFile('assets/minecraft/textures/item/totem_of_undying.png');
+ assert.equal(png.readUInt32BE(16),16);assert.equal(png.readUInt32BE(20),16);
+ const raw=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+ assert.equal(raw.length,1040);assert.equal(raw.readUInt32BE(1),0xfefefeff);
+ assert.equal(raw.readUInt32BE(5),0);assert.equal(raw.readUInt32BE(1036),0xff11ffff);
+ go('apply',art);assert.deepEqual(options(dir).ids,['vanilla','file/mine.zip',tag]);
+ apply(path.join(dir,'lib'),dir,mc,{style:null,talisman:null});
+ assert.deepEqual(options(dir).ids,['vanilla','file/mine.zip',tag]);
+ assert.ok(!go('reset').enabled);assert.deepEqual(go('read').art,art);
+ assert.deepEqual(options(dir).ids,['vanilla','file/mine.zip']);
+ assert.deepEqual(options(dir).incompatible,['file/user.zip']);
+ assert.ok(options(dir).lines.includes('key_key.attack:key.mouse.left'));
+});
+test('Reject conflicts and protect malformed options',t=>{
+ const {go,pack,file}=setup(t);
+ fs.writeFileSync(file,'resourcePacks:bad');
+ assert.throws(()=>go('apply',art));assert.equal(fs.readFileSync(file,'utf8'),'resourcePacks:bad');assert.ok(!fs.existsSync(pack));
+ const conf='resourcePacks:'+JSON.stringify(['vanilla',tag]);
+ fs.writeFileSync(file,conf);fs.mkdirSync(path.dirname(pack));
+ const zip=new Zip();zip.addFile('a',Buffer.from('other'));
+ const bytes=zip.toBuffer();fs.writeFileSync(pack,bytes);
+ assert.throws(()=>go('reset'),/занят/);assert.throws(()=>go('apply',art),/занят/);
+ assert.equal(fs.readFileSync(file,'utf8'),conf);assert.deepEqual(fs.readFileSync(pack),bytes);
+});
+test('Reject invalid art and writes while playing',t=>{
+ const {go,env,pack}=setup(t);
+ for(const pixels of [[],[true],Array(256).fill(null),Array(256).fill('red')])assert.throws(()=>texture(pixels));
+ env.running=()=>true;
+ go('save',art);assert.deepEqual(go('read').art,art);
+ assert.throws(()=>go('apply',art));assert.throws(()=>go('reset'));assert.ok(!fs.existsSync(pack));
+ assert.throws(()=>setup(t,'1.16.5').go('read'));
+});

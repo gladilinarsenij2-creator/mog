@@ -1,0 +1,15 @@
+{
+  "preset":"glass","position":"top-right","width":340,"height":64,
+  "padding":14,"margin":16,"gap":9,"radius":16,
+  "duration":3800,"delay":60,"speed":1,"easing":"cubic-bezier(.2,.82,.22,1.14)",
+  "family":"Segoe UI","size":14,"weight":600,
+  "blur":18,"opacity":0.84,"glow":0.22,"max":3,"queue":"priority",
+  "colors":{
+    "success":["#101d23","#edfffa","#68efbb","#38796c","#54e4b1","#25c993"],
+    "error":["#27161f","#fff0f3","#ff929e","#873d55","#ff667f","#ff4567"],
+    "info":["#19182c","#f6f3ff","#c7afff","#594d93","#ad8aff","#9370fa"],
+    "warning":["#271f17","#fff5de","#ffce7b","#8a6038","#ffb752","#eb922c"],
+    "loading":["#101c30","#edf7ff","#8cd7ff","#396992","#6bcaff","#369fee"],
+    "progress":["#111f2a","#edfcff","#82eaff","#357685","#53d8fa","#30c8ee"]
+  }
+}

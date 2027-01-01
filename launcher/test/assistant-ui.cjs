@@ -1,0 +1,114 @@
+'use strict';
+// Изолированный тест чата, без живого IPC и загрузки модов.
+const {app,BrowserWindow}=require('electron');
+const {mkdtempSync,writeFileSync,readFileSync,copyFileSync,cpSync}=require('node:fs');
+const {tmpdir}=require('node:os');const path=require('node:path');
+const assert=require('node:assert/strict');
+const folder=mkdtempSync(path.join(tmpdir(),'hit-assistant-'));
+const out=path.resolve(process.argv[2]||folder);
+require('node:fs').mkdirSync(out,{recursive:true});
+const ui=path.resolve(__dirname,'../src/ui');
+const index=readFileSync(path.join(ui,'index.html'),'utf8');
+const read=f=>path.join(folder,f);
+const css=['styles.css','layout.css','glass.css','summit.css','ai-studio.css'];
+const scripts=['ai-kb','ai-kb-extra','ai-kb-act','ai-kb-cfg','glass-config','studio-config','ai-engine','game-intent','assistant'];
+for(const name of [...css,...scripts.map(s=>s+'.js')])copyFileSync(path.join(ui,name),read(name));
+cpSync(path.join(ui,'fonts'),read('fonts'),{recursive:true});
+writeFileSync(read('fixture.js'),`
+const state={selected:'fabric-26.2',settings:{ram:4,visuals:true,fpsBoost:'auto'},versions:[{id:'fabric-26.2',mc:'26.2',title:'26.2',java:25,loader:'fabric'}],account:{name:'Test'},servers:[]};
+let glass=null,acted=0,running=false,ready=true,session='test',delay=0,fail=false,called=[];
+const api={
+  live:async(verb,data)=>{
+    if(verb==='apply'){
+      called.push(data);
+      if(!ready||data.id!==session)throw Error('Профиль сменился');
+      if(fail)throw Error('Нет подтверждения от игры');
+      const old=glass||GlassConfig.defaults;
+      if(Object.keys(data.changes).some(k=>data.before[k]!==old[k]))throw Error('Настройки изменились');
+      if(delay)await new Promise(r=>setTimeout(r,delay));
+      glass=GlassConfig.validate({...old,...data.changes});acted++;
+    }
+    return {values:structuredClone(glass||GlassConfig.defaults),id:session,running,ready,message:running?'Применено в игре.':'Сохранено в профиле.'};
+  },
+  glass:async (verb,data)=>{if(verb==='save'){acted++;glass=data.values;}return {values:glass||GlassConfig.defaults,id:'fabric-26.2',stamp:null,mc:'26.2'};},
+  getState:async()=>structuredClone(state),setState:async patch=>{acted++;Object.assign(state,patch);return true;},onBridge:cb=>window.bridge=cb,bridgeAi:payload=>window.output=payload
+};
+const HitGlass={sync:()=>{}};
+const go=page=>window.dispatchEvent(new CustomEvent('mog:page',{detail:page}));
+`);
+writeFileSync(read('fixture.html'),`<!doctype html><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self' 'unsafe-inline';font-src 'self' data:;script-src 'self'"><link rel="stylesheet" href="fonts/fonts.css">${css.map(f=>'<link rel="stylesheet" href="'+f+'">').join('')}<div class="app"><main>${index.match(/<section class="page" id="page-assistant">[\s\S]*?<\/section>/)[0].replace('class="page"','class="page active"')}</main></div><script src="fixture.js"></script>${scripts.map(f=>'<script src="'+f+'.js"></script>').join('')}`);
+app.setPath('userData',folder);
+app.whenReady().then(async()=>{
+ const win=new BrowserWindow({width:1180,height:720,show:false,useContentSize:true,webPreferences:{offscreen:true,backgroundThrottling:false}});
+ const web=win.webContents;
+ const js=code=>web.executeJavaScript(code);
+ web.on('console-message',(_event,level,msg)=>{if(level>1)console.error(msg);});
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ await win.loadFile(read('fixture.html'));
+ for(let i=0;i<60&&!await js('window.HitAssistant?.ready()');i++)await wait(100);
+ assert.ok(await js('window.HitAssistant?.ready()'));console.log('THREAD',await js('HitAssistant.thread()'));
+ await wait(550);
+ const snap=async label=>{await wait(400);writeFileSync(path.join(out,label+'.png'),(await web.capturePage()).toPNG());};
+ const ask=q=>js('HitAssistant.ask('+JSON.stringify(q)+')');
+ const click=async selector=>{await js('document.querySelector('+JSON.stringify(selector)+').click()');await wait(65);};
+ await snap('Helper');
+ assert.ok(await js("['#page-assistant','.ai-wrap','.ai-log','.ai-side'].every(s=>{const el=document.querySelector(s);return el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1;})"));
+ await ask('Как отключить шейдеры?');
+ assert.equal(await js('acted'),0);
+ await ask('Поставь 6 ГБ памяти');
+ assert.equal(await js('acted'),0);
+ await click('.ai-yes');assert.equal(await js('state.settings.ram'),6);
+ await ask('Выключи мини-карту');await click('.ai-yes:not(:disabled)');assert.equal(await js('glass.map'),0);
+ await click('.ai-new');
+ win.setContentSize(1400,840);
+ await ask('Где поменять вид меча?');
+ await ask('Как подсветить цель при ударе?');
+ await snap('HelperChat');
+ await js("bridge({cmd:['ai:выключи визуалы']})");await wait(200);
+ assert.equal(await js('acted'),2);
+ assert.ok(await js('window.output.t.includes("подтверди")'));
+ await click('.ai-new');
+ const yes='.ai-yes:not(:disabled)',cancel='.ai-cancel:not(:disabled)';
+ const visible=selector=>js('!!document.querySelector('+JSON.stringify(selector)+')');
+ const log=()=>js('document.querySelector("#aiLog").textContent');
+ await js('running=true;glass.corner=0;delay=270');
+ const request='Включи мини-карту справа вверху, сделай её размер 110% и отключи след';
+ await ask(request);
+ assert.equal(await js("document.querySelectorAll('.ai-diff tbody tr').length"),4);
+ assert.equal(await js("document.querySelector('.ai-yes').textContent"),'Применить в игре');
+ assert.ok(await visible('.ai-task[data-phase="waiting"]'));
+ assert.equal(await js('acted'),2);
+ await snap('HelperLive');
+ await ask('да');assert.equal(await js('acted'),2);assert.ok(await visible(yes));
+ await click(cancel);assert.equal(await js('acted'),2);assert.ok(!await visible(yes));
+ await ask(request);
+ await js("document.querySelector('.ai-yes:not(:disabled)').click();document.querySelector('.ai-yes:last-of-type')?.click();");
+ assert.ok(await visible('.ai-task[data-phase="writing"]'));
+ await wait(340);
+ assert.deepEqual(await js('called.at(-1).changes'),{map:1,corner:1,size:110,trail:0});
+ assert.equal(await js('acted'),3);assert.ok(await visible('.ai-task[data-phase="done"]'));
+ await click('.ai-undo');assert.equal(await js('acted'),3);assert.ok(await visible(yes));
+ await js('delay=0');await click(yes);assert.equal(await js('glass.map'),0);
+ await ask('Поставь прозрачность 40%');await js('glass.opacity=55');await click(yes);
+ assert.equal(await js('glass.opacity'),55);assert.match(await log(),/Настройки изменились/);
+ await click('.ai-retry');await click(yes);assert.equal(await js('glass.opacity'),60);
+ await ask(request);await js('session="new"');await click(yes);
+ assert.match(await log(),/Профиль сменился/);assert.equal(await js('glass.map'),0);
+ await js('fail=true');await ask('Выключи анимации');await click(yes);
+ assert.match(await log(),/Нет подтверждения/);assert.equal(await js('glass.motion'),1);
+ await js('ready=false;fail=false');await ask(request);
+ assert.ok(!await visible(yes));assert.match(await log(),/не подтвердила доступ/);
+ await js('ready=true;running=false');await click('.ai-new');
+ await ask('Сделай интерфейс синим, поставь прозрачность 35% и выключи анимации');
+ assert.match(await log(),/следующего запуска/);await snap('HelperPreview');
+ await ask('Отмена');assert.ok(!await visible(yes));assert.equal(await js('glass.motion'),1);
+ await ask('Включи шейдеры, отключи буст и поставь 8 ГБ памяти');
+ await click(yes);assert.equal(await js('state.settings.ram'),8);assert.equal(await js('state.settings.shaders'),true);
+ assert.equal(await js('state.settings.fpsBoost'),'off');
+ await click('.ai-new');assert.ok(!await visible('.ai-task'));
+ await ask('Как поставить прозрачность 35%?');assert.ok(!await visible(yes));
+ await ask('Какие сейчас настройки карты?');assert.match(await log(),/Радиус карты/);
+ await ask('<img src=x onerror=alert(1)>');
+ assert.equal(await js('!!document.querySelector("#aiLog img")'),false);
+ console.log('ASSISTANT UI PASS');app.exit(0);
+}).catch(e=>{console.error(e);app.exit(1);});

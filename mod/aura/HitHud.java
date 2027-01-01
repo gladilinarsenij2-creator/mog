@@ -16,14 +16,23 @@ final class HitHud {
 
     static void register() {
         ReviewFx.register();
+        BladeScreen.register();
+        SwordFrames.register();
+        PrismTint.register();
+        NightSky.register();
+        var disabled=java.util.Set.of("body_glow","player_glow","hit_glow","hit_color","hitboxes","target_ring","players_near","structure_markers","free_look","full_bright","clear_water","sprint",
+            "target_hud","target_plate","teammates","friends_inv","totem_tracker",
+            "item_highlight","event_markers","hit_bubbles","render_tweaks","time_changer","weather");
+        Modules.get("hit_shimmer");
+        for (Module m : Modules.ALL) if (disabled.contains(m.id)) {
+            m.set(false);
+            m.bind(()->false, ignored->{});
+        }
+        Modules.ALL.removeIf(m -> disabled.contains(m.id));
+        Modules.get("hud_style").add(Setting.bool("sphere14","Загрузка • сфера",false));
         Modules.get("armor_hud").add(Setting.bool("vertical", "Столбец с процентами", false));
         extend(Modules.get("hud_style").s("look"), "Графит");
-        Module target = Modules.get("target_hud");
-        extend(target.s("style"), "Компактный", "Графит", "Стекло", "Линия", "Мини", "Закат", "Лес", "Моно", "Спектр");
-        target.add(Setting.mode("accent", "Акцент новых стилей", 1, "Лайм", "Лёд", "Сирень", "Коралл", "Золото"))
-              .add(Setting.bool("distance", "Расстояние", true))
-              .add(Setting.bool("animate", "Плавное появление", true))
-              .add(Setting.num("opacity", "Фон цели (%)", 90, 0, 100, 1));
+
     }
 
     static void handles(Gx g, int x, int y, int width, int height) {
@@ -38,14 +47,6 @@ final class HitHud {
     }
 
     static boolean target(Gx g, Object recent, long hitAt) {
-        Module module = Modules.get("target_hud");
-        if (module.s("style").mode == 1) return false;
-        Object entity = Mc.lookedAt();
-        if (entity == null || !Mc.alive(entity)) {
-            entity = recent != null && System.currentTimeMillis() - hitAt < module.s("hold").num * 1000
-                && Mc.alive(recent) ? recent : null;
-        }
-        TargetCard.render(g, module, entity);
         return true;
     }
 

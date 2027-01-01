@@ -4,6 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { getJson, download } = require('./net');
+const { syncStudio, seedApi } = require('./desktop');
+const { atomicFile } = require('./resource-packs');
+const safeName = name => typeof name === 'string' && !/[\\/:]/.test(name) && /\.jar$/i.test(name);
+const minimap = require('./minimap');
 
 // файл на месте и не битый (сверяем sha1 с Modrinth)
 function fileOk(dest, f) {
@@ -15,9 +19,11 @@ function fileOk(dest, f) {
   } catch { return false; }
 }
 async function getFile(f, dest) {
+  if(path.basename(f.filename)!==f.filename || /[\\/:]/.test(f.filename))throw Error('Некорректное имя файла');
   if (fileOk(dest, f)) return;
+  if (fs.existsSync(dest)) throw Error('Имя уже занято: ' + f.filename);
   for (let i = 0; i < 2; i++) {
-    await download(f.url, dest);
+    await download(f.url, dest,undefined,f.hashes?.sha512||f.hashes?.sha1);
     if (fileOk(dest, f)) return;
   }
   try { fs.rmSync(dest, { force: true }); } catch {}
@@ -54,126 +60,135 @@ async function latestVersion(idOrSlug, mc, loaders, anyVersion = false) {
 // Моды для FPS, которые можно отключить, если с ними игра вылетает (и их библиотека Cloth Config)
 const OPTIONAL_PREFIXES = ['ferritecore', 'ferrite-core', 'immediatelyfast', 'moreculling', 'dynamic-fps', 'dynamic_fps', 'dynamicfps', 'cloth-config'];
 
-function disableOptional(gameDir) {
-  const modsDir = path.join(gameDir, 'mods');
-  const off = path.join(gameDir, 'mods-disabled');
+// Управляем только файлами, которые записал сам лаунчер. Совпадения по
+// префиксу недостаточно: рядом могут лежать моды, установленные вручную.
+function moveManaged(state, from, to, matches) {
   const moved = [];
-  try {
-    fs.mkdirSync(off, { recursive: true });
-    for (const f of fs.readdirSync(modsDir)) {
-      if (OPTIONAL_PREFIXES.some((p) => f.toLowerCase().startsWith(p))) {
-        try { fs.renameSync(path.join(modsDir, f), path.join(off, f)); moved.push(f); } catch {}
-      }
-    }
-    // больше не ставить их в этой версии
-    const marker = path.join(gameDir, '.mog-mods-v3.json');
-    let st = {};
-    try { st = JSON.parse(fs.readFileSync(marker, 'utf8')); } catch {}
-    st.safeMode = true;
-    st.safeModeReason = 'mod-crash';
-    fs.writeFileSync(marker, JSON.stringify(st, null, 2));
-  } catch {}
+  for (const record of Object.values(state.files || {})) {
+    const name = record?.file;
+    if (!safeName(name) || !matches(name)) continue;
+    const source = path.join(from, name), target = path.join(to, name);
+    if (!fs.existsSync(source) || fs.existsSync(target)) continue;
+    try {
+      if (!fs.lstatSync(source).isFile()) continue;
+      fs.mkdirSync(to, {recursive:true});
+      fs.renameSync(source, target);
+      moved.push(name);
+    } catch (e) { console.warn('Не удалось переместить', name, e.message); }
+  }
   return moved;
 }
 
-// Удаляет другие версии того же мода (sodium-fabric-0.9.4… когда ставим sodium-fabric-0.9.2…)
-function removeOldCopies(modsDir, filename) {
-  const m = filename.match(/^(.*?)[-_]v?\d/);
-  if (!m) return;
-  const prefix = m[1].toLowerCase() + filename[m[1].length];
-  for (const f of fs.readdirSync(modsDir)) {
-    if (f !== filename && f.toLowerCase().startsWith(prefix) && /[-_]v?\d/.test(f.slice(prefix.length - 1, prefix.length + 2))) {
-      try { fs.rmSync(path.join(modsDir, f), { force: true }); } catch {}
-    }
+const optionalMod = name => OPTIONAL_PREFIXES.some(p => name.toLowerCase().startsWith(p));
+
+function disableOptional(gameDir) {
+  const marker = path.join(gameDir, '.mog-mods-v3.json');
+  const state = readState(gameDir, marker);
+  const moved = moveManaged(state, path.join(gameDir, 'mods'), path.join(gameDir, 'mods-disabled'), optionalMod);
+  state.safeMode = true;
+  state.safeModeReason = 'mod-crash';
+  try { atomicFile(marker, JSON.stringify(state, null, 2)); } catch {}
+  return moved;
+}
+
+function readState(gameDir, marker) {
+  let state = {};
+  try { state = JSON.parse(fs.readFileSync(marker, 'utf8')); } catch {
+    try { state.shader = JSON.parse(fs.readFileSync(path.join(gameDir,'.mog-visuals-v2.json'),'utf8')).shader; } catch {}
   }
+  if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
+  const files = Object.entries(state.files || {}).filter(([,rec]) => safeName(rec?.file) &&
+    ['mods','mods-disabled'].some(dir => fs.existsSync(path.join(gameDir, dir, rec.file))));
+  state.files = Object.fromEntries(files);
+  state.done = files.map(([id]) => id);
+  state.projects = [...new Set(files.map(([,rec]) => rec.project).filter(Boolean))];
+  state.shader ||= null;
+  return state;
+}
+
+// Не подменяем другую версию мода, в том числе отключённую пользователем.
+function alreadyPresent(gameDir, filename) {
+  const base = name => name.toLowerCase().replace(/[-_]v?\d.*$/, '').replace(/\.jar$/, '');
+  return ['mods', 'mods-disabled'].some(dir => {
+    const root = path.join(gameDir, dir);
+    return fs.existsSync(root) && fs.readdirSync(root).some(name =>
+      safeName(name) && base(name) === base(filename));
+  });
+}
+
+function offline() {
+  try { return require('electron').net?.isOnline() === false; } catch { return false; }
 }
 
 const primary = (v) => v.files.find((f) => f.primary) || v.files[0];
 
-// Чужие моды, которые заменил наш собственный мод MogLauncher Client — удаляем
-const REPLACED = ['fancymenu', 'konkrete', 'melody', 'fpsoverlay', 'armor_hud', 'modmenu', 'kaleidoscope'];
-
-// Наш мод: меню MogLauncher, плашка с пингом/FPS, броня, инвентарь
-function installOwnMod(modsDir, mc, assetsDir) {
-  const own = path.join(assetsDir, 'mods', `moglauncher-client-${mc}.jar`);
-  for (const f of fs.readdirSync(modsDir)) {
-    if (REPLACED.some((p) => f.toLowerCase().startsWith(p))) {
-      try { fs.rmSync(path.join(modsDir, f), { force: true }); } catch (e) { console.warn('занят файл', f, e.message); }
-    }
-  }
-  try { if (fs.existsSync(own)) fs.writeFileSync(path.join(modsDir, path.basename(own)), fs.readFileSync(own)); }
-  catch (e) { console.warn('мод MogLauncher занят', e.message); }
+function studioScene(gameDir) {
+  const file=path.join(gameDir,'config','hit-studio.json');
+  try {
+    if(!fs.existsSync(file) || fs.statSync(file).size>65536)return false;
+    const cfg=require('../ui/studio-config').validate(JSON.parse(fs.readFileSync(file,'utf8')));
+    return cfg.misc.visualOnly && cfg.visuals.scene!=='custom';
+  }catch{return false;}
 }
-
 async function installVisuals(gameDir, mc, onStatus, assetsDir, opts = {}) {
   const modsDir = path.join(gameDir, 'mods');
-  const shaderDir = path.join(gameDir, 'shaderpacks');
-  fs.mkdirSync(modsDir, { recursive: true });
-  fs.mkdirSync(shaderDir, { recursive: true });
-
-  // запоминаем, что уже поставлено — новые моды из списка доставятся при следующем запуске
-  const marker = path.join(gameDir, '.mog-mods-v3.json');
-  let state = { done: [], projects: [], shader: null };
-  try { state = { ...state, ...JSON.parse(fs.readFileSync(marker, 'utf8')) }; } catch {
-    // переезд со старой версии лаунчера: эти моды уже стоят
-    try { const old = JSON.parse(fs.readFileSync(path.join(gameDir, '.mog-visuals-v2.json'), 'utf8')); state.done = old.installed || []; state.shader = old.shader || null; } catch {}
-  }
-  // если моды удалили руками из папки mods — ставим их заново
-  state.files = state.files || {};
-  const has = (fn) => fs.existsSync(path.join(modsDir, fn)) || fs.existsSync(path.join(gameDir, 'mods-disabled', fn));
-  for (const [id, rec] of Object.entries(state.files)) {
-    if (!has(rec.file)) {
-      state.done = state.done.filter((x) => x !== id);
-      state.projects = state.projects.filter((x) => x !== rec.project);
-      delete state.files[id];
-    }
-  }
-  // старые записи без имени файла — один раз перепроверяем эти моды
-  state.done = state.done.filter((id) => state.files[id]);
-  state.projects = state.projects.filter((p) => Object.values(state.files).some((r) => r.project === p));
-  let jars = []; try { jars = fs.readdirSync(modsDir); } catch {}
-  if (!jars.some((f) => /^fabric-api/i.test(f))) { state.done = []; state.projects = []; state.files = {}; }
-  const legacy = isLegacy(mc);
-  // безопасный режим из 1.2.2 мог включиться зря — возвращаем моды для FPS
-  if (state.safeMode && !state.safeModeReason) {
-    state.safeMode = false;
-    const off = path.join(gameDir, 'mods-disabled');
-    try { for (const f of fs.readdirSync(off)) fs.renameSync(path.join(off, f), path.join(modsDir, f)); } catch {}
-  }
-  // FPS Boost: «Вкл» — моды для FPS всегда стоят, «Выкл» — убраны, «Авто» — убираются только если с ними вылет
   const offDir = path.join(gameDir, 'mods-disabled');
-  const isOpt = (f) => OPTIONAL_PREFIXES.some((p) => f.toLowerCase().startsWith(p));
-  if (opts.fpsBoost === 'on' && state.safeMode) {
-    state.safeMode = false; delete state.safeModeReason;
-    try { for (const f of fs.readdirSync(offDir)) if (isOpt(f)) fs.renameSync(path.join(offDir, f), path.join(modsDir, f)); } catch {}
+  const marker = path.join(gameDir, '.mog-mods-v3.json');
+  const enabled = opts.enabled !== false;
+  const state = readState(gameDir, marker);
+  // Сначала локальный комплект. Не требуется ни Modrinth, ни папка шейдеров.
+  try {
+    if (enabled) fs.mkdirSync(modsDir, {recursive:true});
+    if (syncStudio(modsDir, mc, assetsDir || path.resolve(__dirname,'../assets'), enabled))
+      onStatus?.('Мод Hit обновлён из комплекта', 1);
+    if (!enabled) return {installed:[],shader:null};
+    if (seedApi(modsDir, mc, state)) onStatus?.('Fabric API из сборки', 1);
+  } catch (e) {
+    const error = new Error('Не удалось подготовить мод Hit для ' + mc + '. ' + e.message, {cause:e});
+    error.code = 'HIT_MODULE';
+    throw error;
+  }
+
+  const cosmetics = studioScene(gameDir);
+  const shaderDir = path.join(gameDir, 'shaderpacks');
+  const legacy = isLegacy(mc);
+  let skipNetwork = opts.offline === true || offline();
+  const disable = test => moveManaged(state, modsDir, offDir, test);
+  const restore = test => moveManaged(state, offDir, modsDir, test);
+  if (state.safeMode && (!state.safeModeReason || opts.fpsBoost === 'on')) {
+    state.safeMode = false;
+    delete state.safeModeReason;
+    restore(optionalMod);
   }
   const skipOpt = state.safeMode || opts.fpsBoost === 'off';
   if (opts.fpsBoost === 'off') {
     state.fpsOff = true;
-    fs.mkdirSync(offDir, { recursive: true });
-    try { for (const f of fs.readdirSync(modsDir)) if (isOpt(f)) fs.renameSync(path.join(modsDir, f), path.join(offDir, f)); } catch {}
+    disable(optionalMod);
   } else if (!state.safeMode && state.fpsOff) {
     state.fpsOff = false;
-    try { for (const f of fs.readdirSync(offDir)) if (isOpt(f) && Object.values(state.files).some((r) => r.file === f)) fs.renameSync(path.join(offDir, f), path.join(modsDir, f)); } catch {}
+    restore(optionalMod);
   }
-  // ImmediatelyFast и MoreCulling ломают кастомные предметы с серверов (головы, /shop) — убираем всегда
-  try {
-    fs.mkdirSync(offDir, { recursive: true });
-    for (const f of fs.readdirSync(modsDir)) if (/^(immediatelyfast|moreculling)/i.test(f)) fs.renameSync(path.join(modsDir, f), path.join(offDir, f));
-  } catch {}
-  // Iris для 26.3 пока несовместим с Sodium 0.9 — игра падает при запуске. Убираем, пока не выйдет совместимый.
+  disable(f => /^(immediatelyfast|moreculling)/i.test(f));
   const noIris = /^26\.3/.test(String(mc));
-  if (noIris) try {
-    fs.mkdirSync(offDir, { recursive: true });
-    for (const f of fs.readdirSync(modsDir)) if (/^iris/i.test(f)) fs.renameSync(path.join(modsDir, f), path.join(offDir, f));
-  } catch {}
-  // мини-карту можно выключить в настройках лаунчера
-  try {
-    fs.mkdirSync(offDir, { recursive: true });
-    if (opts.minimap === false) { for (const f of fs.readdirSync(modsDir)) if (/^xaeros?[-_]?minimap/i.test(f)) fs.renameSync(path.join(modsDir, f), path.join(offDir, f)); }
-    else { for (const f of fs.readdirSync(offDir)) if (/^xaeros?[-_]?minimap/i.test(f)) fs.renameSync(path.join(offDir, f), path.join(modsDir, f)); }
-  } catch {}
-  const queue = MODS.filter((m) => !(m.slug === 'iris' && noIris)).filter((m) => !(m.slug === 'xaeros-minimap' && opts.minimap === false)).filter((m) => !(m.modernOnly && legacy) && !(m.optional && skipOpt) && !state.done.includes(m.slug)).map((m) => ({ id: m.slug }));
+  if (noIris) disable(f => /^iris/i.test(f));
+  let map;
+  try { map=minimap.sync(gameDir,opts.minimap,cosmetics); }
+  catch(e){e.code='HIT_MAP';throw e;}
+
+  // Записываем локальное состояние до обращения к сети, даже если в дальнейшем
+  // внешние моды или шейдеры окажутся недоступны.
+  const save = () => {
+    const data = JSON.stringify(state, null, 2);
+    if (!fs.existsSync(marker) || fs.readFileSync(marker,'utf8') !== data) atomicFile(marker, data);
+  };
+  save();
+  const jars = fs.readdirSync(modsDir);
+  const queue = skipNetwork ? [] : MODS.filter(m => m.slug!=='fabric-api' || !jars.some(name=>/^fabric-api(?:[-_.].*)?\.jar$/i.test(name)))
+    .filter(m => !cosmetics || m.slug !== 'lambdynamiclights')
+    .filter(m => !(m.slug === 'iris' && (noIris || (cosmetics && !opts.shaders))))
+    .filter(m => m.slug === 'xaeros-minimap' ? map.download :
+      !(m.modernOnly && legacy) && !(m.optional && skipOpt) && !state.done.includes(m.slug))
+    .map(m => ({ id:m.slug }));
 
   let i = 0;
   while (queue.length) {
@@ -184,11 +199,15 @@ async function installVisuals(gameDir, mc, onStatus, assetsDir, opts = {}) {
       // если другой мод требует точную версию — ставим именно её (так Iris и Sodium всегда совместимы)
       const v = versionId ? await getJson(`https://api.modrinth.com/v2/version/${versionId}`) : await latestVersion(id, mc, ['fabric']);
       if (!state.done.includes(id)) state.done.push(id);
-      if (!v || state.projects.includes(v.project_id)) continue;
+      if (!v || state.projects.includes(v.project_id)) {
+        if (!v) state.done = state.done.filter(x => x !== id);
+        continue;
+      }
       state.projects.push(v.project_id); pid = v.project_id;
       const f = primary(v);
       const dest = path.join(modsDir, f.filename);
-      removeOldCopies(modsDir, f.filename);
+      if (!safeName(f.filename)) throw Error('Некорректное имя мода');
+      if (alreadyPresent(gameDir, f.filename)) continue;
       await getFile(f, dest);
       state.files[id] = { file: f.filename, project: v.project_id };
       // обязательные библиотеки мода; точные версии — вперёд очереди
@@ -204,6 +223,11 @@ async function installVisuals(gameDir, mc, onStatus, assetsDir, opts = {}) {
       // не получилось — попробуем в следующий раз
       state.done = state.done.filter((x) => x !== id);
       if (pid) state.projects = state.projects.filter((x) => x !== pid);
+      // Не ждём тайм-аут каждого необязательного мода, если сеть оборвалась.
+      if (/ENOTFOUND|EAI_AGAIN|ENETUNREACH|ETIMEDOUT|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ERR_TIMED_OUT|fetch failed|aborted/i.test(e.message)) {
+        skipNetwork = true;
+        break;
+      }
     }
   }
 
@@ -226,7 +250,8 @@ async function installVisuals(gameDir, mc, onStatus, assetsDir, opts = {}) {
   } else if (state.shader) {
     try { fs.writeFileSync(irisCfg, `enableShaders=true\nshaderPack=${state.shader}\n`); } catch {}
   }
-  if (opts.shaders && !state.shader) {
+  if (opts.shaders && !state.shader && !skipNetwork) {
+    fs.mkdirSync(shaderDir, {recursive:true});
     for (const slug of SHADERS) {
       onStatus?.(`Ставлю шейдеры: ${slug}`, 0.97);
       try {
@@ -245,8 +270,7 @@ async function installVisuals(gameDir, mc, onStatus, assetsDir, opts = {}) {
     }
   }
   shaderOutline(shaderDir);
-  if (assetsDir) installOwnMod(modsDir, mc, assetsDir);
-  fs.writeFileSync(marker, JSON.stringify(state, null, 2));
+  save();
   return { installed: state.done, shader: state.shader };
 }
 
@@ -286,7 +310,9 @@ function setOptions(gameDir, legacy, packName) {
   try { packs = JSON.parse(opts.get('resourcePacks') || '[]'); } catch {}
   packs = packs.filter((p) => p !== id);
   if (!packs.includes('vanilla')) packs.unshift('vanilla');
-  packs.push(id);
+  const firstHitPack = packs.findIndex(pack => require('./resource-packs').packName.test(pack));
+  if (firstHitPack === -1) packs.push(id);
+  else packs.splice(firstHitPack, 0, id);
   opts.set('resourcePacks', JSON.stringify(packs));
   let inc = [];
   try { inc = JSON.parse(opts.get('incompatibleResourcePacks') || '[]'); } catch {}
@@ -306,4 +332,4 @@ function prepareInstance(gameDir, v, servers, assetsDir) {
   try { require('./nbt').syncServers(path.join(gameDir, 'servers.dat'), servers); } catch (e) { console.warn('servers.dat', e.message); }
 }
 
-module.exports = { installVisuals, prepareInstance, disableOptional, MODS };
+module.exports = { installVisuals, prepareInstance, disableOptional, MODS, studioScene };

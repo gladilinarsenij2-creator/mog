@@ -250,7 +250,7 @@
     img = document.createElement('canvas'); img.width = img.height = 64;
     g = img.getContext('2d', { willReadFrequently: true });
     const cv3 = $('#se3d'), box3 = cv3.parentElement;
-    viewer = new skinview3d.SkinViewer({ canvas: cv3, width: box3.clientWidth || 520, height: box3.clientHeight || 560 });
+    viewer = createViewer({ canvas: cv3, width: box3.clientWidth || 520, height: box3.clientHeight || 560 });
     viewer.fov = 40; viewer.zoom = 0.7; viewer.animation = null;
     const angle = () => { const p = viewer.camera.position, r = Math.hypot(p.x, p.z); p.x = r * Math.sin(0.45); p.z = r * Math.cos(0.45); p.y += 6; viewer.controls.update(); viewer.controls.saveState(); };
     angle();
@@ -325,10 +325,10 @@
       try {
         const r = await api.skinSave({ name, png: img.toDataURL('image/png'), rgba: Array.from(d) });
         toast(r && r.blocked ? r.blocked : 'Скин надет ✅ Перезайди на сервер — увидишь его в F5', !!(r && r.blocked));
-        if (!(r && r.blocked) && window.skinViewer) window.skinViewer.loadSkin(img.toDataURL('image/png'));
+        if (!r?.blocked){HitDeck.dress();HitDeck.avatar();}
       } catch (er) { toast('Не сохранилось: ' + er.message, true); }
     };
-    $('#seOff').onclick = async () => { await api.skinSave(null); toast('Свой скин снят — будет обычный'); };
+    $('#seOff').onclick = async () => { await api.skinSave(null); toast('Свой скин снят');HitDeck.dress();HitDeck.avatar(); };
     setTool('pen'); setColor(color);
   };
   window.pauseSkinEditor = (p) => { if (viewer) viewer.renderPaused = p; };

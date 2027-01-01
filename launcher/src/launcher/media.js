@@ -81,14 +81,18 @@ while ($true) {
 
 let proc = null, state = { has: false }, buf = '', restarts = 0, stamp = 0, lastErr = '';
 
-function start() {
+let retry;
+function start(reset=true) {
+  if(reset){clearTimeout(retry);restarts=0;}
   if (process.platform !== 'win32' || proc) return;
   const file = path.join(os.tmpdir(), 'hit-media.ps1');
   try { fs.writeFileSync(file, '﻿' + PS, 'utf8'); } catch { return; }
   proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child=proc;
   proc.stderr.on('data', (d) => { lastErr = String(d).slice(0, 300); });
   proc.stdout.setEncoding('utf8');
   proc.stdout.on('data', (d) => {
+    if(proc!==child)return;
     buf += d;
     let i;
     while ((i = buf.indexOf('\n')) >= 0) {
@@ -97,8 +101,8 @@ function start() {
       try { const j = JSON.parse(line); if (!j.err) { state = j; stamp = Date.now(); } } catch {}
     }
   });
-  proc.on('exit', () => { proc = null; state = { has: false }; if (restarts++ < 5) setTimeout(start, 3000); });
-  proc.on('error', () => { proc = null; });
+  proc.on('exit', () => { if(proc!==child)return;proc = null; state = { has: false };buf=''; if (restarts++ < 5) retry=setTimeout(()=>start(false),3000); });
+  proc.on('error', () => { if(proc===child)proc=null; });
 }
 
 /** Текущий трек: { has, title, artist, app, playing, pos, dur } (pos сдвигаем, пока играет). */
@@ -116,7 +120,7 @@ function command(c) {
   try { fs.appendFileSync(path.join(os.tmpdir(), 'hit-media-cmd.txt'), c + '\r\n'); return true; } catch { return false; }
 }
 
-function stop() { try { proc && proc.kill(); } catch {} proc = null; restarts = 99; }
+function stop() { try { proc && proc.kill(); } catch {} proc = null; restarts = 99;clearTimeout(retry);buf='';stamp=0;state={has:false}; }
 
 function debug() { return { running: !!proc, lastErr, state, age: stamp ? Date.now() - stamp : -1 }; }
 module.exports = { start, get, command, stop, debug };

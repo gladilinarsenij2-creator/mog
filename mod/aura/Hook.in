@@ -1,0 +1,69 @@
+import java.lang.classfile.*;
+import java.lang.classfile.instruction.*;
+import java.lang.constant.*;
+import java.nio.file.*;
+import static java.lang.constant.ConstantDescs.*;
+
+public class Hook {
+    public static void main(String[] args)throws Exception{
+        var cf=ClassFile.of();
+        var original=cf.parse(Path.of(args[0]));
+        int[] found={0};
+        byte[] bytes=cf.transformClass(original,(b,e)->{
+            if(e instanceof MethodModel m && m.methodName().equalsString("<clinit>") && args.length>2 && args[1].equals("capes")){
+                // Сохраняем состав базовой Aura, расширяем её два каталога до присвоения final-полям.
+                b.transformMethod(m,MethodTransform.transformingCode((c,i)->{
+                    if(i instanceof FieldInstruction f && f.opcode()==Opcode.PUTSTATIC &&
+                            (f.name().equalsString("CAPES") || f.name().equalsString("CAPE_NAMES"))){
+                        found[0]++;
+                        int offset=f.name().equalsString("CAPES")?2:3;
+                        int count=(args.length-2)/2;
+                        c.dup().arraylength().loadConstant(count).iadd()
+                         .invokestatic(ClassDesc.of("java.util.Arrays"),"copyOf",
+                            MethodTypeDesc.of(CD_Object.arrayType(),CD_Object.arrayType(),CD_int))
+                         .checkcast(CD_String.arrayType());
+                        for(int j=0;j<count;j++){
+                            c.dup().dup().arraylength().loadConstant(count-j).isub()
+                             .ldc(args[offset+2*j]).aastore();
+                        }
+                    }
+                    c.with(i);
+                }));
+            }else if(e instanceof MethodModel m && m.methodName().equalsString("loading") && args.length==1){
+                found[0]++;
+                b.transformMethod(m,MethodTransform.transformingCode(new CodeTransform(){
+                    public void atStart(CodeBuilder c){
+                        c.aload(0).fload(1).invokestatic(ClassDesc.of("dev.mog.client.core.LoadingSphere"),"draw",
+                            MethodTypeDesc.of(CD_boolean,ClassDesc.of("dev.mog.client.core.Gx"),CD_float))
+                            .ifThen(x->x.return_());
+                    }
+                    public void accept(CodeBuilder c,CodeElement i){c.with(i);}
+                }));
+            }else if(e instanceof MethodModel m && m.methodName().equalsString("mog$sky")){
+                b.transformMethod(m,MethodTransform.transformingCode((c,i)->{
+                    if(i instanceof InvokeInstruction call && call.name().equalsString("tint")){
+                        found[0]++;
+                        c.invokestatic(ClassDesc.of("dev.mog.client.core.NightSky"),"tint",call.typeSymbol());
+                    }else c.with(i);
+                }));
+            }else if(e instanceof MethodModel m && m.methodName().equalsString("mog$handIn")){
+                var desc=m.methodTypeSymbol();
+                var hand=desc.parameterType(3);
+                b.transformMethod(m,MethodTransform.transformingCode((c,i)->{
+                    c.with(i);
+                    if(i instanceof InvokeInstruction call && call.name().equalsString(args[1])){
+                        found[0]++;
+                        var skip=c.newLabel();
+                        c.aload(4).getstatic(hand,args[2],hand).if_acmpne(skip)
+                            .aload(6).aload(8).invokestatic(ClassDesc.of("dev.mog.client.core.BladeScreen"),
+                            "apply",MethodTypeDesc.of(CD_boolean,CD_Object,desc.parameterType(7)))
+                            .ifThen(x->x.return_()).labelBinding(skip);
+                    }
+                }));
+            }else b.with(e);
+        });
+        if(found[0]!=(args.length>1 && args[1].equals("capes")?2:1))
+            throw new IllegalStateException("Aura hook: "+args[0]+", matches: "+found[0]);
+        Files.write(Path.of(args[0]),bytes);
+    }
+}

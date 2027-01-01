@@ -1,4 +1,4 @@
-/* ===== Тема в стиле Pulse: плоский графит, фиолетовый акцент, узкая панель иконок ===== */
+/* ===== Панели и навигация Hit, узкая панель иконок ===== */
 :root {
   --bg: #17161c; --panel: #1f1e25; --panel-2: #26252d; --line: rgba(255,255,255,.06); --line-strong: #8b5cf6;
   --violet: #8b5cf6; --violet-2: #a78bfa; --text: #ecebf1; --muted: #8d8a9b; --radius: 12px;
@@ -42,7 +42,7 @@ input, select { border-radius: 10px !important; }
 main { padding: 0 !important; }
 .page { padding: 18px 20px; }
 
-/* --- главная как в Pulse: персонаж по центру на свечении, ниже быстрая игра, справа друзья --- */
+/* --- главная как в Hit: персонаж по центру на свечении, ниже быстрая игра, справа друзья --- */
 .home { grid-template-columns: 1fr 300px !important; grid-template-rows: 1fr auto !important; gap: 14px !important; height: 100%; }
 .stage { grid-column: 1; grid-row: 1; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .stage::before { top: 45% !important; width: 620px !important; height: 620px !important; background: radial-gradient(circle, rgba(139,92,246,.55), rgba(139,92,246,.12) 40%, transparent 65%) !important; }
@@ -66,7 +66,7 @@ main { padding: 0 !important; }
 .qico { flex: 0 0 34px; }
 .myid { background: #26252d !important; border: 1px dashed rgba(139,92,246,.5) !important; }
 .flist > * { border-radius: 10px; }
-/* круглее, как в Pulse */
+/* круглее, как в Hit */
 .btn, .btn-play, .btn.ghost, .sq-btn, .vselect, .qcard, .acc-btn, .nickpill, .icon-btn, .winbtns button, input, select, .ai-input input, .ch-code input { border-radius: 12px !important; }
 .nav { border-radius: 12px !important; }
 .fr img, .acc-btn img, .nick-item img, .menu .mi img, .srv .players img, .qico, .qplay { border-radius: 50% !important; }
@@ -76,7 +76,7 @@ main { padding: 0 !important; }
 .panel, .stage, .ai-msg { border-radius: 16px !important; }
 .cos-item, .mod-card, .ver-card, .vcard, .srv { border-radius: 14px !important; }
 
-/* версии как «сборки» в Pulse */
+/* версии как «сборки» в Hit */
 #versionGrid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important; gap: 12px !important; }
 .vcard.pv { text-align: left !important; padding: 14px !important; background: var(--panel) !important; border: 1px solid var(--line) !important; box-shadow: none !important; display: flex; flex-direction: column; gap: 10px; }
 .vcard.pv.sel { border-color: rgba(139,92,246,.7) !important; }
@@ -175,7 +175,7 @@ body.has-player .page{padding-bottom:76px}
 .se2-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.se2-gallery button{border:0;background:rgba(255,255,255,.04);border-radius:10px;padding:6px 2px;cursor:pointer;color:#cfc7e0;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}.se2-gallery button:hover{background:rgba(139,92,246,.25)}.se2-gallery img{width:24px;height:48px;image-rendering:pixelated}
 .cos-skins{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(139,92,246,.25),rgba(139,92,246,.05));margin-bottom:12px}.cos-skins span{flex:1;color:#cfc7e0;font-size:13px}
 
-/* ник над персонажем, как в Pulse */
+/* ник над персонажем, как в Hit */
 .homepill { position: absolute !important; left: 50% !important; top: 18px; transform: translateX(-50%) !important; z-index: 3; display: flex !important; align-items: center; gap: 8px; height: 36px !important; padding: 0 8px 0 12px !important; background: rgba(23,22,30,.85) !important; backdrop-filter: blur(6px); }
 .homepill > img { position: static !important; width: 18px !important; height: 18px !important; filter: none !important; }
 .homepill input { position: static !important; min-width: 40px; max-width: 200px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 15px !important; font-weight: 700; text-align: left; }
@@ -183,7 +183,7 @@ body.has-player .page{padding-bottom:76px}
 .homepill .icon-btn { width: 26px !important; height: 26px !important; background: transparent !important; border: 0 !important; color: var(--muted); }
 .homepill .icon-btn svg { width: 15px; height: 15px; }
 
-/* боковое меню как в Pulse: 7 вкладок сверху, 3 снизу */
+/* боковое меню как в Hit: 7 вкладок сверху, 3 снизу */
 .sidebar { display: flex !important; flex-direction: column !important; }
 .sidebar nav.nav-bottom { margin-top: auto; }
 .hidden-nav { display: none !important; }
@@ -208,7 +208,7 @@ body.has-player .page{padding-bottom:76px}
 .vcard.pv .btn i { width: 13px; height: 13px; display: inline-flex; }
 #page-versions > .page-title { display: none; }
 
-/* Аккаунт как в Pulse */
+/* Аккаунт как в Hit */
 #page-account { padding-top: 6px; }
 .acc2 { display: grid; grid-template-columns: 1fr 300px; gap: 14px; height: 100%; }
 .acc2-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -232,7 +232,7 @@ body.has-player .page{padding-bottom:76px}
 .acc2-add { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .acc2-off { display: flex; gap: 8px; } .acc2-off input { flex: 1; min-width: 0; }
 
-/* Друзья как в Pulse */
+/* Друзья как в Hit */
 .fr2 { display: grid; grid-template-columns: 1fr 300px; gap: 14px; }
 .fr2-main, .fr2-side { padding: 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
 .fr2-main h3 { margin: 0 0 12px; font-size: 16px; } .fr2-side h4 { margin: 0 0 10px; font-size: 14px; }
@@ -252,7 +252,7 @@ body.has-player .page{padding-bottom:76px}
 .fr2-code .icon-btn i { width: 15px; height: 15px; display: inline-flex; }
 #addFriend2 .vsearch { height: 40px !important; min-height: 40px; padding: 0 12px !important; }
 
-/* «после запуска» — карточки с картинками как в Pulse */
+/* «после запуска» — карточки с картинками как в Hit */
 .setting.col { flex-direction: column; align-items: stretch !important; gap: 12px; }
 .alcards { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 10px; background: none !important; padding: 0 !important; }
 .alcards button { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px !important; height: auto !important; border-radius: 12px !important; border: 1px solid var(--line) !important; background: rgba(255,255,255,.03) !important; text-align: left; color: var(--text) !important; }
@@ -268,7 +268,7 @@ body.has-player .page{padding-bottom:76px}
 .alcards { border-radius: 0 !important; overflow: visible !important; border: 0 !important; }
 .alcards button.on b { color: #fff; } .alcards button.on::after { content: "✓"; position: absolute; } .alcards button { position: relative; }
 
-/* плашка ника над персонажем — аккуратно, как в Pulse */
+/* плашка ника над персонажем — аккуратно, как в Hit */
 .homepill { gap: 10px !important; padding: 0 6px 0 12px !important; height: 38px !important; border-radius: 12px !important; border: 1px solid rgba(255,255,255,.07) !important; }
 .homepill > img { width: 18px !important; height: 18px !important; }
 .homepill input { font-size: 15px !important; font-weight: 700 !important; }

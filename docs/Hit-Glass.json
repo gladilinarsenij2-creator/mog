@@ -1,0 +1,38 @@
+{
+  "combat": {
+    "sensitivity": 0.5,
+    "fov": 90,
+    "swing": "arc",
+    "speed": 0.85,
+    "smooth": 0.92
+  },
+  "movement": {
+    "jump": "space",
+    "sprint": "left.control",
+    "sneak": "left.shift",
+    "forward": "w"
+  },
+  "visuals": {
+    "shimmer": "palette",
+    "hueA": 196,
+    "hueB": 235,
+    "rate": 0.3,
+    "strength": 0.31,
+    "particle": "#a0dbff",
+    "pack": 0,
+    "trail": true,
+    "flash": false,
+    "shake": false,
+    "scene": "beauty"
+  },
+  "hud": {
+    "anchor": "TC",
+    "x": 0,
+    "y": 6,
+    "scale": 1
+  },
+  "misc": {
+    "name": "Стекло",
+    "visualOnly": true
+  }
+}

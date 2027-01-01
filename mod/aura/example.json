@@ -1,0 +1,38 @@
+{
+  "combat": {
+    "sensitivity": 0.5,
+    "fov": 90,
+    "swing": "arc",
+    "speed": 1,
+    "smooth": 0.65
+  },
+  "movement": {
+    "jump": "space",
+    "sprint": "left.control",
+    "sneak": "left.shift",
+    "forward": "w"
+  },
+  "visuals": {
+    "shimmer": "palette",
+    "hueA": 185,
+    "hueB": 268,
+    "rate": 0.6,
+    "strength": 0.48,
+    "particle": "#97daff",
+    "pack": 0,
+    "trail": true,
+    "flash": false,
+    "shake": false,
+    "scene": "custom"
+  },
+  "hud": {
+    "anchor": "TC",
+    "x": 0,
+    "y": 6,
+    "scale": 1
+  },
+  "misc": {
+    "name": "Северное сияние",
+    "visualOnly": false
+  }
+}

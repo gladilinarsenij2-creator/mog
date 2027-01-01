@@ -4,8 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const dns = require('dns');
-const { Readable, Transform } = require('stream');
-const { pipeline } = require('stream/promises');
+const {createDownloader}=require('./transfers');
 
 try { dns.setDefaultResultOrder('ipv4first'); } catch {}
 
@@ -42,7 +41,7 @@ function rawFetch(url, opts = {}) {
   const f = electronNet && electronNet.fetch ? electronNet.fetch.bind(electronNet) : fetch;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), opts.timeout || 30000);
-  return f(url, { headers: { 'User-Agent': UA }, redirect: 'follow', signal: ctrl.signal })
+  return f(url, { headers: { 'User-Agent': UA, ...opts.headers }, redirect: 'follow', signal: ctrl.signal })
     .then((res) => { res._abort = () => ctrl.abort(); return res; })
     .finally(() => clearTimeout(t));
 }
@@ -86,43 +85,7 @@ async function getJson(url) {
   return attempt(url, { timeout: 20000 }, (res) => withLimit(res, res.json()));
 }
 
-async function download(url, dest, onProgress) {
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  const tmp = dest + '.part';
-  return attempt(url, { timeout: 20000 }, async (res) => {
-    const total = Number(res.headers.get('content-length')) || 0;
-    let done = 0;
-    // если 20 секунд не пришло ни байта — обрываем и пробуем снова / с зеркала (раньше тут можно было зависнуть навсегда)
-    let idle = null;
-    const kick = () => { clearTimeout(idle); idle = setTimeout(() => { try { res._abort && res._abort(); } catch {} }, 20000); };
-    kick();
-    const counter = new Transform({
-      transform(chunk, _enc, cb) {
-        kick();
-        done += chunk.length;
-        if (onProgress && total) onProgress(done / total);
-        cb(null, chunk);
-      }
-    });
-    fs.rmSync(tmp, { force: true });
-    try {
-      await pipeline(Readable.fromWeb(res.body), counter, fs.createWriteStream(tmp));
-    } catch (e) {
-      clearTimeout(idle);
-      fs.rmSync(tmp, { force: true });
-      throw new Error('загрузка зависла или оборвалась: ' + (e.message || e.name));
-    }
-    clearTimeout(idle);
-    const size = fs.statSync(tmp).size;
-    if (total && size !== total && !res.headers.get('content-encoding')) {
-      fs.rmSync(tmp, { force: true });
-      throw new Error(`файл скачался не полностью (${size} из ${total} байт)`);
-    }
-    fs.rmSync(dest, { force: true });
-    fs.renameSync(tmp, dest);
-    return dest;
-  });
-}
+const download=createDownloader(rawFetch,candidates);
 
 // Быстрая проверка: доступны ли серверы Mojang. Если нет — игра качается с зеркала.
 async function checkMojang() {
@@ -161,4 +124,4 @@ function patchRequest(enabledRef) {
   request.__mogPatched = true;
 }
 
-module.exports = { getJson, getText, download, checkMojang, patchRequest, isMirror: () => preferMirror, UA };
+module.exports = { rawFetch, getJson, getText, download, checkMojang, patchRequest, isMirror: () => preferMirror, UA };

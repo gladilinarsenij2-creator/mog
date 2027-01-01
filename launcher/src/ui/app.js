@@ -6,13 +6,12 @@ const body = (n, s = 150) => `https://mc-heads.net/body/${encodeURIComponent(n)}
 const errText = (e) => String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
 let state;
-let serverInfo = {};   // ip -> результат пинга
+let serverInfo = Object.create(null);   // ip -> результат пинга
 let busy = false;
 const notices = [];    // уведомления для колокольчика
 
 function toast(text, err = false) {
-  const t = $('#toast'); t.textContent = text; t.className = 'show' + (err ? ' err' : '');
-  clearTimeout(t._h); t._h = setTimeout(() => (t.className = ''), 3500);
+  hitToasts.show(text,err?'error':'success');
   notices.unshift({ text, err, time: new Date().toLocaleTimeString().slice(0, 5) });
   if (notices.length > 20) notices.pop();
   $('#bellBtn').classList.add('has');
@@ -31,28 +30,39 @@ function initArt() {
 
 // ---------- навигация и выпадающие меню ----------
 function go(page) {
+  if(['voice','music','assistant','settings'].includes(page)&&!hasGame())return false;
+  if(page==='settings')page='launch';
+  if(page!=='friends')$('#wireToken').value='';
+  if(page==='news'){localStorage.hitNews=NEWS.length;hitToasts.badge(document.querySelector('.ql[data-goto="news"]'),0);}
   $$('.nav').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
   $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + page));
+  if(page==='friends')renderMe();
   if (page === 'play' || page === 'friends') refreshServers();
   if (page === 'mods') loadMods();
+  if (page === 'account') renderAccount();
+  if (page === 'launch') refreshMap();
   if (page === 'crosshair') loadCrosshair();
   if (page === 'cosmetics') loadCosmetics();
-  if (page === 'skin' && window.initSkinEditor) initSkinEditor();
+  if (page === 'skineditor' && window.initSkinEditor) initSkinEditor();
   if (page === 'music' && window.initMusic) initMusic();
   if (page === 'voice' && window.initVoice) initVoice();
   if (page === 'home') window.replayIntro();
+  HitDeck.page(page);
   window.dispatchEvent(new CustomEvent('mog:page', { detail: page }));
   pause3d();
 }
 // 3D-персонажи рисуются только когда их видно — иначе лаунчер зря грузит видеокарту
 let gameRunning = false;
 function pause3d() {
-  const hidden = document.hidden || gameRunning, cur = (document.querySelector('.page.active') || {}).id;
+  const hidden = document.hidden || gameRunning || !!document.querySelector('#licGate,#licAdm,#hit-studio:not([hidden]),.hg-launch'), cur = (document.querySelector('.page.active') || {}).id;
   try { if (skinViewer) skinViewer.renderPaused = hidden || cur !== 'page-home'; } catch {}
+  try { if (window.skinUploadViewer) skinUploadViewer.renderPaused=hidden||cur!=='page-skin'; } catch {}
+  try { if (window.accViewer) accViewer.renderPaused=hidden||cur!=='page-account'; } catch {}
   try { if (cosViewer) cosViewer.renderPaused = hidden || cur !== 'page-cosmetics'; } catch {}
   try { if (window.pauseSkinEditor) pauseSkinEditor(hidden || cur !== 'page-skineditor'); } catch {}
 }
 document.addEventListener('visibilitychange', pause3d);
+
 function closeDrops(except) { $$('.drop.open').forEach((d) => d !== except && d.classList.remove('open')); }
 function dropToggle(btn, fill) {
   btn.onclick = (e) => {
@@ -68,8 +78,9 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.menu')) clos
 // ---------- версии ----------
 function renderVersions() {
   const sel = state.versions.find((v) => v.id === state.selected);
-  $('#vselName').textContent = sel ? sel.title : '—';
+  $('#vselName').textContent = sel ? (sel.loader==='fabric'&&!/^Fabric/i.test(sel.title)?'Fabric ':'')+sel.title : '—';
   $('#vselIcon').src = sel ? versionIcon(sel) : ICONS.grass;
+  if(!busy)$('#page-home .launch-split [data-launch] span').textContent='Играть';
   $('#selVersion').textContent = sel ? sel.title : '—';
   const ago = (t) => { if (!t) return 'Ещё не запускали'; const m = Math.round((Date.now() - t) / 60000); return 'Играли ' + (m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'); };
   const dur = (m) => (m >= 60 ? Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин' : (m || 0) + ' мин');
@@ -77,7 +88,7 @@ function renderVersions() {
   if ($('#verCount')) $('#verCount').textContent = vl.length;
   $('#versionGrid').innerHTML = vl.map((v) => { const p = (state.play || {})[v.id] || {}; return `
     <div class="vcard pv ${v.id === state.selected ? 'sel' : ''}">
-      <div class="pv-head"><img src="${v.visuals ? 'logo.png' : versionIcon(v)}" alt=""><div><h3>${esc(v.visuals ? 'Hit Launcher ' + v.mc : v.title)}</h3><span class="pv-tag">${v.loader === 'fabric' ? 'Fabric ' + v.mc : 'Vanilla ' + v.mc}</span>${v.visuals ? '<span class="pv-tag acc">🔥 Hit</span>' : ''}</div></div>
+      <div class="pv-head"><img src="${v.visuals ? 'logo.png' : versionIcon(v)}" alt=""><div><h3>${esc(v.visuals ? 'Hit Launcher ' + v.mc : v.title)}</h3><span class="pv-tag">${v.loader === 'fabric' ? 'Fabric ' + v.mc : 'Vanilla ' + v.mc}</span>${v.visuals ? '<span class="pv-tag acc">Hit</span>' : ''}</div></div>
       <ul class="pv-info"><li><i data-ico="clock"></i>${ago(p.last)}</li><li><i data-ico="play"></i>Время в игре: ${dur(p.total)}</li><li><i data-ico="puzzle"></i>${(state.modCounts || {})[v.id] || 0} модов</li></ul>
       <button class="btn" data-v="${v.id}"><i data-ico="play"></i>Играть</button>${v.custom ? `<button class="btn ghost" data-vdel="${v.id}">Удалить</button>` : ''}
     </div>`; }).join('');
@@ -85,7 +96,7 @@ function renderVersions() {
   $$('[data-v]').forEach((b) => (b.onclick = async () => { if (b.dataset.v !== state.selected) await selectVersion(b.dataset.v); go('home'); launch(); }));
   $$('[data-vdel]').forEach((b) => (b.onclick = async () => { await api.catalogRemove(b.dataset.vdel); Object.assign(state, await api.getState()); renderVersions(); loadCatalog(true); }));
 }
-// ---------- каталог версий (как в Pulse) ----------
+// ---------- каталог версий ----------
 const cat = { list: null, type: 'release', loader: 'fabric', q: '', busy: false };
 async function loadCatalog(force) {
   if (!cat.list || force) { try { cat.list = await api.catalogList(); } catch (e) { $('#catList').innerHTML = `<div class="cat-empty">Нет связи с Mojang: ${esc(e.message)}</div>`; return; } }
@@ -94,9 +105,9 @@ async function loadCatalog(force) {
 function renderCatalog() {
   if (!cat.list) return;
   const old = (t) => t === 'old_beta' || t === 'old_alpha';
-  const rows = cat.list.filter((v) => (cat.type === 'old' ? old(v.type) : v.type === cat.type) && (cat.loader === 'vanilla' || v.fabric) && v.id.includes(cat.q)).slice(0, 150);
-  $('#catList').innerHTML = rows.length ? rows.map((v) => { const have = cat.loader === 'fabric' ? v.haveF : v.haveV; return `
-    <div class="cat-row"><img src="${ICONS.grass}" alt=""><div class="cat-name"><b>${esc(v.id)}</b><span>${cat.loader === 'fabric' ? 'Fabric' : 'Vanilla'} · ${new Date(v.date).toLocaleDateString('ru-RU')}</span></div>
+  const rows = cat.list.filter((v) => (cat.type === 'old' ? old(v.type) : v.type === cat.type) && (cat.loader === 'vanilla' || v[cat.loader]) && v.id.includes(cat.q)).slice(0, 150);
+  $('#catList').innerHTML = rows.length ? rows.map((v) => { const have = cat.loader === 'fabric' ? v.haveF : cat.loader==='quilt'?v.haveQ:v.haveV; return `
+    <div class="cat-row"><img src="${ICONS.grass}" alt=""><div class="cat-name"><b>${esc(v.id)}</b><span>${({fabric:'Fabric',quilt:'Quilt',vanilla:'Vanilla'})[cat.loader]} · ${new Date(v.date).toLocaleDateString('ru-RU')}</span></div>
     <button class="btn ${have ? 'ghost' : ''}" data-cat="${esc(v.id)}" ${cat.busy ? 'disabled' : ''}>${have ? 'Установлена' : '⬇ Скачать'}</button></div>`; }).join('') : '<div class="cat-empty">Ничего не найдено</div>';
   $$('[data-cat]').forEach((b) => (b.onclick = async () => {
     const id = `${cat.loader}-${b.dataset.cat}`;
@@ -123,7 +134,7 @@ function initCatalog() {
   loadCatalog();
 }
 async function selectVersion(id) {
-  state.selected = id; await api.setState({ selected: id }); renderVersions(); closeDrops();
+  state.selected = id; await api.setState({ selected: id }); renderVersions();HitGlass.sync(); closeDrops();
   if ($('#page-mods').classList.contains('active')) loadMods();
   if ($('#page-crosshair').classList.contains('active')) loadCrosshair();
 }
@@ -137,23 +148,24 @@ function fillVersionMenu() {
 function renderAccount() {
   const a = state.account;
   const name = a ? a.name : 'Player';
-  $('#accHead').src = head(name, 34);
+  HitDeck.avatar(name);
   $('#accName').textContent = name;
-  $('#slotHead').src = head(name, 44);
-  if (document.activeElement !== $('#nickInput')) $('#nickInput').value = name;
-  $('#accBody').src = body(name, 220);
+  if($('#accHead').getAttribute('src'))$('#slotHead').src=$('#accHead').src;
+  if (document.activeElement !== $('#nickInput')) $('#nickInput').value = name; fitNickname();
+  if($('#page-account.active'))$('#accBody').src=body(name,220);
   try {
-    if (!window.accViewer && window.skinview3d) {
-      window.accViewer = new skinview3d.SkinViewer({ canvas: $('#accSkin'), width: 190, height: 240 });
+    if ($('#page-account.active') && !window.accViewer && window.skinview3d) {
+      window.accViewer = createViewer({ canvas: $('#accSkin'), width: 190, height: 240 });
       accViewer.zoom = 0.85; accViewer.fov = 40; accViewer.controls.enableZoom = false;
-      accViewer.animation = new skinview3d.IdleAnimation(); accViewer.playerObject.rotation.y = 0.4;
+      if (!reducedMotion.matches) accViewer.animation = new skinview3d.IdleAnimation();
+      accViewer.playerObject.rotation.y = 0.4; pause3d();
     }
-    if (window.accViewer) api.skinGet().then((sk) => sk && sk.png ? accViewer.loadSkin(sk.png) : Promise.reject()).catch(() => accViewer.loadSkin(defaultSkin()));
+    if ($('#page-account.active') && window.accViewer) api.skinGet().then((sk) => sk && sk.png ? accViewer.loadSkin(sk.png,{model:sk.slim?'slim':'default'}) : Promise.reject()).catch(() => accViewer.loadSkin(defaultSkin()));
   } catch {}
   $('#accTitle').textContent = a ? a.name : 'Не выполнен вход';
-  $('#accType').textContent = a ? (a.type === 'microsoft' ? 'Аккаунт Microsoft — можно играть на любых серверах' : 'Офлайн — одиночная игра и серверы без лицензии') : 'Войди, чтобы играть';
-  $('#logout').style.display = a && a.type === 'microsoft' ? '' : 'none';
-  renderMyId();
+  $('#accType').textContent = a ? (a.type === 'microsoft' ? 'Аккаунт Microsoft' : a.type==='ely'?'Ely.by':a.type==='ygg'?'Yggdrasil':'Офлайн — одиночная игра и серверы без лицензии') : 'Войди, чтобы играть';
+  $('#logout').style.display = a && a.type !== 'offline' ? '' : 'none';
+  renderMyId();renderMe();
   const nicks = state.nicks || [];
   $('#nickList').innerHTML = nicks.map((n, i) => `<div class="nick-item ${a && a.name === n ? 'cur' : ''}">
       <img src="${head(n, 28)}" alt=""><b>${esc(n)}</b>
@@ -187,7 +199,49 @@ function fillBell() {
 
 // ---------- 3D-скин: стандартный Steve ----------
 let skinViewer = null;
-function defaultSkin() { return 'steve.png'; } // обычный Стив из Minecraft
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function createViewer(options) {
+  const viewer = new skinview3d.SkinViewer(options);
+  // FXAA в комплектной Three.js запрашивает смещение mip-уровня за пределами ANGLE.
+  const material = viewer.fxaaPass?.material;
+  if (material?.fragmentShader?.includes('FxaaTexTop')) {
+    material.fragmentShader = material.fragmentShader.replaceAll(',-100.0)', ',-16.0)');
+  }
+  return viewer;
+}
+function fitViewer(viewer) {
+  const box=viewer.canvas.parentElement;
+  let previous='',frame=0;
+  function fit(){
+    const w=box.clientWidth,h=box.clientHeight;
+    if(!w || !h)return;
+    const ratio=Math.min(window.devicePixelRatio || 1,2,Math.sqrt(770000/(w*h)));
+    const size=w+'x'+h+'@'+ratio;
+    if(size===previous)return;
+    previous=size;
+    if(viewer.pixelRatio!==ratio)viewer.pixelRatio=ratio;
+    viewer.setSize(w,h);
+  }
+  function queueFit(){cancelAnimationFrame(frame);frame=requestAnimationFrame(fit);}
+  new ResizeObserver(queueFit).observe(box);
+  window.addEventListener('resize',queueFit);
+  fit();
+}
+async function loadPlayer(viewer) {
+  const skin=await api.skinGet().catch(()=>null);
+  if(skin?.png){
+    try {await viewer.loadSkin(skin.png,{model:skin.slim?'slim':'default'});return;}
+    catch(e){console.warn('Превью скина',e);}
+  }
+  await viewer.loadSkin(defaultSkin(),{model:'default'});
+}
+function fallbackPlayer(){
+  $('#skin3d').hidden=true;
+  const portrait=$('#skinFallback');
+  portrait.src='logo.png';
+  portrait.hidden=false;
+}
+function defaultSkin() { return HitDeck.skin(); }
 // Танец «Я тебя могну» — те же позы, что и в игре (анимация M). Поза: [п.рука x, z, л.рука x, z, п.нога x, л.нога x, присед, голова x]
 const MOG_POSES = {
   idle: [0, 0.05, 0, -0.05, 0, 0, 0, 0], guns: [-0.55, 0.95, -0.55, -0.95, 0, 0, 0, -0.1],
@@ -215,7 +269,7 @@ function mogDanceAnimation() {
     s.head.rotation.x = p[7]; player.position.y = -p[6] * 16;
   });
 }
-// как в Pulse: персонаж влетает снизу с разворотом, приземляется и машет рукой, потом спокойно стоит
+//: персонаж влетает снизу с разворотом, приземляется и машет рукой, потом спокойно стоит
 function hitIntroAnimation() {
   const ease = (x) => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
   return new skinview3d.FunctionAnimation((player, t) => {
@@ -242,18 +296,20 @@ function hitIntroAnimation() {
     }
   });
 }
-window.replayIntro = () => { try { if (skinViewer) skinViewer.animation = hitIntroAnimation(); } catch {} };
+window.replayIntro = () => { try { if (skinViewer) skinViewer.animation = HitDeck.intro(); } catch {} };
 function initSkin() {
-  if (!window.skinview3d) return;
+  if (!window.skinview3d) return fallbackPlayer();
   try {
-    skinViewer = new skinview3d.SkinViewer({ canvas: $('#skin3d'), width: 300, height: 400 });
-    skinViewer.zoom = 0.78; skinViewer.fov = 38;
-    skinViewer.animation = hitIntroAnimation();
+    window.skinViewer=skinViewer = createViewer({ canvas: $('#skin3d'), width:300, height:400, pixelRatio:1, renderPaused:true });
+    skinViewer.zoom = 0.88; skinViewer.fov = 38;
+    fitViewer(skinViewer);
+    pause3d();
+    $('#skin3d').ondblclick=()=>{skinViewer.controls.reset();skinViewer.zoom=.88;window.replayIntro();};
     skinViewer.controls.enablePan = false;
     skinViewer.controls.enableZoom = false;
-    api.skinGet().then((sk) => sk && sk.png ? skinViewer.loadSkin(sk.png) : Promise.reject()).catch(() => skinViewer.loadSkin(defaultSkin(), { model: 'default' })).finally(() => window.replayIntro());
+    HitDeck.dress();
     api.getCosmetic().then((c) => { cos = { ...cos, ...c }; applyCapeTo(skinViewer, cos.cape); }).catch(() => {});
-  } catch (e) { console.warn('skin', e); }
+  } catch (e) { console.warn('skin', e); fallbackPlayer(); }
 }
 
 // ---------- ID друга (без сервера: в ID закодирован ник) ----------
@@ -287,86 +343,152 @@ function renderMyId() {
 }
 function copyMyId() { if (!state.account) return; api.copy(nickToId(state.account.name)); toast('Твой ID скопирован — отправь его другу'); }
 
-// ---------- друзья ----------
-// Живые данные из игры: мод каждые 0.2 с присылает ник, сервер и весь список игроков (Tab).
-let live = { inGame: false, me: '', server: '', online: new Set(), at: 0 };
-let liveRender = 0;
-api.onBridge?.((g) => {
-  const was = live.inGame + '|' + live.server + '|' + live.online.size;
-  live = { inGame: !!g.inGame, me: g.me || '', server: g.server || '', online: new Set((g.online || []).map((x) => String(x).toLowerCase())), at: Date.now() };
-  const now = live.inGame + '|' + live.server + '|' + live.online.size;
-  if (now !== was && Date.now() - liveRender > 1500) { liveRender = Date.now(); try { renderFriends(); renderMe(); } catch {} }
-});
-function liveOn() { return gameRunning && live.inGame && Date.now() - live.at < 5000; }
-function serverLabel(ip) {
-  const s = state.servers.find((x) => x.ip.toLowerCase() === String(ip).toLowerCase() || String(ip).toLowerCase().includes(x.ip.toLowerCase()));
-  return s ? s.name : (ip || 'сервере');
+// ---------- друзья и активная игра ----------
+let syncInfo={},gamePhase='idle',lastSerial=0,live=null,seenRoster='',editingFriend=false;
+let lastLocal='';
+const hasGame=()=>gamePhase==='playing';
+function reflectGame(s){
+  if(!s||s.serial<lastSerial)return;
+  lastSerial=s.serial;gamePhase=s.phase;
+  const on=hasGame();
+  document.body.classList.toggle('game-session',on);
+  if(!on){
+    live=null;lastLocal='';
+    if($('#page-music.active,#page-assistant.active,#page-voice.active'))go('home');
+    window.dispatchEvent(new Event('hit:end-session'));
+  }else if(window.initAssistant)window.initAssistant();
+  if(state){renderMe();renderFriends();}
 }
-/** Мой статус: в игре на сервере / в игре в мире / в лаунчере. */
-function renderMe() {
-  const el = $('#meStatus'); if (!el) return;
-  const nick = state.account ? state.account.name : 'Игрок';
-  let st = 'В лаунчере', on = true;
-  if (liveOn()) st = live.server ? 'Играет на ' + serverLabel(live.server) : 'Играет в одиночном мире';
-  else if (gameRunning) st = 'Запускает игру…';
-  el.innerHTML = `<img src="${head(nick, 40)}" alt=""><span><b>${esc(nick)} <em>это ты</em></b><small class="${on ? 'on' : ''}">● ${esc(st)}</small></span>`;
-}
-setInterval(() => { try { renderMe(); } catch {} }, 3000);
-function friendLocation(name) {
-  const lc = name.toLowerCase();
-  if (liveOn() && live.online.has(lc) && lc !== String(live.me).toLowerCase()) return { name: serverLabel(live.server), ip: live.server, live: true };
-  for (const s of state.servers) {
-    const i = serverInfo[s.ip];
-    if (i && i.online && i.sample.some((p) => p.toLowerCase() === name.toLowerCase())) return s;
-  }
-  return null;
-}
-function renderFriends() {
-  const q = $('#friendSearch').value.trim().toLowerCase();
-  const list = state.friends.map((f, i) => ({ f, i, loc: friendLocation(f.name) })).filter((x) => !q || x.f.name.toLowerCase().includes(q));
-  list.sort((a, b) => !!b.loc - !!a.loc);
-  $('#friendsOnline').textContent = state.friends.filter((f) => friendLocation(f.name)).length + 1; // +1 — ты сам в сети
+function updateWire(s){
+  if(!s)return;
+  syncInfo=s;
+  if(!state)return;
+  const name=s.connected?'GitHub подключён':s.error?'Связь прервана':s.repo?'Подключение…':
+    s.lan?s.lanReady?'Локальная сеть':state.friends.length?'Поиск сети…':'Локальная сеть':'Обмен отключён';
+  const chip=$('#friendsWire');
+  chip.dataset.health=s.error?'error':s.connected||s.lanReady?'ok':'idle';
+  $('#wireLabel').textContent=name;
+  $('#lanShare').checked=s.lan!==false;
+  $('#wireStatus').textContent=s.error||s.repo||'Для разных сетей подключи закрытую группу GitHub.';
+  $('#wireConnect').hidden=!!s.repo||!!s.locked;
+  $('#wireDisconnect').hidden=!s.repo&&!s.locked;
   renderMe();
-  $('#friendList').innerHTML = list.map(({ f, i, loc }) => `<div class="fr">
-      <img src="${head(f.name, 44)}" alt="">
-      <span><b>${esc(f.name)}</b><small class="${loc ? 'on' : ''}">${loc ? 'Играет на ' + esc(loc.name) : 'Не в сети'}</small></span>
-      ${loc ? `<button class="join" data-join="${esc(loc.ip)}">Зайти</button>` : ''}
-      <button class="x" data-del-friend="${i}" title="Удалить">✕</button>
-    </div>`).join('') || `<p class="hint" style="padding:8px 4px">${q ? 'Никого не нашлось' : 'Пока нет друзей — добавь первого по нику.'}</p>`;
-  const all = state.friends.map((f, i) => ({ f, i, loc: friendLocation(f.name) }));
-  if ($('#fCountAll')) { $('#fCountAll').textContent = all.length; $('#fCountOn').textContent = all.filter((x) => x.loc).length; }
-  if ($('#friendRows')) $('#friendRows').innerHTML = all.filter((x) => state.ftab !== 'on' || x.loc).map(({ f, i, loc }) => `<div class="fr2-row">
-      <img src="${head(f.name, 40)}" alt=""><span><b>${esc(f.name)}</b><small class="${loc ? 'on' : ''}">${loc ? 'Играет на ' + esc(loc.name) : 'Не в сети'}</small></span>
-      ${loc ? `<button class="btn" data-join="${esc(loc.ip)}">Зайти</button>` : ''}<button class="x" data-del-friend="${i}" title="Удалить">✕</button></div>`).join('') || `<p class="hint" style="padding:10px 4px">${state.ftab === 'on' ? 'Сейчас никого нет в сети' : 'Пока нет друзей — добавь первого справа.'}</p>`;
-  $('#friendGrid').innerHTML = state.friends.map((f, i) => {
-    const loc = friendLocation(f.name);
-    return `<div class="fcard">
-      <button class="x" data-del-friend="${i}" title="Удалить">✕</button>
-      <img src="${body(f.name)}" alt="">
-      <b>${esc(f.name)}</b>
-      <div class="st ${loc ? 'on' : ''}">${loc ? '● Играет на ' + esc(loc.name) : '○ Не в сети'}</div>
-      ${loc ? `<button class="btn" data-join="${esc(loc.ip)}">Зайти к другу</button>` : ''}
-    </div>`;
-  }).join('') || '<p class="hint">Пока нет друзей — добавь на главной.</p>';
-  $$('[data-del-friend]').forEach((b) => (b.onclick = async () => {
-    state.friends.splice(+b.dataset.delFriend, 1); await api.setState({ friends: state.friends }); renderFriends();
-  }));
+  renderFriends();
+}
+async function manageFriends(op,arg){
+  const section=$('#wire');
+  if(section.getAttribute('aria-busy')==='true')return;
+  section.setAttribute('aria-busy','true');
+  try{
+    const s=await api.friendsManage(op,arg);
+    updateWire(s);
+    if(op==='connect'&&s.repo)$('#wireDetails').open=false;
+  }catch(e){$('#wireStatus').textContent=errText(e);$('#lanShare').checked=syncInfo.lan!==false;}
+  finally{section.removeAttribute('aria-busy');}
+}
+function connectFriends(){
+  $('#wireConnect').onsubmit=e=>{
+    e.preventDefault();
+    const token=$('#wireToken').value.trim();$('#wireToken').value='';
+    manageFriends('connect',{repo:$('#wireRepo').value.trim(),token});
+  };
+  $('#lanShare').onchange=e=>manageFriends('lan',{on:e.target.checked});
+  $('#wireDisconnect').onclick=()=>manageFriends('disconnect');
+  $('#friendsWire').onclick=()=>{go('friends');$('#wire').scrollIntoView({block:'nearest'});};
+}
+api.onFriends?.(updateWire);
+api.onGamePhase?.(reflectGame);
+api.onBridge?.(g=>{
+  if(!hasGame()||!g)return;
+  const now=Date.now();
+  // Only rebuild the roster when a friend's membership or the location changes.
+  if(!live||live.inGame!==!!g.inGame||live.server!==g.server||now-live.at>=800){
+    live={inGame:!!g.inGame,me:g.me,server:g.server,online:new Set((g.online||[]).map(x=>String(x).toLowerCase())),at:now};
+    const stamp=JSON.stringify([live.inGame,live.me,live.server,state.friends.map(f=>live.online.has(f.name.toLowerCase()))]);
+    if(stamp!==lastLocal){lastLocal=stamp;renderFriends();renderMe();}
+  }
+});
+function liveOn(){return hasGame()&&live?.inGame&&Date.now()-live.at<5000;}
+function serverLabel(ip){
+  const key=s=>String(s||'').toLowerCase().replace(/:25565$/,'');
+  const s=state.servers.find(x=>key(x.ip)===key(ip));
+  return s?.name||ip||'сервере';
+}
+function renderMe(){
+  if(!state)return;
+  const nick=syncInfo.me||state.account?.name||'Игрок';
+  const st=liveOn()?live.server?'Играет на '+serverLabel(live.server):'Играет в одиночном мире':
+    hasGame()?'Играет в Minecraft':gamePhase==='preparing'?'Запускает игру…':'В сети';
+  const el=$('#meStatus'),key=JSON.stringify([nick,st]);
+  if(el.dataset.me===key)return;
+  el.dataset.me=key;
+  el.innerHTML=`<span class="peer-head"><b>${esc(nick[0])}</b><img src="${head(nick,40)}" alt=""></span><span><b>${esc(nick)} <em>это ты</em></b><small class="on">${esc(st)}</small></span>`;
+  loadFaces(el);
+}
+function loadFaces(parent){
+  for(const pic of parent.querySelectorAll('img')){
+    pic.onload=()=>pic.classList.add('loaded');
+    if(pic.complete&&pic.naturalWidth)pic.onload();
+  }
+}
+setInterval(()=>{
+  if(!state)return;
+  if(live&&Date.now()-live.at>=5000){live=null;lastLocal='';renderMe();}
+  if(!document.hidden&&$('#page-friends.active,#page-home.active'))renderFriends();
+},2000);
+function renderFriends(){
+  if(!state)return;
+  const q=$('#friendSearch').value.trim().toLowerCase();
+  const rows=HitFriends.index({friends:state.friends,servers:state.servers,local:live,net:syncInfo,info:serverInfo,now:Date.now()});
+  const signature=JSON.stringify([q,state.ftab,rows]);
+  if(signature===seenRoster)return;
+  seenRoster=signature;
+  const online=rows.filter(x=>x.on).length;
+  $('#friendsOnline').textContent=online;$('#fCountOn').textContent=online;$('#fCountAll').textContent=rows.length;
+  const card=({f,i,on,mode,text,ip},small)=>`<div class="${small?'fr':'fr2-row'} peer" data-mode="${mode}">
+    <span class="peer-head"><b>${esc(f.name.charAt(0).toUpperCase())}</b><img src="${head(f.name,44)}" loading="lazy" alt=""></span>
+    <span class="peer-copy"><b>${esc(f.name)}</b><small class="${on?'on':''}" title="${esc(text)}">${esc(text)}</small></span>
+    ${ip?`<button class="${small?'join':'btn'}" data-join="${esc(ip)}">Зайти</button>`:''}
+    <button class="x" data-del-friend="${i}" title="Удалить из друзей" aria-label="Удалить ${esc(f.name)}">×</button></div>`;
+  const home=$('#friendList'),full=$('#friendRows');
+  home.innerHTML=rows.filter(x=>x.f.name.toLowerCase().includes(q)).map(x=>card(x,true)).join('')||
+    `<div class="friends-vacant">${ICO.users}<b>${q?'Никого не нашли':'Здесь будут друзья'}</b><span>${q?'Попробуй другой ник':'Добавь друга по нику или ID, чтобы играть вместе.'}</span></div>`;
+  full.innerHTML=rows.filter(x=>state.ftab!=='on'||x.on).map(x=>card(x,false)).join('')||
+    `<p class="hint">${state.ftab==='on'?'Сейчас никого нет в сети':'Пока нет друзей. Добавь первого справа.'}</p>`;
+  loadFaces(home);loadFaces(full);
+  $$('[data-del-friend]').forEach(b=>b.onclick=async()=>{
+    if(editingFriend)return;
+    const next=state.friends.filter((_,i)=>i!==Number(b.dataset.delFriend));
+    await saveRoster(next);
+  });
   bindJoin();
+}
+async function saveRoster(friends){
+  if(editingFriend)return false;
+  editingFriend=true;
+  try{
+    if(!await api.setState({friends}))throw Error('Не удалось сохранить список');
+    state.friends=friends;renderFriends();return true;
+  }catch(e){toast(errText(e),true);return false;}
+  finally{editingFriend=false;}
 }
 
 // ---------- серверы ----------
 function renderQuick() {
   const row = $('#quickRow'); if (!row) return;
+  $('#quick-add-server').hidden=!state.servers.length;
   row.innerHTML = state.servers.slice(0, 6).map((s, i) => {
     const info = serverInfo[s.ip];
-    return `<button class="qcard" data-qs="${i}"><span class="qico">${esc(s.name.slice(0, 2).toUpperCase())}</span><span class="qtxt"><b>${esc(s.name)}</b><small>${!info ? '…' : info.online ? '👤 ' + info.players.toLocaleString('ru-RU') : 'Не в сети'}</small></span><i class="qplay" data-ico="play"></i></button>`;
-  }).join('') || '<p class="hint">Добавь сервер во вкладке «Играть»</p>';
+    return `<button class="qcard" data-qs="${i}"><span class="qico">${info?.favicon?'<img alt="" src="'+esc(info.favicon)+'">':esc(s.name.slice(0, 2).toUpperCase())}</span><span class="qtxt"><b>${esc(s.name)}</b><small>${!info ? '…' : info.online ? info.players.toLocaleString('ru-RU')+' онлайн' : 'Не в сети'}</small></span><i class="qplay" data-ico="play"></i></button>`;
+  }).join('') || '<button type="button" class="quick-add">+ Добавить сервер</button>';
+  if(row.querySelector('.quick-add'))row.querySelector('.quick-add').onclick=()=>go('play');
   row.querySelectorAll('[data-ico]').forEach((el) => { el.innerHTML = ICO[el.dataset.ico] || ''; });
-  $$('[data-qs]').forEach((b) => (b.onclick = () => launch(state.servers[+b.dataset.qs])));
+  $$('[data-qs]').forEach((b) => (b.onclick = () => launch(state.servers[+b.dataset.qs].ip)));
 }
 function renderServers() {
   renderQuick();
   const friendsLower = state.friends.map((f) => f.name.toLowerCase());
+  const watch=window.HitDeck?.selected()?.ip;
   $('#serverList').innerHTML = state.servers.map((s, i) => {
     const info = serverInfo[s.ip];
     const players = info && info.online ? info.sample.slice(0, 14).map((p) =>
@@ -378,11 +500,16 @@ function renderServers() {
         <small>${esc(s.ip)}${info && info.online ? ' · ' + esc(info.motd.replace(/\s+/g, ' ')) : ''}</small>
         <div class="players">${players}</div>
       </div>
-      <div class="num ${info && !info.online ? 'off' : ''}">${!info ? '…' : info.online ? `${info.players}/${info.max}<br><small>${info.ping} мс</small>` : 'Оффлайн'}</div>
+      <div class="num ${info && !info.online ? 'off' : ''}">${!info ? '…' : info.online ? `${info.players}/${info.max}<br><small>${Number.isFinite(info.ping) ? info.ping+' мс' : '—'}</small>` : 'Оффлайн'}</div>
+      <button type="button" class="watch-choice" data-watch="${i}" title="Показывать в игровом меню" aria-label="Показывать ${esc(s.name)} в игровом меню" aria-pressed="${s.ip===watch}">${s.ip===watch?'★':'☆'}</button>
       <button class="btn" data-join="${esc(s.ip)}">Играть</button>
       <button class="x" data-del-server="${i}" title="Удалить">✕</button>
     </div>`;
   }).join('') || '<p class="hint">Добавь сервер, чтобы видеть его онлайн.</p>';
+  $$('[data-watch]').forEach(b=>b.onclick=()=>{
+    localStorage.setItem('hit.monitor',state.servers[+b.dataset.watch].ip);
+    renderServers();
+  });
   $$('[data-del-server]').forEach((b) => (b.onclick = async () => {
     state.servers.splice(+b.dataset.delServer, 1); await api.setState({ servers: state.servers }); renderServers();
   }));
@@ -395,23 +522,29 @@ function fillServerMenu() {
     const i = serverInfo[s.ip];
     return `<button class="mi" data-join="${esc(s.ip)}"><img src="${i && i.favicon ? i.favicon : ICONS.obsidian}" alt="">
       <span><b>${esc(s.name)}</b><small>${!i ? s.ip : i.online ? '● ' + i.players + ' онлайн' : 'Не в сети'}</small></span></button>`;
-  }).join('') + '<button class="mi" data-goto2="play"><span><b>Все серверы…</b></span></button>';
+  }).join('') + '<button class="mi" id="cleanMenu"><span><b>Vanilla без модов</b><small>Отдельный запуск для FunTime</small></span></button><button class="mi" data-goto2="play"><span><b>Все серверы…</b></span></button>';
+  $('#cleanMenu').onclick=()=>launch(null,true);
   $$('[data-goto2]').forEach((b) => (b.onclick = () => { closeDrops(); go(b.dataset.goto2); }));
   bindJoin();
 }
 async function refreshServers() {
-  await Promise.all(state.servers.map(async (s) => { serverInfo[s.ip] = await api.ping(s.ip); }));
+  await HitDeck.probe(state.servers);
   renderServers(); renderFriends();
+  hitToasts.badge(document.querySelector('.ql[data-goto="play"]'), state.servers.filter(s=>serverInfo[s.ip]?.online).length);
 }
 
 // ---------- новости ----------
 const NEWS = [
-  { title: 'Hit Launcher 1.8: меню как в Pulse', text: 'Новое меню на правый Shift: вкладки Visuals, HUD, Utilities, настройки по ПКМ, клавиши через «···», метки, ивенты и конфиги. Новые функции: Target HUD, эффекты, Keystrokes, тотемы, откаты, таймер TNT, круги при прыжке, частицы, эффект убийства, зум, авто-спринт и другие. Меню паузы тоже как в Pulse.', date: '29.11.2026' },
+  { title: 'Hit 2.88.0 · Друзья', text: 'Видно, кто открыл лаунчер и кто играет. Для обмена добавьте друг друга в «Друзьях». Музыка, голос, оформление и помощник теперь в Minecraft — правый Shift → В игре.' },
+  { title: 'Hit 2.87.2 · Горизонт', text: 'В разделе «Сборки» → «Запуск» можно проверить состояние Xaero и назначить масштаб. В гардеробе доступны плащи «Ноктюрн», «Зефир» и «Искра». Для игры без модов нажми стрелку возле «Играть».', date: '31.12.2026' },
+  { title: 'Hit 2.87 · Призма', text: 'Новый вид студии и главного окна. Выбери сцену внизу, настрой модули правым Shift или обратись к помощнику. Собственный скин в профиле сохранится.', date: '30.12.2026' },
+  { title: 'Hit 2.86 · Помощник в игре', text: 'Открой правый Shift и нажми на значок помощника. Напиши «сделай мини-карту внизу слева и отключи след». Проверь предложенные изменения и нажми «Применить в игре».', date: '30.12.2026' },
+  { title: 'Hit 2.85 · Зимняя мастерская', text: 'Открой мастерскую клавишей T в игре. Выбери клинок, подстрой положение и проверь взмах. В студии на правый Shift можно настроить стекло, подсветку и мини-карту. Нажми на спутника на главной странице, если нужна подсказка.', date: '30.12.2026' },
+  { title: 'Hit Launcher 1.8 · модули', text: 'Новое меню на правый Shift: вкладки Visuals, HUD, Utilities, настройки по ПКМ, клавиши через «···», метки, ивенты и конфиги. Новые функции: Target HUD, эффекты, Keystrokes, тотемы, откаты, таймер TNT, круги при прыжке, частицы, эффект убийства и другие. Обновлено меню паузы.', date: '29.11.2026' },
   { title: 'Бесплатная косметика', text: 'Плащи и корона или нимб над головой — бесплатно. Выбирай во вкладке «Косметика» или в игре через правый Shift. Видят друзья с Hit Launcher на одном сервере.', date: '28.11.2026' },
   { title: 'Бинды и ровный прицел', text: 'Вкладка «Бинды»: клавиша или кнопка мыши сразу пишет команду — /home, /spawn, /tpaccept и любые свои. Прицел теперь рисуется в точных пикселях экрана — ровно по центру и симметрично.', date: '28.11.2026' },
-  { title: 'Метки ивентов и метки для друзей', text: 'Сервер написал в чат ивент с координатами — в игре сама появится метка с подписью и исчезнет, когда ивент закончится. Колёсико мыши ставит метку, её видят друзья с MogLauncher. В Tab у игроков с Hit Launcher буква M.', date: '28.11.2026' },
+  { title: 'Метки ивентов и метки для друзей', text: 'Сервер написал в чат ивент с координатами — в игре сама появится метка с подписью и исчезнет, когда ивент закончится. Колёсико мыши ставит метку, её видят друзья с Hit Launcher. В Tab у игроков с Hit Launcher буква M.', date: '28.11.2026' },
   { title: 'Друзья по ID', text: 'У каждого игрока есть свой ID (MOG-…). Скопируй его в блоке «Друзья», отправь другу и добавь его ID у себя — так вы появитесь друг у друга.', date: '28.11.2026' },
-  { title: 'Тиммейты и меню на правый Shift', text: 'В игре слева видно здоровье, броню и оружие тиммейтов. Клавиша V показывает снаряжение игрока под прицелом.', date: '28.11.2026' },
   { title: 'Каталог модов', text: 'Ищи и ставь моды с Modrinth в один клик — лаунчер сам докачает нужные библиотеки и уберёт неподходящие.', date: '28.11.2026' },
   { title: 'Добро пожаловать в Hit Launcher!', text: 'Свой лаунчер с Fabric, шейдерами и визуалами для PvP, офлайн-никами и друзьями.', date: '27.11.2026' }
 ];
@@ -420,6 +553,7 @@ function newsHtml(n, i) {
     <div><b>${esc(n.title)}</b><p>${esc(n.text)}</p><small>📅 ${n.date}</small></div>`;
 }
 function renderNews() {
+  hitToasts.badge(document.querySelector('.ql[data-goto="news"]'),Math.max(0,NEWS.length-Number(localStorage.hitNews||0)));
   $('#newsTop').innerHTML = newsHtml(NEWS[0], 0);
   $('#newsList').innerHTML = NEWS.map((n, i) => `<div class="news-item">${newsHtml(n, i)}</div>`).join('');
   $$('[data-news]').forEach((c) => Pixel.sunset(c));
@@ -434,21 +568,25 @@ function setReady(cls, text) {
 }
 function setBusy(b, text) {
   busy = b;
-  $$('[data-launch], [data-join]').forEach((x) => (x.disabled = b));
-  if (!b) $$('[data-launch] span').forEach((x) => (x.textContent = 'Запустить Minecraft'));
+  $$('[data-launch], [data-join], [data-clean], [data-qs]').forEach((x) => (x.disabled = b));
+  if (!b) $$('[data-launch] span').forEach((x) => (x.textContent = 'Играть'));
   setReady(b ? 'busy' : 'ok', b ? (text || 'Запуск…') : 'Готов к запуску!');
 }
-async function launch(server) {
+async function launch(server, clean=false) {
   // пока игра запущена, 3D-персонаж в лаунчере не рисуется — вся видеокарта для игры
-  gameRunning = true; pause3d();
   if (busy) return;
   closeDrops();
   await saveNick();
   if (!state.account) { toast('Введи ник', true); $('#nickInput').focus(); return; }
   go('home');
+  if(busy)return;
+  gameRunning=true;HitDeck.pause();
   setBusy(true, 'Подготовка…');
-  try { await api.launch(server ? { server } : {}); }
+  try { await HitGlass.sync();
+  HitGlass.start(state.versions.find(v=>v.id===state.selected)?.mc||state.selected);
+  await api.launch(clean?{clean:true}:{...(server?{server:typeof server==='string'?server:server.ip}:{}),watch:HitDeck.selected()?.ip}); }
   catch (e) {
+    gameRunning=false;reflectGame({phase:'idle',serial:lastSerial});HitDeck.pause();hitToasts.close('launch');HitGlass.stop();
     const msg = errText(e);
     setBusy(false);
     setReady('err', 'Ошибка запуска');
@@ -459,20 +597,24 @@ async function launch(server) {
 function bindJoin() { $$('[data-join]').forEach((b) => (b.onclick = () => launch(b.dataset.join))); }
 
 api.onStatus(({ text, progress }) => {
+  if(busy)HitGlass.progress(text,progress);
+  if(busy&&!HitGlass.visible())hitToasts.show(text, text==='Игра запущена!'?'success':progress>0?'progress':'loading','launch',progress>0&&progress<1?progress:null);
   const pct = Math.round((progress ?? 0) * 100);
   $('#statusText').textContent = text + (progress != null ? ` — ${pct}%` : '');
   $('#bar').style.width = pct + '%';
-  // прогресс прямо на кнопке «Играть» (как в Pulse) и в каталоге версий
+  // прогресс прямо на кнопке «Играть» и в каталоге версий
   const short = (text.length > 26 ? text.slice(0, 25) + '…' : text) + (progress != null && progress > 0 && progress < 1 ? ` ${pct}%` : '');
   if (busy) $$('[data-launch] span').forEach((x) => (x.textContent = short));
   if (cat.busy) { $$('[data-cat]').forEach((x) => { if (x.dataset.cat === cat.cur) x.textContent = short; }); }
   if (busy) setReady('busy', text === 'Игра запущена!' ? 'Игра запущена!' : text.length > 34 ? text.slice(0, 33) + '…' : text);
 });
-api.onClosed(() => { gameRunning = false; pause3d(); setBusy(false); $('#statusText').textContent = 'Загружено: 100%'; $('#bar').style.width = '100%'; });
+api.onClosed(() => { reflectGame({phase:'idle',serial:lastSerial});HitGlass.stop();hitToasts.close('launch'); gameRunning = false; HitDeck.pause(); setBusy(false); $('#statusText').textContent = 'Загружено: 100%'; $('#bar').style.width = '100%'; });
 api.onCrashed((info) => {
+  reflectGame({phase:'idle',serial:lastSerial});
+  HitGlass.stop();
   setTimeout(() => {
     setReady('err', 'Игра вылетела');
-    $('#statusText').textContent = 'Подробности — Настройки → Консоль. Код: ' + info.code;
+    $('#statusText').textContent = 'Подробности — Сборки → Запуск → Консоль. Код: ' + info.code;
   }, 50);
   toast('Игра вылетела: ' + (info.lines[info.lines.length - 1] || 'код ' + info.code), true);
 });
@@ -480,9 +622,38 @@ api.onNotice?.((text) => toast(text));
 api.onLog((line) => { const l = $('#log'); l.textContent += line + '\n'; if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = l.scrollHeight; });
 
 // ---------- обновление ----------
-function showUpdate(u) { $('#updBar').hidden = false; $('#updVer').textContent = u.version; $('#updNotes').textContent = (u.notes || []).join(' · '); }
-api.onUpdate((u) => showUpdate(u));
-api.onUpdateProgress((p) => ($('#updFill').style.width = Math.round(p * 100) + '%'));
+let updateInfo=null,postponedVersion='';
+function showUpdate(u){
+  if(!u)return;
+  updateInfo=u;
+  const btn=$('#updBtn'),loading=u.phase==='downloading',installing=u.phase==='installing';
+  $('#updBar').hidden=postponedVersion===u.version&&u.phase!=='error';
+  $('#updVer').textContent=u.version;
+  $('#updNotes').textContent=u.message||(u.notes||[]).join(' · ');
+  $('#updNotes').title=$('#updNotes').textContent;
+  btn.disabled=loading||installing;
+  btn.textContent=loading?'Загрузка '+u.percent+'%':installing?'Установка…':u.phase==='error'?'Повторить':'Установить';
+  $('.upd-bar').hidden=!loading;
+  $('#updFill').style.width=u.percent+'%';
+  $('#updState').textContent=u.message||(loading?'Скачивается версия ':installing?'Устанавливается версия ':'Готова к установке версия ')+u.version;
+}
+api.onUpdate(showUpdate);
+api.onUpdateProgress(p=>{
+  const pct=Math.round(p*100);
+  $('#updFill').style.width=pct+'%';
+  if(updateInfo?.phase==='downloading')$('#updBtn').textContent='Загрузка '+pct+'%';
+});
+async function manualCheck(){
+  postponedVersion='';
+  $('#checkUpd').disabled=true;
+  $('#updState').textContent='Проверяю…';
+  try{
+    if(updateInfo?.phase==='ready')showUpdate(updateInfo);
+    const u=await api.checkUpdate();
+    if(u)showUpdate(u);else $('#updState').textContent='Установлена последняя версия';
+  }catch(e){$('#updState').textContent=errText(e);}
+  finally{$('#checkUpd').disabled=false;}
+}
 
 // ---------- моды ----------
 let modTab = 'catalog', modOffset = 0, modQuery = '';
@@ -502,9 +673,25 @@ async function loadMods(more = false) {
       ${m.core ? '<small class="meta">от лаунчера</small>' : `<button class="x" data-mdel="${esc(m.file)}" title="Удалить">✕</button>`}
     </div>`).join('') || '<p class="hint">Модов пока нет — запусти игру один раз или найди мод в каталоге.</p>';
     $$('[data-mtoggle]').forEach((c) => (c.onchange = async () => {
-      try { await api.modsToggle(c.dataset.mtoggle, c.checked); loadMods(); } catch (e) { toast(errText(e), true); loadMods(); }
+      try {
+        await api.modsToggle(c.dataset.mtoggle, c.checked);
+        if (items.some(m=>m.file===c.dataset.mtoggle && m.id==='xaerominimap')) {
+          state.settings.minimap=c.checked;
+          await api.setState({settings:state.settings});
+        }
+        loadMods();
+      } catch (e) { toast(errText(e), true); loadMods(); }
     }));
-    $$('[data-mdel]').forEach((b) => (b.onclick = async () => { try { await api.modsRemove(b.dataset.mdel); loadMods(); toast('Мод удалён'); } catch (e) { toast(errText(e), true); } }));
+    $$('[data-mdel]').forEach(b=>b.onclick=async()=>{
+      try{
+        await api.modsRemove(b.dataset.mdel);
+        if(items.some(m=>m.file===b.dataset.mdel && m.id==='xaerominimap')){
+          state.settings.minimap=false;
+          await api.setState({settings:state.settings});
+        }
+        loadMods();toast('Мод удалён');
+      }catch(e){toast(errText(e),true);}
+    });
     return;
   }
   if (!more) { modOffset = 0; list.innerHTML = '<p class="hint">Загружаю каталог…</p>'; }
@@ -514,14 +701,21 @@ async function loadMods(more = false) {
       <img src="${h.icon ? esc(h.icon) : ICONS.crystal}" alt="">
       <span><b>${esc(h.title)}</b><small>${esc(h.desc)}</small></span>
       <div class="meta">⬇ ${fmt(h.downloads)}<br>♥ ${fmt(h.follows)}</div>
-      <button class="btn" data-minst="${esc(h.id)}">Установить</button>
+      <button class="btn" data-minst="${esc(h.id)}" data-map="${h.slug==='xaeros-minimap'}">Установить</button>
     </div>`).join('');
     list.innerHTML = (more ? list.innerHTML : '') + (html || '<p class="hint">Ничего не нашлось под эту версию.</p>');
     modOffset += r.hits.length;
     $('#modMore').hidden = modOffset >= r.total || !r.hits.length;
     $$('[data-minst]').forEach((b) => (b.onclick = async () => {
       b.disabled = true; b.textContent = 'Ставлю…';
-      try { const added = await api.modsInstall(b.dataset.minst); b.textContent = '✔ Установлен'; toast('Установлено: ' + added.join(', ')); }
+      try {
+        const added = await api.modsInstall(b.dataset.minst);
+        if (b.dataset.map==='true') {
+          state.settings.minimap=true;
+          await api.setState({settings:state.settings});
+        }
+        b.textContent = '✔ Установлен'; toast('Установлено: ' + added.join(', '));
+      }
       catch (e) { b.disabled = false; b.textContent = 'Установить'; toast(errText(e), true); }
     }));
   } catch (e) { list.innerHTML = `<p class="hint">Не удалось загрузить каталог: ${esc(errText(e))}</p>`; }
@@ -639,11 +833,47 @@ const NECKS = [['none', 'Нет'], ['scarf_red', 'Красный шарф'], ['s
 const PETS = [['none', 'Нет'], ['pet_panda', 'Панда'], ['pet_bear', 'Мишка'], ['pet_penguin', 'Король-пингвин'], ['pet_duck', 'Утка с цепью'], ['pet_frog', 'Король-лягушка'], ['pet_cat', 'Белый котик'], ['pet_slime', 'Слайм'], ['pet_dragon', 'Дракончик'], ['pet_angel', 'Ангелочек'], ['pet_devil', 'Чертёнок']];
 let cos = { cape: 'moglauncher', hat: 'none', back: 'none', neck: 'none', pet: 'none' }, cosViewer = null;
 function capeUrl(id) { return id && id !== 'none' ? `capes/${id}.png` : null; }
-function applyCapeTo(viewer, id) { if (!viewer) return; const u = capeUrl(id); if (u) viewer.loadCape(u); else viewer.resetCape(); }
+const appliedCapes=new WeakMap();
+function applyCapeTo(viewer,id) {
+  if (!viewer || appliedCapes.get(viewer)===id) return;
+  appliedCapes.set(viewer,id);
+  const url=capeUrl(id);
+  if (!url) {viewer.resetCape();return;}
+  const img=new Image();
+  img.onload=()=>{
+    if(appliedCapes.get(viewer)!==id)return;
+    viewer.loadCape(img);
+    // В маленьком превью HD-текстуры сглаживаем, пиксельные плащи оставляем без фильтра.
+    if(img.naturalWidth>64 && viewer.capeTexture){
+      viewer.capeTexture.magFilter=1006; // THREE.LinearFilter
+      viewer.capeTexture.minFilter=1008; // THREE.LinearMipmapLinearFilter
+      viewer.capeTexture.needsUpdate=true;
+    }
+  };
+  img.onerror=()=>{ if(appliedCapes.get(viewer)===id){viewer.resetCape();appliedCapes.delete(viewer);} };
+  img.src=url;
+}
 function renderCosmetics() {
-  $('#capeGrid').innerHTML = CAPES.map(([id, name]) => `<button class="cos-item ${cos.cape === id ? 'on' : ''}" data-cape="${id}">
-      ${id === 'none' ? '<span class="none">✕</span>' : `<canvas width="10" height="16" data-capeimg="${id}"></canvas>`}<b>${name}</b><small>Бесплатно</small></button>`).join('');
-  $$('[data-capeimg]').forEach((c) => { const img = new Image(); img.onload = () => c.getContext('2d').drawImage(img, 1, 1, 10, 16, 0, 0, 10, 16); img.src = capeUrl(c.dataset.capeimg); });
+  const fresh=(state.capeCollection||[]).map(c=>[c.id,c.title,true]);
+  const all=[CAPES[0],...fresh,...CAPES.slice(1)];
+  $('#capeTitle').textContent=cos.cape==='none' ? 'Без плаща' : all.find(([id])=>cos.cape===id)?.[1] || 'Свой плащ';
+  if (!$('#capeGrid').childElementCount){
+    $('#capeGrid').innerHTML=all.map(([id,name,hd])=>`<button class="cos-item" data-cape="${esc(id)}">
+      ${id==='none'?'<span class="none">✕</span>':`<canvas class="${hd?'hd':''}" data-capeimg="${esc(id)}"></canvas>`}<b>${esc(name)}</b><small>${hd?'Коллекция Hit':'Базовый'}</small></button>`).join('');
+    $$('[data-capeimg]').forEach(c=>{
+      const img=new Image();
+      img.onload=()=>{
+        const scale=img.naturalWidth/64;
+        c.width=10*scale;c.height=16*scale;
+        c.getContext('2d').drawImage(img,scale,scale,c.width,c.height,0,0,c.width,c.height);
+      };
+      img.src=capeUrl(c.dataset.capeimg);
+    });
+  }
+  $$('[data-cape]').forEach(b=>{
+    const active=b.dataset.cape===cos.cape;
+    b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
+  });
   if (cos.hat === 'crown') cos.hat = 'crown3d'; if (cos.hat === 'halo') cos.hat = 'halo3d';
   const item3d = (attr, cur) => ([id, name]) => `<button class="cos-item ${cur === id ? 'on' : ''}" data-${attr}="${id}">${id === 'none' ? '<span class="none">✕</span>' : `<img class="cos3d" src="cos/${id}.png" alt="">`}<b>${name}</b><small>${id === 'none' ? 'Бесплатно' : '3D'}</small></button>`;
   $('#hatGrid').innerHTML = HATS.map(item3d('hat', cos.hat)).join('');
@@ -657,19 +887,29 @@ function renderCosmetics() {
   $$('[data-hat]').forEach((b) => (b.onclick = () => { cos.hat = b.dataset.hat; saveCos(); }));
   applyCapeTo(cosViewer, cos.cape); applyCapeTo(skinViewer, cos.cape);
 }
-function saveCos() { api.setCosmetic(cos); renderCosmetics(); toast('Косметика сохранена — появится в игре при запуске'); }
+async function saveCos() {
+  renderCosmetics();
+  try {
+    await api.setCosmetic({...cos});
+    state.settings.cosmetic={...cos};
+    hitToasts.show('Косметика сохранена для следующего запуска Hit','success','wardrobe');
+  } catch(e) { toast(errText(e),true);await loadCosmetics(); }
+}
 async function loadCosmetics() {
   try { cos = { ...cos, ...(await api.getCosmetic()) }; } catch {}
   if (!cosViewer && window.skinview3d) {
     try {
-      cosViewer = new skinview3d.SkinViewer({ canvas: $('#cos3d'), width: 320, height: 420 });
-      cosViewer.zoom = 0.8; cosViewer.fov = 40;
-      cosViewer.animation = new skinview3d.WalkingAnimation(); cosViewer.animation.speed = 0.6;
-      cosViewer.playerObject.rotation.y = Math.PI * 0.85; // спиной, чтобы был виден плащ
+      cosViewer = createViewer({ canvas: $('#cos3d'), width: 320, height: 420 });
+      fitViewer(cosViewer);
+      cosViewer.zoom = 0.87; cosViewer.fov = 40;
+      if(!reducedMotion.matches){cosViewer.animation = new skinview3d.WalkingAnimation(); cosViewer.animation.speed = 0.45;}
+      cosViewer.playerObject.rotation.y = Math.PI * 0.91;
       cosViewer.controls.enableZoom = false;
-      cosViewer.loadSkin(defaultSkin());
+      cosViewer.controls.enablePan = false;
     } catch (e) { console.warn('cos', e); }
   }
+  if(cosViewer)loadPlayer(cosViewer).catch(e=>console.warn('Превью',e));
+  pause3d();
   renderCosmetics();
 }
 
@@ -756,12 +996,26 @@ async function saveNick() {
   await useNick(n);
 }
 
+async function refreshMap() {
+  const control=$('#minimapOn'), info=$('#mapInfo'), button=$('#mapBind');
+  try{
+    const status=await api.mapInfo();
+    control.disabled=!status.available;
+    control.checked=!!status.enabled;
+    info.textContent=status.text;
+    button.hidden=!status.unbound;
+    button.disabled=gameRunning;
+  }catch(e){info.textContent=errText(e);control.disabled=true;button.hidden=true;}
+}
 // ---------- события ----------
 function bind() {
   $$('[data-win]').forEach((b) => (b.onclick = () => api.win(b.dataset.win)));
   $$('.nav').forEach((b) => (b.onclick = () => go(b.dataset.page)));
   $$('[data-goto]').forEach((b) => (b.onclick = () => go(b.dataset.goto)));
   $$('[data-launch]').forEach((b) => (b.onclick = () => launch()));
+  $$('[data-clean]').forEach(b=>b.onclick=()=>launch(null,true));
+  $('#mapRules').onclick=()=>api.openUrl('https://forum.funtime.su/thread865396');
+  $('#capeLicence').onclick=()=>api.openUrl('https://github.com/tabler/tabler-icons/tree/c85b1d2a4cb0ec82b50c72473d04876f6dcffe42');
   dropToggle($('#vselBtn'), fillVersionMenu);
   dropToggle($('#srvBtn'), fillServerMenu);
   dropToggle($('#accBtn'), fillAccMenu);
@@ -773,6 +1027,7 @@ function bind() {
   $('#nickInput').onchange = saveNick;
   $('#nickInput').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
 
+  $('#quick-add-server').onclick=()=>{go('play');$('#serverIp').focus();};
   $('#friendSearch').oninput = renderFriends;
   $('#myIdBtn').onclick = copyMyId; $('#myIdCopy2').onclick = copyMyId; $('#myIdCopy3').onclick = copyMyId;
   $('#addFriend2').onsubmit = async (e) => { e.preventDefault(); if (await addFriendRaw($('#friendName2').value.trim())) $('#friendName2').value = ''; };
@@ -793,8 +1048,7 @@ function bind() {
     if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { toast('Ник: 3–16 символов, латиница, цифры и _', true); return false; }
     if (state.account && n.toLowerCase() === state.account.name.toLowerCase()) { toast('Это твой собственный код', true); return false; }
     if (state.friends.some((f) => f.name.toLowerCase() === n.toLowerCase())) { toast('Этот друг уже добавлен', true); return false; }
-    state.friends.push({ name: n }); await api.setState({ friends: state.friends });
-    renderFriends();
+    if(!await saveRoster([...state.friends,{name:n}]))return false;
     toast(`${n} добавлен в друзья. Чтобы он видел тебя, пусть добавит твой код: ${state.account ? nickToId(state.account.name) : ''}`);
     return true;
   }
@@ -818,12 +1072,20 @@ function bind() {
   ram.value = state.settings.ram; $('#ramVal').textContent = ram.value + ' ГБ';
   ram.oninput = () => ($('#ramVal').textContent = ram.value + ' ГБ');
   ram.onchange = () => { state.settings.ram = +ram.value; api.setState({ settings: state.settings }); };
-  $('#minimapOn').checked = state.settings.minimap !== false;
-  $('#minimapOn').onchange = (e) => { state.settings.minimap = e.target.checked; api.setState({ settings: state.settings }); toast(e.target.checked ? 'Мини-карта вернётся при следующем запуске игры' : 'Мини-карта уберётся при следующем запуске игры'); };
+  $('#minimapOn').onchange = async e => {
+    const next={...state.settings,minimap:e.target.checked};
+    try {await api.setState({settings:next});state.settings=next;hitToasts.show('Настройка карты применится при следующем запуске','success','map-toggle');}
+    catch(error){toast(errText(error),true);}
+    await refreshMap();
+  };
+  $('#mapBind').onclick=async()=>{
+    try{const keys=await api.mapBind();toast('Масштаб карты · '+keys);await refreshMap();}
+    catch(error){toast(errText(error),true);}
+  };
   $('#deathMarks').checked = state.settings.deathMarks !== false;
   $('#deathMarks').onchange = (e) => { state.settings.deathMarks = e.target.checked; api.setState({ settings: state.settings }); toast(e.target.checked ? 'Метки смерти будут показываться' : 'Метки смерти уберутся при следующем запуске игры'); };
   $('#visualsToggle').checked = state.settings.visuals;
-  $('#visualsToggle').onchange = (e) => { state.settings.visuals = e.target.checked; api.setState({ settings: state.settings }); };
+  $('#visualsToggle').onchange = (e) => { state.settings.visuals = e.target.checked; api.setState({ settings: state.settings }).then(refreshMap); };
   $('#shadersToggle').checked = state.settings.shaders === true;
   $('#shadersToggle').onchange = (e) => { state.settings.shaders = e.target.checked; api.setState({ settings: state.settings }); toast(e.target.checked ? 'Шейдеры включатся при запуске' : 'Шейдеры выключены — включатся обратно только тут'); };
   const seg = (id, get, set) => {
@@ -845,17 +1107,19 @@ function bind() {
 
   $('#appVer').textContent = state.appVersion;
   if (state.updatesOn) {
-    $('#checkUpd').hidden = false; $('#updState').textContent = 'Лаунчер сам проверяет обновления';
-    $('#checkUpd').onclick = async () => {
-      $('#updState').textContent = 'Проверяю…';
-      try { const u = await api.checkUpdate(); $('#updState').textContent = u ? 'Есть новая версия ' + u.version : 'У тебя последняя версия'; if (u) showUpdate(u); }
-      catch { $('#updState').textContent = 'Не удалось проверить — нет интернета?'; }
-    };
+    $('#checkUpd').hidden=false;
+    $('#updState').textContent='Обновления скачиваются автоматически. Установку подтверждаешь ты.';
+    $('#checkUpd').onclick=manualCheck;
+    window.addEventListener('online',()=>api.checkUpdate().catch(()=>{}));
+    api.updateStatus?.().then(showUpdate).catch(()=>{});
   }
-  $('#updBtn').onclick = async () => {
-    $('#updBtn').disabled = true; $('#updBtn').textContent = 'Скачиваю…'; $('.upd-bar').hidden = false;
-    try { await api.installUpdate(); $('#updBtn').textContent = 'Устанавливаю…'; }
-    catch (e) { $('#updBtn').disabled = false; $('#updBtn').textContent = 'Обновить лаунчер'; $('.upd-bar').hidden = true; toast(errText(e), true); }
+  $('#updLater').onclick=()=>{postponedVersion=updateInfo?.version;$('#updBar').hidden=true;};
+  $('#updBtn').onclick=async()=>{
+    if(updateInfo?.phase==='error')return manualCheck();
+    if(updateInfo?.phase!=='ready')return;
+    $('#updBtn').disabled=true;
+    try{await api.installUpdate(updateInfo.version);}
+    catch(e){$('#updBtn').disabled=false;$('#updNotes').textContent=errText(e);toast(errText(e),true);}
   };
 
   $$('[data-mtab]').forEach((t) => (t.onclick = () => {
@@ -871,19 +1135,27 @@ function bind() {
 
 (async function init() {
   state = await api.getState();
-  initArt(); bind();
+  connectFriends();updateWire(state.friendSync||{lan:true});
+  if(state.gameSession){gameRunning=state.gameSession.phase!=='idle';reflectGame(state.gameSession);}
+  HitDeck.mount();initArt(); bind();
   renderVersions(); initCatalog(); renderAccount(); renderFriends(); renderServers(); renderNews();
-  initSkin();
+  initSkin();HitDeck.pause();HitGlass.sync();
   $$('.nav').forEach((b) => (b.dataset.tip = b.textContent.trim()));
   try { $('#brandCrown').src = $('#logoCrown').src; $('#brandVer').textContent = state.appVersion || ''; } catch {}
-  if (window.initAssistant) try { initAssistant(); } catch (e) { console.warn('assistant', e); }
+  if (hasGame()&&window.initAssistant) try { initAssistant(); } catch (e) { console.warn('assistant', e); }
   refreshServers();
-  setInterval(refreshServers, 60000); // раз в минуту проверяем, где друзья
+  setInterval(()=>{if(!document.hidden&&!gameRunning&&!$('#licGate,#licAdm,#hit-studio:not([hidden])'))refreshServers();},60000); // раз в минуту проверяем, где друзья
 })();
 // ширина поля ника по тексту
-(() => { const i = document.getElementById('nickInput'); if (!i) return; const cv = document.createElement('canvas').getContext('2d'); const fit = () => { const cs = getComputedStyle(i); cv.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; i.style.setProperty('width', Math.ceil(cv.measureText(i.value || 'Ник').width + 4) + 'px', 'important'); }; i.addEventListener('input', fit); setInterval(fit, 1000); fit(); })();
+function fitNickname(){
+ const i=$('#nickInput'),ctx=(fitNickname.ctx??=document.createElement('canvas').getContext('2d'));
+ ctx.font='650 16px Inter, sans-serif';
+ i.style.width=Math.ceil(Math.min(174,Math.max(47,ctx.measureText(i.value || 'Ник').width+6)))+'px';
+}
+$('#nickInput').addEventListener('input',fitNickname);
+document.fonts.ready.then(fitNickname);
 
-// панель «Сборки» как в Pulse
+// панель «Сборки»
 (() => {
   const q = document.getElementById('verSearch'); if (!q) return;
   q.addEventListener('input', () => renderVersions());
@@ -892,14 +1164,14 @@ function bind() {
   document.getElementById('verCreate').onclick = () => document.querySelector('#page-versions .catalog:not(.bundle)').scrollIntoView({ behavior: 'smooth' });
 })();
 
-// ---- загрузка скина (как в Pulse): превью с эффектом появления ----
+// ---- загрузка скина: превью с эффектом появления ----
 (() => {
   let v = null;
   const show = (src, slim) => { try {
-    if (!v) { v = new skinview3d.SkinViewer({ canvas: $('#skUp3d'), width: 380, height: 440 }); v.zoom = 0.8; v.fov = 40; v.controls.enableZoom = false; }
-    v.loadSkin(src, { model: slim ? 'slim' : 'default' }).finally(() => { v.animation = hitIntroAnimation(); });
+    if (!v) { v = window.skinUploadViewer = createViewer({ canvas: $('#skUp3d'), width: 380, height: 440 }); v.zoom = 0.8; v.fov = 40; v.controls.enableZoom = false; }
+    pause3d();v.loadSkin(src, { model: slim ? 'slim' : 'default' }).then(() => { v.animation = reducedMotion.matches?null:hitIntroAnimation(); }).catch(()=>toast('Не удалось показать скин',true));
   } catch {} };
-  const refresh = () => api.skinGet().then((sk) => show(sk && sk.png ? sk.png : defaultSkin(), sk && sk.slim)).catch(() => show(defaultSkin()));
+  const refresh = () => api.skinGet().then((sk) => {$('#skUpSlim').checked=!!sk?.slim;show(sk?.png||defaultSkin(),sk?.slim)}).catch(() => show(defaultSkin()));
   window.addEventListener('mog:page', (e) => { if (e.detail === 'skin') refresh(); });
   $('#skUpBtn').onclick = () => $('#skUpFile').click();
   $('#skUpFile').onchange = () => {
@@ -911,7 +1183,7 @@ function bind() {
         if (img.width !== 64 || (img.height !== 64 && img.height !== 32)) return toast('Нужен скин 64×64 (как в Minecraft)', true);
         const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
         const d = g.getImageData(0, 0, 64, 64).data;
-        try { await api.skinSave({ name: f.name.replace(/\.png$/i, ''), png: c.toDataURL('image/png'), rgba: Array.from(d), slim: $('#skUpSlim').checked }); toast('Скин загружен — его видят игроки с Hit Launcher'); refresh(); try { skinViewer.loadSkin(c.toDataURL('image/png')); } catch {} }
+        try { const saved=await api.skinSave({ name: f.name.replace(/\.png$/i, ''), png: c.toDataURL('image/png'), rgba: Array.from(d), slim: $('#skUpSlim').checked }); if(saved?.blocked)return toast(saved.blocked,true);toast('Скин загружен');refresh();HitDeck.dress();HitDeck.avatar(); }
         catch (e) { toast('Не получилось: ' + (e.message || e), true); }
         $('#skUpFile').value = '';
       };
@@ -919,6 +1191,6 @@ function bind() {
     };
     r.readAsDataURL(f);
   };
-  $('#skUpOff').onclick = async () => { await api.skinSave(null); toast('Теперь ты обычный Стив'); refresh(); };
+  $('#skUpOff').onclick = async () => { await api.skinSave(null); toast('Восстановлен стандартный облик');refresh();HitDeck.dress();HitDeck.avatar(); };
 })();
-api.onNav?.((p) => { try { go(p); } catch {} });
+api.onNav?.((p) => { if(hasGame()&&['voice','music','assistant'].includes(p))go(p); });

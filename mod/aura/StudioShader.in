@@ -1,0 +1,21 @@
+package dev.mog.client.mixin;
+
+import dev.mog.client.core.PrismTint;
+import net.minecraft.client.renderer.ShaderManager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+
+@Mixin(value=ShaderManager.class,priority=910,remap=false)
+public abstract class StudioShader {
+    @ModifyArgs(method="loadShader",require=0,remap=false,
+        at=@At(value="INVOKE",target="Lcom/google/common/collect/ImmutableMap$Builder;put(Ljava/lang/Object;Ljava/lang/Object;)Lcom/google/common/collect/ImmutableMap$Builder;",remap=false))
+    private static void hit$source(Args args) {
+        Object name=args.get(0);
+        if(name.toString().matches(".*minecraft:core/sky[^a-zA-Z0-9_/].*") && args.get(1) instanceof String sky)
+            args.set(1,dev.mog.client.core.NightSky.shader(sky));
+        if(name.toString().matches(".*minecraft:core/entity[^a-zA-Z0-9_/].*") && args.get(1) instanceof String source && source.contains("gl_Position"))
+            args.set(1,PrismTint.inject(source));
+    }
+}

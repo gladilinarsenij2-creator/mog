@@ -1,0 +1,52 @@
+/* Дополнительная сцена внутри существующего меню Hit. */
+.scenery .world.lake{overflow:hidden;background:linear-gradient(178deg,#101835 0%,#2c3668 22%,#8066aa 39%,#ecaba7 55%,#191b32 82%)}
+body[data-mood=lake] .scenery .world.lake{opacity:1}
+.scenery .lake .halo{position:absolute;inset:-8% -18% 25%;animation:skyFall 19s ease-in-out infinite alternate paused;
+  background:radial-gradient(ellipse at 29% 42%,#31d6f46b,transparent 36%),
+  radial-gradient(ellipse at 68% 48%,#c070e79c,transparent 43%),radial-gradient(ellipse at 51% 80%,#ffcdb4,transparent 46%)}
+@keyframes skyFall {from{transform:translate3d(-9%,2%,0);opacity:.69}to{transform:translate3d(9%,-4%,0);opacity:1}}
+body[data-mood=lake]:not(.still-scene) #page-home.active .scenery .lake .halo{animation-play-state:running}
+@media (prefers-reduced-motion:reduce){.scenery .lake .halo{animation:none}}
+.scenery .world.lake:after{content:'';position:absolute;inset:0;background:url(horizon.svg) center/100% 100% no-repeat}
+#skin3d[hidden],#mapBind[hidden] {display:none!important}
+#skinFallback {width:100%;height:82%;object-fit:contain;position:absolute;top:10%;image-rendering:pixelated}
+#page-cosmetics {scrollbar-gutter:stable}
+.cos-wrap {grid-template-columns:clamp(280px,28vw,440px) minmax(0,1fr);align-items:start}
+.cos-side {min-width:0}
+.cos-wrap .cos-preview {position:sticky;top:0;gap:12px;background:radial-gradient(ellipse at 50% 31%,#443c76,#1d2033 57%,#181b29)!important}
+.wardrobe-view {height:clamp(270px,49vh,540px);width:100%;min-width:0}
+.wardrobe-view #cos3d{width:100%!important;height:100%!important}
+.cos-preview .hint {max-width:285px;text-align:center;line-height:1.5;font-size:13px}
+.cos-preview h3 {font-size:19px;font-weight:650}
+.cos-preview button {font-size:13px;align-self:center}
+.cos-side .cos-item {overflow-wrap:anywhere}
+.cos-side .cos-grid {grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:9px}
+.cos-side .cos-item {background:#1114218f;position:relative;min-width:0}
+.cos-item b {font-size:13px;font-weight:560}
+.cos-side .cos-item.on {background:linear-gradient(135deg,#39305c,#2b2642);box-shadow:none}
+.cos-side .cos-item.on::after {content:'✓';position:absolute;right:7px;top:6px;font-size:12px;color:#cebfff}
+.cos-side .cos-item small {color:#a9adc1}
+.cos-side .cos-item canvas.hd {image-rendering:auto}
+.cos-side .cos-item canvas.hd~small {color:#c6a9ff}
+.cape-credit {font-size:12px;color:var(--muted);margin-top:15px;line-height:1.6}
+.cape-credit summary {cursor:pointer}
+.cape-credit .link {font-size:inherit}
+.clean-note {display:flex;align-items:center;gap:18px}
+.clean-note i {width:30px;height:30px;flex:none;color:#b2a1ed}
+.clean-note button {flex:none}
+.map-extra {margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:18px}
+.map-extra p, .clean-note p,#mapInfo {color:#b0b3ca;font-size:13px;line-height:1.6;margin:4px 0}
+.map-extra .link {margin:4px 18px 0 0;font-size:13px}
+#mapBind {font-size:13px;margin:2px 0 6px}
+@media(max-height:700px){
+ #page-home #moods{bottom:59px;gap:2px}
+ #page-home #moods button{min-height:0!important;height:27px!important}
+}
+@media(max-width:1140px){
+ #page-home #vselBtn{gap:5px;padding:0 4px}
+ #page-home #vselBtn b{font-size:13px}
+ #page-home #vselBtn img{width:18px;height:18px}
+ #page-home #vselBtn i{width:13px;height:13px}
+ #page-home .winter-actions .btn-play{font-size:16px!important;padding:0 5px!important}
+ #page-home .winter-actions .btn-play.arrow{width:30px!important}
+}

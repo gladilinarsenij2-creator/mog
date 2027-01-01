@@ -1,0 +1,5 @@
+[
+  {"id":"nocturne","title":"Ноктюрн","icon":"moon-stars","colors":["#10102e","#4b358e","#d58af4","#fff0d6"]},
+  {"id":"zephyr","title":"Зефир","icon":"feather","colors":["#051e32","#066562","#27c9be","#fff4c4"]},
+  {"id":"ember","title":"Искра","icon":"flame","colors":["#260e27","#912036","#ff7439","#fff6ad"]}
+]

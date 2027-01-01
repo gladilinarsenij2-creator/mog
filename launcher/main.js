@@ -5,11 +5,16 @@ const { Client, Authenticator } = require('minecraft-launcher-core');
 const { Auth } = require('msmc');
 const mcUtil = require('minecraft-server-util');
 
+const {accounts,agent,cleanLog}=require('./src/launcher/accounts');
+const {catalog:registerCatalog,Presence}=require('./src/launcher/services');
+const rpc=new Presence(process.env.HIT_DISCORD_ID);
+const {runtimeOptions}=require('./src/launcher/studio');
 const VERSIONS = require('./src/launcher/versions');
 const packs = require('./src/launcher/packs');
-const { ensureJava } = require('./src/launcher/java');
+const { ensureJava, resolveManualJava } = require('./src/launcher/java');
 const { ensureFabric, repairLibraries } = require('./src/launcher/fabric');
-const { installVisuals, prepareInstance, disableOptional } = require('./src/launcher/visuals');
+const minimap = require('./src/launcher/minimap');
+const { installVisuals, prepareInstance, disableOptional, studioScene } = require('./src/launcher/visuals');
 const { checkMods, analyzeCrash, moveOff } = require('./src/launcher/modcheck');
 const net = require('./src/launcher/net');
 const updater = require('./src/launcher/updater');
@@ -41,8 +46,14 @@ function load() {
   try { return { ...defaults, ...JSON.parse(fs.readFileSync(STORE, 'utf8')) }; }
   catch { return { ...defaults }; }
 }
-function save(data) { fs.writeFileSync(STORE, JSON.stringify(data, null, 2)); }
+let friendSync,gameSession;
+function syncRoster(){
+  if(!friendSync)return;
+  friendSync.configure({...db,account:gameSession?.account()||db.account});
+}
+function save(data) { require('./src/launcher/studio').atomic(STORE,data);syncRoster(); }
 let db = load();
+db.friends=require('./src/launcher/friends').normalize(Array.isArray(db.friends)?db.friends:[]);
 const allVersions = () => [...VERSIONS, ...(db.custom || []), ...(db.packs || [])];
 const catalog = require('./src/launcher/catalog');
 if (!allVersions().some((v) => v.id === db.selected)) db.selected = VERSIONS[0].id;
@@ -53,35 +64,58 @@ db.settings = { ...defaults.settings, ...db.settings };
 if (db.settings.closeOnLaunch && db.settings.afterLaunch === 'stay') db.settings.afterLaunch = 'hide';
 
 // ---------- окно ----------
-let win;
+let win,quitting=false;
+app.on('before-quit',()=>{quitting=true;});
+function revealWindow(){
+  if(!win||win.isDestroyed())return;
+  if(!win.isVisible())win.show();
+  if(win.isMinimized())win.restore();
+}
+
 function createWindow() {
   win = new BrowserWindow({
-    width: 1400, height: 840, minWidth: 1180, minHeight: 720,
+    width: 1400, height: 840, minWidth: 1024, minHeight: 640,
     frame: false, backgroundColor: '#0d0820', show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
   win.loadFile(path.join(__dirname, 'src', 'ui', 'index.html'));
   win.once('ready-to-show', () => win.show());
+  win.on('close', e=>{
+    if(!quitting&&running){
+      const choice=dialog.showMessageBoxSync(win,{type:'question',title:'Hit Launcher',message:'Minecraft работает',detail:'Чтобы пользоваться помощником и голосовым чатом, оставь лаунчер запущенным. После выхода из игры окно вернётся.',buttons:['Свернуть','Остаться','Выйти из лаунчера'],defaultId:0,cancelId:1});
+      if(choice!==2){e.preventDefault();if(choice===0)win.minimize();}
+    }
+  });
 }
 app.whenReady().then(() => { try { app.configureHostResolver({ secureDnsMode: 'automatic', secureDnsServers: ['https://dns.google/dns-query', 'https://cloudflare-dns.com/dns-query', 'https://dns.quad9.net/dns-query'] }); } catch {} }).then(() => {
+  friendSync.start(db);
   createWindow();
   // мост к моду в игре: музыка и голос
   bridge.start((data) => {
+    if(!gameSession.bridge(data))return;
+    friendBoard.world(data);
     // «Открыть» на плашке музыки в игре — показать окно лаунчера на странице музыки
-    if (data && Array.isArray(data.cmd) && data.cmd.includes('show') && win) { try { if (win.isMinimized()) win.restore(); win.show(); win.focus(); send('nav', 'music'); } catch {} data.cmd = data.cmd.filter((c) => c !== 'show'); }
+    if(Array.isArray(data.cmd))data.cmd=data.cmd.filter(c=>{
+      const page=({show:'music','hit:voice':'voice','hit:assistant':'assistant'})[c];
+      if(!['music','voice','assistant'].includes(page))return true;
+      revealWindow();win?.focus();send('nav',page);return false;
+    });
     send('bridge:sync', data);
-  }).catch(() => {});
-  try { require('./src/launcher/media').start(); } catch {}
+  }).catch(e=>send('log','Мост игры: '+e.message));
   // микрофон для голосового чата — разрешаем только своему окну
   const { session } = require('electron');
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'audioCapture' || perm === 'local-fonts'));
+  session.defaultSession.setPermissionRequestHandler((wc,perm,cb,detail)=>{
+    const mic=perm==='audioCapture'||(perm==='media'&&!detail.mediaTypes?.includes('video'));
+    cb(wc===win?.webContents&&(perm==='local-fonts'||(mic&&gameSession.playing())));
+  });
 });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { try { require('./src/launcher/media').stop(); } catch {} });
 
 const LOG = path.join(ROOT, 'launcher.log');
 const send = (ch, data) => {
+  if(ch==='log')data=cleanLog(data);
   if (ch === 'log') try { fs.appendFileSync(LOG, `[${new Date().toLocaleTimeString()}] ${data}\n`); } catch {}
   if (win && !win.isDestroyed()) win.webContents.send(ch, data);
 };
@@ -93,14 +127,16 @@ ipcMain.on('win:max', () => (win.isMaximized() ? win.unmaximize() : win.maximize
 ipcMain.on('win:close', () => win.close());
 ipcMain.on('copy', (_e, text) => clipboard.writeText(String(text)));
 ipcMain.on('open:folder', () => shell.openPath(ROOT));
-ipcMain.on('open:game', () => { const d = path.join(ROOT, 'instances', db.selected); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
+ipcMain.on('open:game', () => { const d = instDir(selVersion()); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
 ipcMain.on('open:url', (_e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 
 // ---------- данные ----------
 ipcMain.handle('state:get', () => ({
+  gameSession:gameSession.snapshot(),friendSync:friendSync.snapshot(),
   versions: allVersions(),
+  capeCollection: require('./src/ui/capes/collection.json'),
   play: db.play || {},
-  modCounts: Object.fromEntries(allVersions().map((x) => { try { return [x.id, fs.readdirSync(path.join(ROOT, 'instances', x.id, 'mods')).filter((f) => f.endsWith('.jar')).length]; } catch { return [x.id, 0]; } })),
+  modCounts: Object.fromEntries(allVersions().map((x) => { try { return [x.id, fs.readdirSync(path.join(instDir(x),'mods')).filter((f) => f.endsWith('.jar')).length]; } catch { return [x.id, 0]; } })),
   selected: db.selected,
   account: db.account ? { type: db.account.type, name: db.account.name, uuid: db.account.uuid } : null,
   settings: db.settings,
@@ -114,23 +150,16 @@ ipcMain.handle('state:get', () => ({
 }));
 
 // ---------- автообновление ----------
-let pendingUpdate = null;
-async function checkUpdate() {
-  try {
-    pendingUpdate = await updater.check(app.getVersion());
-    if (pendingUpdate) send('update:available', { version: pendingUpdate.version, notes: pendingUpdate.notes || [] });
-  } catch {}
-  return pendingUpdate ? { version: pendingUpdate.version, notes: pendingUpdate.notes || [] } : null;
-}
-app.whenReady().then(() => { setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 30 * 60 * 1000); });
-ipcMain.handle('update:check', () => checkUpdate());
-ipcMain.handle('update:install', async () => {
-  if (!pendingUpdate) await checkUpdate();
-  if (!pendingUpdate) throw new Error('Обновлений нет');
-  if (running) throw new Error('Сначала закрой игру');
-  await updater.install(pendingUpdate, (p) => send('update:progress', p), () => app.quit());
-  return true;
+const updateSession=require('./src/launcher/update-session')({
+  updater,current:app.getVersion(),dir:path.join(ROOT,'updates'),appDir:path.dirname(process.execPath),
+  busy:()=>running,notify:v=>send('update:available',v),progress:p=>send('update:progress',p),
+  quit:()=>app.quit(),log:m=>send('log','[Hit Update] '+m)
 });
+app.whenReady().then(()=>updateSession.schedule(3000));
+app.on('will-quit',()=>updateSession.stop());
+ipcMain.handle('update:check',()=>updateSession.check());
+ipcMain.handle('update:status',()=>updateSession.snapshot());
+ipcMain.handle('update:install',(_e,version)=>updateSession.install(version));
 
 // ---------- метки смерти (мини-карта Xaero) ----------
 // Выключено: в настройках Xaero отключаем точки смерти и удаляем уже поставленные.
@@ -216,7 +245,24 @@ function syncCrosshair(v) {
 
 // ---------- моды (каталог Modrinth) ----------
 const selVersion = () => allVersions().find((x) => x.id === db.selected);
-const instDir = (v) => path.join(ROOT, 'instances', v.id);
+const instDir = (v) => {
+  const {slot}=runtimeOptions(db.runtime?.[v.id]);
+  return path.join(ROOT,'instances',v.id+(slot?'--'+slot:''));
+};
+ipcMain.handle('map:info', () => {
+  const v=selVersion();
+  if (v?.loader !== 'fabric') return {available:false, text:'Для Xaero выбери сборку Fabric.'};
+  const dir=instDir(v);
+  const install=Boolean(v.visuals && db.settings.visuals);
+  const scene=studioScene(dir) || (install && require('./src/launcher/desktop').willCreateStudio(dir,v));
+  return {available:true, ...minimap.describe(dir,db.settings,scene,install)};
+});
+ipcMain.handle('map:bind', () => {
+  if (running) throw Error('Закрой Minecraft перед настройкой клавиш.');
+  const v=selVersion();
+  if (v?.loader !== 'fabric') throw Error('Выбери сборку Fabric.');
+  return minimap.assignZoom(instDir(v),readBackBinds());
+});
 ipcMain.handle('mods:search', (_e, { query, offset }) => {
   const v = selVersion();
   if (v.loader !== 'fabric') throw new Error('Моды работают только на Fabric-версиях');
@@ -232,9 +278,15 @@ ipcMain.handle('mods:toggle', (_e, { file, on }) => mods.toggle(instDir(selVersi
 ipcMain.handle('mods:remove', (_e, file) => mods.remove(instDir(selVersion()), file));
 ipcMain.on('open:mods', () => { const d = path.join(instDir(selVersion()), 'mods'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
 ipcMain.handle('state:set', (_e, patch) => {
-  for (const k of ['selected', 'settings', 'friends', 'servers', 'nicks', 'binds']) if (k in patch) db[k] = patch[k];
+  if('friends' in patch)patch.friends=require('./src/launcher/friends').normalize(patch.friends);
+  // Сохранение общих настроек из старого состояния UI не должно откатывать плащ или прицел.
+  if(patch.settings) for(const key of ['cosmetic','cosmeticStamp','crosshair','crosshairStamp'])
+    patch.settings[key]=db.settings[key];
+  const keys=['selected','settings','friends','servers','nicks','binds'].filter(k=>k in patch);
+  const old=Object.fromEntries(keys.map(k=>[k,db[k]]));
+  for(const key of keys)db[key]=patch[key];
   if ('binds' in patch) db.bindsStamp = Date.now();
-  save(db);
+  try{save(db);}catch(e){Object.assign(db,old);throw e;}
   return true;
 });
 
@@ -283,14 +335,14 @@ function encodeSkin(rgba) {
 }
 ipcMain.handle('skin:get', () => db.skin || null);
 // ---------- музыка ----------
-ipcMain.handle('music:search', (_e, q) => music.search(String(q || '').slice(0, 80)));
-ipcMain.handle('music:radio', (_e, q) => music.radio({ q: String(q || '').slice(0, 80) }));
-ipcMain.handle('music:chart', (_e, id) => music.chart(String(id)));
+ipcMain.handle('music:search', (_e, q) => gameSession.playing() && music.search(String(q || '').slice(0, 80)));
+ipcMain.handle('music:radio', (_e, q) => gameSession.playing() && music.radio({ q: String(q || '').slice(0, 80) }));
+ipcMain.handle('music:chart', (_e, id) => gameSession.playing() && music.chart(String(id)));
 // ---------- мост с игрой ----------
-ipcMain.on('bridge:state', (_e, s) => bridge.setState(s));
-ipcMain.on('bridge:ai', (_e, r) => bridge.aiOut(r));
-ipcMain.on('bridge:mod', (_e, id, key, val) => bridge.modSet(id, key, val));
-ipcMain.on('bridge:send', (_e, to, body) => bridge.queue(String(to), String(body).slice(0, 220)));
+ipcMain.on('bridge:state', (_e, s) => gameSession.playing() && bridge.setState(s));
+ipcMain.on('bridge:ai', (_e, r) => gameSession.playing() && bridge.aiOut(r));
+ipcMain.on('bridge:mod', (_e, id, key, val) => gameSession.playing() && bridge.modSet(id, key, val));
+ipcMain.on('bridge:send', (_e, to, body) => gameSession.playing() && bridge.queue(String(to), String(body).slice(0, 220)));
 ipcMain.handle('skin:save', (_e, d) => {
   if (!d) { db.skin = null; save(db); return { ok: true }; }
   if (SKIN_BAN.test(String(d.name || ''))) return { blocked: 'Название запрещено: политики и 18+ нельзя.' };
@@ -303,7 +355,7 @@ ipcMain.handle('skin:save', (_e, d) => {
     code = encodeSkin(px);
   }
   if (code.length > 6000) throw new Error('скин слишком пёстрый — убери шум или мелкие узоры');
-  db.skin = { name: String(d.name || '').slice(0, 24), png: String(d.png || '').slice(0, 200000), code };
+  db.skin = { slim:!!d.slim, name: String(d.name || '').slice(0, 24), png: String(d.png || '').slice(0, 200000), code };
   save(db);
   return { ok: true, size: code.length };
 });
@@ -317,10 +369,10 @@ ipcMain.handle('bundle:export', async () => {
   const parts = [];
   const add = (rel) => { if (fs.existsSync(path.join(ROOT, rel))) parts.push(rel); };
   add(path.join('versions', v.mc));
-  try { for (const d of fs.readdirSync(path.join(ROOT, 'versions'))) if (d.startsWith('fabric-loader-') && d.endsWith('-' + v.mc)) add(path.join('versions', d)); } catch {}
+  try { for (const d of fs.readdirSync(path.join(ROOT, 'versions'))) if (d.startsWith(v.loader+'-loader-') && d.endsWith('-' + v.mc)) add(path.join('versions', d)); } catch {}
   add('libraries'); add(path.join('assets', 'indexes')); add(path.join('assets', 'objects'));
   add(path.join('runtime', 'java-' + v.java));
-  for (const sub of ['mods', 'config', 'resourcepacks', 'shaderpacks', 'options.txt']) add(path.join('instances', v.id, sub));
+  for (const sub of ['mods', 'config', 'resourcepacks', 'shaderpacks', 'options.txt']) add(path.relative(ROOT,path.join(instDir(v),sub)));
   if (!parts.length || !fs.existsSync(path.join(ROOT, 'versions', v.mc))) throw new Error('Сначала запусти эту версию один раз — тогда будет что упаковать');
   const out = path.join(app.getPath('desktop'), `MogLauncher-${v.title.replace(/[^\w.\-]+/g, '_')}-ready.zip`);
   try { fs.rmSync(out, { force: true }); } catch {}
@@ -344,12 +396,12 @@ ipcMain.handle('bundle:import', async () => {
 });
 
 // ---------- каталог версий (как в Pulse) ----------
-ipcMain.handle('catalog:list', async () => { const l = await catalog.list(); const have = new Set(allVersions().map((v) => v.loader + ':' + v.mc)); return l.map((v) => ({ ...v, haveV: have.has('vanilla:' + v.id), haveF: have.has('fabric:' + v.id) })); });
+ipcMain.handle('catalog:list', async () => { const l = await catalog.list(); const have = new Set(allVersions().map((v) => v.loader + ':' + v.mc)); return l.map((v) => ({ ...v, haveV: have.has('vanilla:' + v.id), haveF: have.has('fabric:' + v.id), haveQ:have.has('quilt:'+v.id) })); });
 ipcMain.handle('catalog:install', async (_e, { mc, loader }) => {
   const id = `${loader}-${mc}`;
   const r = await catalog.install(ROOT, mc, loader, status);
-  const java = r.java >= 25 ? 25 : r.java >= 21 ? 21 : r.java >= 17 ? 17 : 8;
-  if (!allVersions().some((v) => v.id === id)) (db.custom = db.custom || []).push({ id, title: (loader === 'fabric' ? 'Fabric ' : '') + mc, subtitle: loader === 'fabric' ? 'Fabric · из каталога' : 'Vanilla · из каталога', desc: 'Версия из каталога', mc, loader, java, visuals: false, custom: true });
+  const java = r.java;
+  if (!allVersions().some((v) => v.id === id)) (db.custom = db.custom || []).push({ id, title: ({quilt:'Quilt ',fabric:'Fabric ',vanilla:''})[loader] + mc, subtitle: ({quilt:'Quilt',fabric:'Fabric',vanilla:'Vanilla'})[loader]+' · из каталога', desc: 'Версия из каталога', mc, loader, java, visuals: false, custom: true });
   db.selected = id; save(db); status('Версия ' + mc + ' скачана!', 1);
   return { id };
 });
@@ -374,91 +426,133 @@ ipcMain.handle('pack:remove', (_e, id) => {
 ipcMain.handle('mods:installSlug', async (_e, slug) => { const v = selVersion(); if (v.loader !== 'fabric') throw new Error('Моды — только для Fabric-версий'); return mods.install(instDir(v), v.mc, slug); });
 
 // ---------- аккаунт ----------
+const identity=accounts({safeStorage:require('electron').safeStorage,ipcMain,dialog,shell,db,save});
+registerCatalog({ipcMain,selVersion,instDir,running:()=>running});
+app.on('will-quit',()=>rpc.stop());
 ipcMain.handle('auth:microsoft', async () => {
   const auth = new Auth('select_account');
   const xbox = await auth.launch('electron');
   const mc = await xbox.getMinecraft();
-  db.account = { type: 'microsoft', name: mc.profile.name, uuid: mc.profile.id, msSave: xbox.save() };
-  save(db);
-  return { type: 'microsoft', name: mc.profile.name, uuid: mc.profile.id };
+  return identity.store(mc.profile,xbox.save(),'browser');
 });
 ipcMain.handle('auth:offline', (_e, name) => {
   if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) throw new Error('Ник: 3–16 символов, латиница, цифры и _');
+  identity.forget();
   db.account = { type: 'offline', name };
   db.nicks = [name, ...(db.nicks || []).filter((n) => n !== name)].slice(0, 12);
   save(db);
   return db.account;
 });
-ipcMain.handle('auth:logout', () => { db.account = { type: 'offline', name: db.account?.name || 'Player' }; save(db); return db.account; });
+ipcMain.handle('auth:logout', () => { identity.forget(); db.account = { type: 'offline', name: db.account?.name || 'Player' }; save(db); return db.account; });
 
 async function getAuthorization() {
   const acc = db.account;
   if (!acc) throw new Error('Сначала войди в аккаунт');
   if (acc.type === 'offline') return Authenticator.getAuth(acc.name);
-  const auth = new Auth('select_account');
-  const xbox = await auth.refresh(acc.msSave);
-  const mc = await xbox.getMinecraft();
-  db.account.msSave = xbox.save();
-  save(db);
-  return mc.mclc();
+  return identity.authorize(acc);
 }
 
 // ---------- серверы: пинг и кто онлайн ----------
-ipcMain.handle('server:ping', async (_e, ip) => {
-  const [host, port] = ip.split(':');
-  try {
-    const r = await mcUtil.status(host, Number(port) || 25565, { timeout: 5000 });
-    return {
-      online: true,
-      players: r.players.online,
-      max: r.players.max,
-      sample: (r.players.sample || []).map((p) => p.name),
-      motd: r.motd.clean,
-      version: r.version.name,
-      ping: r.roundTripLatency,
-      favicon: r.favicon
-    };
-  } catch (e) {
-    return { online: false, error: e.message };
-  }
-});
+const board=require('./src/launcher/status-board').statusBoard((host,port,options)=>mcUtil.status(host,port,options));
+ipcMain.handle('server:ping',(_e,ip)=>board.check(ip));
 
 // ---------- запуск игры ----------
 let running = false;
+friendSync=new (require('./src/launcher/friends').Friends)({
+  emit:s=>send('friends:change',s),
+  store:require('./src/launcher/friends-github').storage(ROOT,require('electron').safeStorage)
+});
+const friendBoard=require('./src/launcher/friend-board').create({
+  data:()=>({friends:db.friends,servers:db.servers,net:friendSync.snapshot(),info:board.recent()}),
+  warn:message=>send('log',message)
+});
+app.on('will-quit',()=>friendBoard.stop());
+gameSession=require('./src/launcher/game-session').createSession({
+  friends:friendSync,board,servers:()=>db.servers,publish:s=>{
+    if(s.phase==='idle'){
+      friendBoard.stop();bridge.reset();
+      try{require('./src/launcher/media').stop();}catch{}
+    }
+    syncRoster();send('game:phase',s);
+  }
+});
+ipcMain.handle('friends:manage',async(e,op,arg={})=>{
+  if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)throw Error('Недоступно');
+  if(op==='lan'){db.friendsLAN=!!arg.on;save(db);return friendSync.snapshot();}
+  if(op==='connect')return friendSync.connect(arg.repo,arg.token);
+  if(op==='disconnect')return friendSync.disconnect();
+  return friendSync.snapshot();
+});
+let leaving=false;
+app.on('before-quit',e=>{
+  if(leaving)return;
+  leaving=true;
+  const wait=friendSync.stop();
+  if(!friendSync.cloud&&!friendSync.transportObj)return;
+  e.preventDefault();
+  Promise.race([wait,new Promise(ok=>setTimeout(ok,updateSession.installing()?600:2200))]).finally(()=>setTimeout(()=>app.quit(),80));
+});
+const liveSettings=require('./src/launcher/live').register({ipcMain,db,selVersion,instDir,running:()=>running,appVersion:app.getVersion()});
+app.on('will-quit',()=>liveSettings.stop());
+require('./src/launcher/resource-packs').register({ ipcMain, dialog, root: ROOT,
+  downloadsDir: app.getPath('downloads'), selVersion, instDir, running: () => running });
+require('./src/launcher/studio').register({ipcMain,dialog,db,save,selVersion,instDir,allVersions,running:()=>running});
+require('./src/launcher/north').register({ipcMain, db, save, selVersion, instDir, running:()=>running});
+require('./src/launcher/glass').register({ipcMain, db, save, selVersion, instDir, running:()=>running});
 let LIC = null; const lic = () => LIC || (LIC = require('./src/launcher/license')(app.getPath('userData')));
 ipcMain.handle('lic:status', () => lic().status());
 ipcMain.handle('lic:activate', (_e, k) => lic().activate(k));
 ipcMain.handle('lic:logout', () => lic().logout());
-ipcMain.handle('lic:gen', (_e, days, n) => { try { return { ok: true, keys: lic().generate(days, n) }; } catch (e) { return { ok: false, err: e.message }; } });
+ipcMain.handle('lic:device',()=>require('./src/launcher/bound').device());
+ipcMain.handle('lic:gen', (_e, days, n, code) => { try { return { ok: true, keys: lic().generate(days, n, code) }; } catch (e) { return { ok: false, err: e.message }; } });
 ipcMain.handle('lic:importAdmin', async () => {
   const r = await dialog.showOpenDialog({ title: 'Файл админ-ключа (mog-admin.key)', filters: [{ name: 'Ключ', extensions: ['key'] }], properties: ['openFile'] });
   if (r.canceled || !r.filePaths[0]) return lic().status();
-  fs.copyFileSync(r.filePaths[0], path.join(app.getPath('userData'), 'mog-admin.key')); return lic().status();
+  return lic().importAdmin(r.filePaths[0]);
 });
 ipcMain.handle('game:launch', async (_e, opts = {}) => { if (!lic().status().ok) throw new Error('Нужен ключ доступа'); return doLaunch(opts, 0); });
 
 async function doLaunch(opts = {}, attempt = 0) {
+  if (updateSession.installing()) throw new Error('Идёт установка обновления');
   if (running) throw new Error('Игра уже запущена — закрой её, чтобы запустить заново');
-  const v = allVersions().find((x) => x.id === db.selected);
-  if (!v) throw new Error('Версия не найдена');
+  const selected = selVersion();
+  if (!selected) throw new Error('Версия не найдена');
+  const {version:v,address,clean}=minimap.launchPlan(selected,opts);
   running = true;
+  const sessionId=gameSession.start(db.account);
+  let recTimer,scanTimer,ended=false;
   try {
+    if(!db.account)throw Error('Для запуска игры выбери аккаунт или введи ник.');
+    const loginType=db.account.type;
     const authorization = await getAuthorization();
+    const selectedAccount=db.account;
+    gameSession.identify(sessionId,selectedAccount);
+    const extraAuth=['ely','ygg'].includes(loginType)?[await agent(loginType)]:[];
     status('Проверяю соединение…', 0);
     const direct = await net.checkMojang();
     send('log', direct ? 'Серверы Mojang доступны' : 'Серверы Mojang недоступны — качаю через зеркало');
     const broken = repairLibraries(ROOT);
     if (broken.length) send('log', 'Удалил битые файлы, скачаю заново: ' + broken.join(', '));
     // проверяем и докачиваем файлы игры по контрольным суммам (битые .jar перекачиваются)
-    try { await catalog.install(ROOT, v.mc, 'vanilla', status); } catch (e) { send('log', 'Проверка файлов: ' + e.message); }
+    try { await catalog.install(ROOT, v.mc, 'vanilla', status); } catch (e) {
+      if(/контрольная сумма|хеш ресурса|путь библиотеки|индекс ресурсов|часть файла|обрыв загрузки/i.test(e.message))throw e;
+      send('log','Проверка файлов недоступна: '+e.message);
+    }
     status('Проверяю Java…', 0);
-    const javaPath = await ensureJava(ROOT, v.java, status);
+    const javaPath = db.javaPaths?.[v.id] ? resolveManualJava(db.javaPaths[v.id],v.java) : await ensureJava(ROOT,v.java,status);
 
-    const gameDir = path.join(ROOT, 'instances', v.id);
+    const gameDir = instDir(v);
     fs.mkdirSync(gameDir, { recursive: true });
 
-    status('Готовлю меню Hit Launcher…', 0);
-    prepareInstance(gameDir, v, db.servers, path.join(__dirname, 'src', 'assets'));
+    if (clean) {
+      const note = 'Запуск Vanilla '+v.mc+' в отдельной папке без Fabric, мини-карты и визуалов Hit.';
+      send('log',note); send('notice',note);
+    } else {
+      status('Готовлю меню Hit Launcher…', 0);
+      if(db.settings.visuals && require('./src/launcher/desktop').firstProfile(gameDir,v))
+        send('log','Для нового профиля включено оформление «Стекло».');
+      prepareInstance(gameDir, v, db.servers, path.join(__dirname, 'src', 'assets'));
+    }
     if (v.loader === 'fabric') { syncCrosshair(v); syncCosmetic(v); }
     // бинды: клавиша → команда. Что поменяли позже (лаунчер или «Кейбинд менеджер» в игре), то и главное
     if (v.loader === 'fabric') try {
@@ -475,8 +569,8 @@ async function doLaunch(opts = {}, attempt = 0) {
       fs.writeFileSync(af, all.join('\n') + '\n'); save(db);
     } catch {}
     if (v.loader === 'fabric') { const n = applyDeathMarks(gameDir, db.settings.deathMarks !== false); if (n) send('log', `Метки смерти ${db.settings.deathMarks !== false ? 'включены' : 'убраны'} (${n} файлов)`); }
-    // друзья из лаунчера — в игре они считаются тиммейтами
-    try {
+    // Чистый профиль не получает локальные файлы Hit.
+    if (!clean) try {
       fs.mkdirSync(path.join(gameDir, 'config'), { recursive: true });
       fs.writeFileSync(path.join(gameDir, 'config', 'moglauncher-friends.txt'), db.friends.map((f) => f.name).join('\n'));
       try { fs.writeFileSync(path.join(gameDir, 'config', 'moglauncher-bridge.txt'), bridge.fileText()); } catch {}
@@ -485,12 +579,15 @@ async function doLaunch(opts = {}, attempt = 0) {
     } catch {}
 
     const version = { number: v.mc, type: 'release' };
+    if(v.loader==='quilt')version.custom=await ensureFabric(ROOT,v.mc,status,'quilt');
     if (v.loader === 'fabric') {
       status('Ставлю Fabric…', 0);
       version.custom = await ensureFabric(ROOT, v.mc, status);
-      if (v.visuals && db.settings.visuals) {
+      const install = Boolean(v.visuals && db.settings.visuals);
+      if (!install) minimap.sync(gameDir,db.settings.minimap,studioScene(gameDir),false);
+      if (v.visuals) {
         let r = { installed: [], shader: null };
-        try { r = await installVisuals(gameDir, v.mc, status, path.join(__dirname, 'src', 'assets'), { fpsBoost: db.settings.fpsBoost, shaders: db.settings.shaders === true, minimap: db.settings.minimap !== false }); } catch (e) { send('log', 'Моды не обновлены (нет связи), играю с теми, что есть: ' + e.message); }
+        try { r = await installVisuals(gameDir, v.mc, status, path.join(__dirname, 'src', 'assets'), { enabled: Boolean(db.settings.visuals), fpsBoost: db.settings.fpsBoost, shaders: db.settings.shaders === true, minimap: db.settings.minimap }); } catch (e) { if(e.code==='HIT_MODULE'||e.code==='HIT_MAP')throw e; send('log', 'Дополнительные моды не обновлены: ' + e.message); }
         send('log', `Визуалы: ${r.installed.join(', ')}; шейдер: ${r.shader || 'нет'}`);
       }
       // проверяем моды, которые добавил игрок: битые, копии, не хватает библиотек
@@ -499,32 +596,47 @@ async function doLaunch(opts = {}, attempt = 0) {
         for (const n of notes) send('log', n);
         if (notes.length) send('notice', notes[notes.length - 1]);
       } catch (e) { send('log', 'Проверка модов: ' + e.message); }
+      const map = minimap.plan(gameDir,db.settings.minimap,studioScene(gameDir),install);
+      if (!map.enabled && map.active.length) throw Error('Xaero остался в mods. Закрой игру и проверь дубликаты в «Модах».');
+      if (map.enabled && !map.active.length) {
+        const note='Карта не загружена. Проверь «Сборки → Запуск → Мини-карта» и журнал модов для '+v.mc+'.';
+        send('log',note); send('notice',note);
+      }
     }
 
     send('log', `Запуск ${v.title} (${v.mc}, ${v.loader}), ник ${db.account.name}, Java: ${javaPath}`);
     let started = false;
+    gameSession.watch(sessionId,gameDir,address||opts.watch,clean,()=>{
+      if (started || ended) return;
+      started = true;
+      status('Игра запущена!', 1);
+      if(!clean&&v.visuals&&db.settings.visuals){
+        friendBoard.start(gameDir);
+        try{require('./src/launcher/media').start();}catch{}
+      }
+      if(db.settings.discord)rpc.start(v).catch(e=>send('log','Discord: '+e.message));
+      if (db.settings.afterLaunch === 'hide') win.hide();
+      else if (db.settings.afterLaunch === 'minimize') win.minimize();
+    });
     const tail = [];
     const startedAt = Date.now();
     const launcher = new Client();
     const RU = { assets: 'ресурсы игры', 'assets-copy': 'ресурсы игры', natives: 'нативные библиотеки', classes: 'библиотеки', 'classes-custom': 'библиотеки Fabric', 'classes-maven-custom': 'библиотеки Fabric' };
     launcher.on('progress', (p) => status(`Скачиваю ${RU[p.type] || p.type}`, p.total ? p.task / p.total : 0));
-    launcher.on('debug', (d) => send('log', String(d)));
+    launcher.on('debug', d=>{if(!String(d).includes('Launching with arguments'))send('log',String(d));});
+    let launchError='';
+    launcher.on('debug',d=>{if(/Failed to start|Couldn't start Minecraft/i.test(d))launchError=cleanLog(String(d)).slice(0,320);});
     launcher.on('data', (d) => {
       send('log', String(d));
-      tail.push(...String(d).split('\n').filter((l) => l.trim()));
+      tail.push(...cleanLog(d).split('\n').filter((l) => l.trim()));
       if (tail.length > 200) tail.splice(0, tail.length - 200);
-      if (!started && (String(d).includes('Setting user') || String(d).includes('LWJGL'))) {
-        started = true;
-        status('Игра запущена!', 1);
-        if (db.settings.afterLaunch === 'hide') win.hide();
-        else if (db.settings.afterLaunch === 'minimize') win.minimize();
-      }
+      gameSession.line(sessionId,d);
     });
     // запись игры: мод пишет запрос в config/moglauncher-record.req → жмём Win+Alt+R (Xbox Game Bar)
     const recFile = path.join(gameDir, 'config', 'moglauncher-record.req');
     try { fs.rmSync(recFile, { force: true }); } catch {}
     let recLast = '';
-    const recTimer = setInterval(() => {
+    recTimer = setInterval(() => {
       try {
         const t = fs.readFileSync(recFile, 'utf8');
         if (t && t !== recLast) { recLast = t; gameBarRecord(); send('log', t.startsWith('start') ? 'Запись: старт (Win+Alt+R)' : 'Запись: стоп (Win+Alt+R)'); }
@@ -538,10 +650,11 @@ async function doLaunch(opts = {}, attempt = 0) {
         if (hit.length) send('log', '── Диагностика мода ──\n' + hit.join('\n'));
       } catch {}
     };
-    const scanTimer = setTimeout(scanLog, 60000);
-    launcher.on('close', (code) => {
+    scanTimer = setTimeout(scanLog, 60000);
+    launcher.once('close', (code) => {
+      if(ended)return;ended=true;gameSession.stop(sessionId);liveSettings.stop();
       clearTimeout(scanTimer); scanLog();
-      clearInterval(recTimer);
+      clearInterval(recTimer);rpc.stop();
       running = false;
       // время в игре и «когда играли» — как в Pulse
       try { db.play = db.play || {}; const p = db.play[v.id] || { total: 0, last: 0 }; if (started) { p.total += Math.round((Date.now() - startedAt) / 60000); p.last = Date.now(); } db.play[v.id] = p; save(db); } catch {}
@@ -607,10 +720,10 @@ async function doLaunch(opts = {}, attempt = 0) {
         send('game:crashed', { code, lines: (reason.length ? reason : tail.slice(-6)).map((l) => l.slice(0, 220)) });
       }
       send('game:closed', code);
-      if (win && !win.isVisible()) win.show();
-      if (win && win.isMinimized()) win.restore();
+      revealWindow();
     });
 
+    const base=await catalog.launchFiles(ROOT,v.mc,version.custom);
     const opt = {
       root: ROOT,
       authorization,
@@ -619,32 +732,44 @@ async function doLaunch(opts = {}, attempt = 0) {
       memory: { max: `${db.settings.ram}G`, min: `${db.settings.ram}G` }, // min = max: куча не растёт рывками — меньше фризов
       // настройки Java против фризов: быстрый сборщик мусора с короткими паузами
       customArgs: [
+        ...extraAuth,
+        ...runtimeOptions(db.runtime?.[v.id]).args.split(' ').filter(Boolean),
+        '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8',
         '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=40',
         '-XX:+UnlockExperimentalVMOptions', '-XX:+DisableExplicitGC', '-XX:G1NewSizePercent=30',
         '-XX:G1MaxNewSizePercent=40', '-XX:G1HeapRegionSize=8M', '-XX:G1ReservePercent=20',
         '-XX:InitiatingHeapOccupancyPercent=15'
       ],
-      overrides: { gameDirectory: gameDir, detached: false, maxSockets: 32 },
+      overrides: { ...base, gameDirectory: gameDir, cwd:gameDir, detached: false, maxSockets: 32 },
       window: { width: db.settings.width || 1280, height: db.settings.height || 720, fullscreen: !!db.settings.fullscreen }
     };
-    if (opts.server) {
+    if(!clean) try { board.save(gameDir,db.servers,address||opts.watch); } catch (e) { send('log','Сводка сервера недоступна: '+e.message); }
+    if (address) {
       // 1.20+ — quickPlay multiplayer, старые версии — --server/--port
       const [maj, min] = v.mc.split('.').map(Number); const modern = maj > 1 || min >= 20;
-      opt.quickPlay = { type: modern ? 'multiplayer' : 'legacy', identifier: opts.server };
+      opt.quickPlay = { type: modern ? 'multiplayer' : 'legacy', identifier: address };
     }
+    if(db.account!==selectedAccount)throw Error('Аккаунт изменился, повтори запуск');
+    if(!clean)try{liveSettings.start(gameDir,v);}catch(e){send('log','Помощник недоступен. '+e.message);}
     status('Скачиваю игру…', 0);
-    try {
-      const proc = await launcher.launch(opt);
-      if (!proc) throw new Error('Игра не запустилась — подробности в консоли (Настройки)');
-    } catch (e) {
-      // битый архив (invalid block type) — чистим нативы и качаем заново
-      send('log', 'Ошибка: ' + e.message + ' — пробую ещё раз');
-      fs.rmSync(path.join(ROOT, 'natives', v.mc), { recursive: true, force: true });
-      const proc = await launcher.launch(opt);
-      if (!proc) throw new Error('Игра не запустилась — подробности в консоли (Настройки)');
+    const spawnGame=async()=>{
+      const proc=await launcher.launch(opt);
+      if(!proc)throw Error(launchError||'Игра не запустилась. Открой консоль в «Сборки → Запуск».');
+      proc.once('error',e=>{
+        send('log','Ошибка процесса Java. '+e.message);
+        if(!ended)launcher.emit('close',1);
+      });
+    };
+    try{await spawnGame();}catch(e){
+      if(ended||!/invalid block type|invalid LOC header|natives.*(zip|invalid)/i.test(e.message))throw e;
+      send('log', 'Повреждён архив библиотек. Повторяю запуск.');
+      fs.rmSync(path.join(ROOT,'natives',v.mc),{recursive:true,force:true});
+      await spawnGame();
     }
     return true;
   } catch (e) {
+    ended=true;gameSession.stop(sessionId);clearInterval(recTimer);clearTimeout(scanTimer);rpc.stop();liveSettings.stop();
+    revealWindow();
     running = false;
     send('log', 'ОШИБКА: ' + (e.stack || e.message));
     status('Ошибка: ' + e.message, 0);

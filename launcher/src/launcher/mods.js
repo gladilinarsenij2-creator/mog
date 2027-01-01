@@ -40,7 +40,8 @@ async function install(gameDir, mc, projectId, depth = 0) {
   const f = v.files.find((x) => x.primary) || v.files[0];
   // старая версия этого же мода — убираем
   const installed = scan(modsDir).mods;
-  await download(f.url, path.join(modsDir, f.filename));
+  if(path.basename(f.filename)!==f.filename || /[\\/:]/.test(f.filename))throw Error('Некорректное имя файла');
+    await download(f.url, path.join(modsDir, f.filename),undefined,f.hashes?.sha512||f.hashes?.sha1);
   const fresh = scan(modsDir).mods.find((m) => m.file === f.filename);
   if (fresh) for (const old of installed) if (old.id === fresh.id && old.file !== f.filename) { try { fs.rmSync(old.full, { force: true }); } catch {} }
   const added = [v.name || f.filename];
@@ -63,7 +64,9 @@ function toggle(gameDir, file, on) {
   const a = path.join(gameDir, on ? 'mods-disabled' : 'mods', path.basename(file));
   const bDir = path.join(gameDir, on ? 'mods' : 'mods-disabled');
   fs.mkdirSync(bDir, { recursive: true });
-  fs.renameSync(a, path.join(bDir, path.basename(file)));
+  const target=path.join(bDir, path.basename(file));
+  if(fs.existsSync(target))throw Error('Файл с таким именем уже есть. Проверь дубликаты в папке модов.');
+  fs.renameSync(a, target);
   return true;
 }
 

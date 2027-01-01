@@ -70,7 +70,8 @@ async function fetchDependency(id, mc, modsDir) {
       const v = list.find((x) => x.version_type === 'release') || list[0];
       if (!v) continue;
       const f = v.files.find((x) => x.primary) || v.files[0];
-      await download(f.url, path.join(modsDir, f.filename));
+      if(path.basename(f.filename)!==f.filename || /[\\/:]/.test(f.filename))throw Error('Некорректное имя файла');
+    await download(f.url, path.join(modsDir, f.filename),undefined,f.hashes?.sha512||f.hashes?.sha1);
       return f.filename;
     } catch {}
   }

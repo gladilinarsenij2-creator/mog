@@ -7,13 +7,25 @@
   <title>Hit Launcher</title>
   <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="pulse.css" />
+  <link rel="stylesheet" href="layout.css" />
+  <link rel="stylesheet" href="toast.css" />
+  <link rel="stylesheet" href="studio.css" />
+  <link rel="stylesheet" href="resource-packs.css" />
+  <link rel="stylesheet" href="north.css" />
+  <link rel="stylesheet" href="glass.css" />
   <script src="fonts-picker.js"></script>
+  <link rel="stylesheet" href="summit.css" />
+  <link rel="stylesheet" href="ai-studio.css" />
+  <link rel="stylesheet" href="lobby.css" />
+  <link rel="stylesheet" href="identity.css" />
+  <link rel="stylesheet" href="horizon.css" />
+  <link rel="stylesheet" href="friends.css" />
 </head>
 <body>
   <canvas id="bg"></canvas>
 
-  <div class="app">
+  <div class="horizon" aria-hidden="true"></div>
+  <div class="app on-home">
     <!-- ===== боковое меню ===== -->
     <aside class="sidebar">
       <div class="logo">
@@ -30,15 +42,15 @@
         <button class="nav nav-hot" data-page="visuals" data-tip="Визуалы"><i data-ico="burst"></i>Визуалы</button>
       </nav>
       <nav class="nav-bottom">
-        <button class="nav" data-page="music" data-tip="Музыка"><i data-ico="music"></i>Музыка</button>
-        <button class="nav" data-page="voice" data-tip="Голос"><i data-ico="mic"></i>Голос</button>
-        <button class="nav" data-page="settings" data-tip="Настройки"><i data-ico="gear"></i>Настройки</button>
-        <button class="nav hidden-nav" data-page="play"></button><button class="nav hidden-nav" data-page="assistant"></button><button class="nav hidden-nav" data-page="skin"></button><button class="nav hidden-nav" data-page="crosshair"></button><button class="nav hidden-nav" data-page="binds"></button><button class="nav hidden-nav" data-page="news"></button><button class="nav hidden-nav" data-page="about"></button>
+        
+        
+        
+        <button class="nav hidden-nav" data-page="play"></button><button class="nav hidden-nav" data-page="skin"></button><button class="nav hidden-nav" data-page="crosshair"></button><button class="nav hidden-nav" data-page="binds"></button><button class="nav hidden-nav" data-page="news"></button><button class="nav hidden-nav" data-page="about"></button>
       </nav>
       <div class="promo">
         <img id="promoCrown" alt="" />
         <b>Визуалы</b>
-        <small>В игре жми правый Shift: меню, прицел, тиммейты</small>
+        <small>Правый Shift открывает меню в игре</small>
         <button class="btn" data-goto="visuals">Настроить</button>
       </div>
     </aside>
@@ -47,9 +59,16 @@
     <main>
       <!-- верхняя панель -->
       <header class="topbar">
-        <div class="brand"><img id="brandCrown" alt="" /><b>Hit Launcher</b><small id="brandVer"></small></div>
+        <div class="summit-left">
+            <button type="button" class="hit-brand" data-goto="home" title="Главная"><i class="hit-icon"></i><b>HIT</b><span>Launcher</span><small id="brandVer"></small></button>
+            <img id="brandCrown" hidden alt="">
+            <div class="vslot"></div>
+            <button type="button" class="quick-apps" data-goto="versions" title="Все сборки" aria-label="Все сборки"><i data-ico="layers"></i>Сборки</button>
+          </div>
+
         <div class="online"><i class="dot"></i>Онлайн на серверах: <b id="onlineTotal">—</b></div>
         <div class="top-right">
+          <button id="giftButton" title="Награды сезона"><i data-special="gift"></i>Награды</button>
           <div class="drop">
             <button class="icon-btn bell" id="bellBtn" title="Уведомления" data-ico="bell"></button>
             <div class="menu" id="bellMenu"></div>
@@ -68,22 +87,57 @@
 
       <!-- обновление лаунчера -->
       <div class="upd" id="updBar" hidden>
-        <span>🔔 Вышла новая версия Hit Launcher <b id="updVer"></b><small id="updNotes"></small></span>
+        <span>Обновление Hit <b id="updVer"></b><small id="updNotes"></small></span>
         <div class="upd-bar" hidden><i id="updFill"></i></div>
-        <button class="btn" id="updBtn">Обновить лаунчер</button>
+        <button class="btn" id="updBtn">Установить</button>
+        <button id="updLater" title="Отложить до следующего запуска" aria-label="Отложить">Позже</button>
       </div>
 
       <!-- ГЛАВНАЯ -->
       <section class="page active" id="page-home">
         <div class="home">
           <div class="stage">
+            <div class="scenery" aria-hidden="true"><div class="world winter"></div><div class="world eclipse"></div><div class="world rays"></div><div class="world lake"><div class="halo"></div></div></div>
+            <div class="stage-tools">
+              <button id="workshop" title="Открыть студию" aria-label="Студия"><i data-ico="sliders"></i>Студия <kbd>R Shift</kbd></button>
+              
+            </div>
+            <canvas id="flurry" aria-hidden="true"></canvas>
+            <div class="figure-shadow"></div>
+            <div class="shard"><img alt="" src="frostblade.png" draggable="false"></div>
+            <div class="wisp" aria-hidden="true"><img alt="" src="wisp.png" draggable="false"></div>
+            <div class="winter-nav">
+              <div class="winter-sign"><i class="hit-icon"></i><span>Hit<b>Launcher</b></span></div>
+              <div class="winter-actions">
+                <button data-goto="play"><i data-special="globe"></i>Сетевая игра</button>
+                <button id="openStudio"><i data-ico="sliders"></i>Студия<kbd>R Shift</kbd></button>
+                
+                
+              </div>
+            </div>
+            <footer class="snow-foot">
+              <div class="dock" id="shortcuts">
+                <button data-goto="friends" title="Друзья"><i data-ico="users"></i></button>
+                <button data-goto="cosmetics" title="Косметика"><i data-ico="cape"></i></button>
+                <button data-goto="mods" title="Моды"><i data-ico="puzzle"></i></button>
+                <button data-goto="visuals" title="Визуалы"><i data-ico="burst"></i></button>
+              </div>
+              <div class="dock" id="moods" role="group" aria-label="Сцена"><button data-mood="prism"><i data-ico="eclipse"></i>Призма</button>
+                <button data-mood="lobby"><i data-ico="spark"></i>Сияние</button>
+                <button data-mood="lake"><i data-special="globe"></i>Горизонт</button><button data-mood="ice"><i data-special="peak"></i>Зима</button>
+                <button data-mood="dusk"><i data-ico="sun"></i>Закат</button>
+                <button data-mood="night"><i data-ico="moon"></i>Ночь</button>
+                <button id="snowSwitch" title="Снег" aria-label="Включить или выключить снег"><i data-special="snow"></i></button>
+              </div>
+              <button id="openWinter" title="Награды сезона"><i data-special="gift"></i>Подарки</button>
+            </footer>
             <div class="platform"><i></i><i></i><i></i></div>
-            <div class="nickpill homepill">
-          <img id="pillCrown" alt="" />
-          <input id="nickInput" maxlength="16" spellcheck="false" title="Нажми, чтобы сменить ник" />
-          <button class="icon-btn" data-goto="account" title="Аккаунт" data-ico="gear"></button>
+            <div class="nickpill homepill" title="Профиль">
+          <img id="pillCrown" hidden alt="" /><i class="profile-led"></i>
+          <input id="nickInput" aria-label="Имя персонажа" maxlength="16" spellcheck="false" title="Нажми, чтобы сменить ник" />
+          <button class="icon-btn" data-goto="account" title="Аккаунт" data-ico="user"></button>
         </div>
-            <div class="skinbox"><canvas id="skin3d" title="Покрути мышкой"></canvas></div>
+            <div class="skinbox"><canvas id="skin3d" title="Вращай мышью · двойной клик для сброса" aria-label="Твой персонаж"></canvas><img id="skinFallback" alt="Портрет персонажа" hidden /></div>
             <div class="slots left">
               <div class="slot" title="Шлем" data-ico="helmet"></div>
               <div class="slot" title="Нагрудник" data-ico="chest"></div>
@@ -102,29 +156,34 @@
                 <div class="menu" id="vselMenu"></div>
               </div>
               <div class="drop up launch-split">
-                <button class="btn-play" data-launch><i data-ico="play"></i><span>Запустить Minecraft</span></button>
+                <button class="btn-play" data-launch title="Запустить выбранную версию"><i data-ico="play"></i><span>Играть</span></button>
                 <button class="btn-play arrow" id="srvBtn" title="Зайти на сервер"><i data-ico="down"></i></button>
                 <div class="menu" id="srvMenu"></div>
               </div>
               <button class="sq-btn" id="openGameBtn" title="Папка игры" data-ico="folder"></button>
-              <button class="sq-btn" data-goto="settings" title="Настройки" data-ico="sliders"></button>
+              
             </div>
           </div>
 
-          <div class="panel friends">
+          <div class="panel friends" role="region" aria-label="Друзья">
             <div class="panel-head"><h3><i data-ico="users"></i>Друзья</h3><span class="on-count"><i class="dot"></i><b id="friendsOnline">0</b> онлайн</span></div>
-            <label class="search"><i data-ico="search"></i><input id="friendSearch" placeholder="Поиск друзей…" /></label>
+            <label class="search"><i data-ico="search"></i><input id="friendSearch" placeholder="Найти друга" /></label>
             <div class="flist" id="friendList"></div>
             <button class="myid" id="myIdBtn" title="Нажми, чтобы скопировать"><small>Мой ID</small><b id="myId">—</b><i data-ico="copy"></i></button>
             <form class="addf" id="addFriend">
               <input id="friendName" placeholder="ID или ник друга" maxlength="40" />
-              <button class="btn ghost"><i data-ico="plus"></i>Добавить друга</button>
+              <button class="btn ghost"><i data-ico="adduser"></i>Добавить друга</button>
             </form>
+            <button type="button" class="peer-wire" id="friendsWire" title="Открыть список друзей и управление связью">
+              <span class="wire-lamp"></span><span id="wireLabel">Связь с друзьями</span>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>
+            </button>
+            
           </div>
 
           <div class="panel quick">
-            <div class="panel-head"><h3><i data-ico="sword"></i>Быстрая игра</h3><button class="link" data-goto="play">Все серверы →</button></div>
-            <div class="quick-row" id="quickRow"></div>
+            <div class="panel-head"><h3><i data-ico="sword"></i>Быстрая игра</h3><button class="link" data-goto="play">Все серверы <i data-ico="arrow"></i></button></div>
+            <div class="quick-body"><div class="quick-row" id="quickRow"></div><button id="quick-add-server" type="button" title="Добавить сервер" aria-label="Добавить сервер"><i data-ico="plus"></i></button></div>
           </div>
 
           <div class="panel newsbox">
@@ -137,7 +196,7 @@
             <p>• Выбранная версия: <b id="selVersion">—</b></p>
             <p>• <span id="statusText">Загружено: 100%</span></p>
             <div class="bar"><i id="bar"></i></div>
-            <button class="btn-play wide" data-launch><i data-ico="play"></i><span>Запустить Minecraft</span></button>
+            <button class="btn-play wide" data-launch><i data-ico="play"></i><span>Играть</span></button>
           </div>
         </div>
       </section>
@@ -145,6 +204,11 @@
       <!-- ИГРАТЬ (серверы) -->
       <section class="page" id="page-play">
         <h2 class="page-title">Играть на серверах</h2>
+        <div class="panel clean-note">
+          <i data-ico="shield"></i><div><b>FunTime · Vanilla без модов</b>
+          <p>Для адресов funtime.su из списка автоматически открывается отдельная папка игры. Если вводишь IP в самой игре, сначала запусти Vanilla.</p></div>
+          <button class="btn" data-clean>Запустить Vanilla</button>
+        </div>
         <div class="panel">
           <form class="row" id="addServer">
             <input id="serverName" placeholder="Название" maxlength="24" />
@@ -159,6 +223,7 @@
       <section class="page" id="page-versions">
         <div class="vtoolbar">
           <div class="vsearch"><i data-ico="search"></i><input id="verSearch" placeholder="Поиск сборки" /></div>
+          <button class="vtb" data-goto="launch"><i data-ico="sliders"></i>Запуск</button>
           <button class="vtb" id="verFolder"><i data-ico="folder"></i>Папка версий</button>
           <button class="vtb" id="verImport"><i data-ico="upload"></i>Импорт</button>
           <button class="vtb acc" id="verCreate"><i data-ico="plus"></i>Создать сборку</button>
@@ -173,7 +238,7 @@
         <div class="catalog">
           <div class="cat-head"><h3>Каталог версий</h3>
             <div class="seg" id="catType"><button data-t="release" class="on">Релизы</button><button data-t="snapshot">Снапшоты</button></div>
-            <div class="seg" id="catLoader"><button data-l="fabric" class="on">Fabric</button><button data-l="vanilla">Vanilla</button></div>
+            <div class="seg" id="catLoader"><button data-l="fabric" class="on">Fabric</button><button data-l="quilt">Quilt</button><button data-l="vanilla">Vanilla</button></div>
             <input id="catSearch" placeholder="Поиск версии, например 1.20.1" />
           </div>
           <div class="cat-list" id="catList"><div class="cat-empty">Загружаю список версий…</div></div>
@@ -213,7 +278,22 @@
             <form id="addFriend2" class="fr2-add"><label class="vsearch"><i data-ico="search"></i><input id="friendName2" placeholder="Ник или код дружбы" maxlength="40" /></label><button class="btn">Добавить</button></form>
             <h4 style="margin-top:22px">Ваш код дружбы</h4>
             <div class="fr2-code"><b id="myIdPage">—</b><button class="icon-btn" id="myIdCopy3" title="Скопировать"><i data-ico="copy"></i></button></div>
-            <p class="hint">Друг вводит этот код в поле «Добавить друга». Добавьте друг друга — и будете видеть, кто где играет.</p>
+            <p class="hint">Добавьте друг друга по нику или коду. Ваши статусы обновятся автоматически.</p>
+            <div id="wire">
+              <label class="peer-lan"><input id="lanShare" type="checkbox">Локальная сеть</label>
+              <details id="wireDetails">
+                <summary>Группа GitHub</summary>
+                <form id="wireConnect" autocomplete="off">
+                  <p>Для друзей из разных сетей. Нужен отдельный закрытый репозиторий организации без рабочих процессов. Участники группы могут менять статусы.</p>
+                  <label>Репозиторий<input type="text" id="wireRepo" placeholder="владелец/группа" maxlength="140" spellcheck="false" required></label>
+                  <label>Личный токен<input id="wireToken" type="password" maxlength="270" autocomplete="new-password" placeholder="github_pat_…" required></label>
+                  <p>Только право Variables на чтение и запись. Ключ хранится защищённым на этом ПК. Никому его не отправляй.</p>
+                  <button class="btn" type="submit">Подключить группу</button>
+                </form>
+                <button class="btn ghost" type="button" id="wireDisconnect" hidden>Отключить и забыть ключ</button>
+              </details>
+              <p id="wireStatus" role="status"></p>
+            </div>
           </div>
         </div>
       </section>
@@ -232,21 +312,20 @@
           </label>
         </div>
         <div class="feature-grid">
-          <div class="feature"><b>⇧ Меню как в Pulse</b><small>Правый Shift: Visuals / HUD / Utilities, ПКМ — настройки функции, «···» — своя клавиша. Внизу: метки, ивенты, конфиги.</small></div>
+          <div class="feature"><b>Студия Hit</b><small>Нажми правый Shift для настройки модулей, карты и эффектов. Там же доступен помощник.</small></div>
           <div class="feature"><b>▤ HUD</b><small>Target HUD, эффекты, Keystrokes, тотемы, насыщение, откаты, урон от падения, комбо, таймер TNT, прогресс еды и лука, игроки рядом.</small></div>
           <div class="feature"><b>✧ Эффекты</b><small>Круги при прыжке, частицы при ударе, эффект убийства, следы, светлячки, без дождя.</small></div>
           <div class="feature"><b>⚙ Утилиты</b><small>Зум на C, авто-спринт, авто-возрождение, бинды команд.</small></div>
           <div class="feature"><b>✛ Свой прицел</b><small>Стиль, цвет, размер, толщина, зазор и обводка. Настраивается здесь или в игре.</small></div>
           <div class="feature"><b>◆ Метки ивентов</b><small>Ивент с координатами в чате — метка с подписью, конец ивента — метка пропадает.</small></div>
-          <div class="feature"><b>🖱 Метка на колёсико</b><small>Нажми колёсико — метка там, куда смотришь. Её видят друзья с MogLauncher.</small></div>
+          <div class="feature"><b>🖱 Метка на колёсико</b><small>Нажми колёсико — метка там, куда смотришь. Её видят друзья с Hit Launcher.</small></div>
           <div class="feature"><b>M в Tab</b><small>У игроков с Hit Launcher в списке Tab стоит фиолетовая буква M.</small></div>
           <div class="feature"><b>▣ Инвентарь друзей</b><small>Правый Shift → «Инвентарь друзей»: список друзей на сервере, нажал на ник — их броня и предметы в руках.</small></div>
-          <div class="feature"><b>☺ Тиммейты</b><small>Слева на экране: здоровье, броня и оружие тиммейтов и друзей. V — снаряжение игрока под прицелом.</small></div>
           <div class="feature"><b>🌌 Красивое небо</b><small>Шейдеры Complementary Reimagined через Iris: облака, закаты, звёзды, тени и вода.</small></div>
           <div class="feature"><b>🟪 Подсветка блока</b><small>Своя фиолетовая обводка блока и квадрат-хитбокс цели.</small></div>
           <div class="feature"><b>⚡ Много FPS</b><small>Sodium, Lithium, EntityCulling и FPS Boost.</small></div>
           <div class="feature"><b>🔥 Динамический свет</b><small>LambDynamicLights: факел в руке светит.</small></div>
-          <div class="feature"><b>🗺 Мини-карта</b><small>Xaero's Minimap с координатами.</small></div>
+          <div class="feature"><b>Мини-карта</b><small>Xaero для Fabric. Включай там, где разрешены карты. Для FunTime есть чистый запуск.</small></div>
         </div>
       </section>
 
@@ -305,7 +384,7 @@
             <p class="hint">Загрузи свой скин — файл .png 64×64, как для Minecraft. Его увидят все игроки с Hit Launcher. Без скина ты — обычный Стив.</p>
             <input type="file" id="skUpFile" accept="image/png" hidden />
             <button class="btn sk3-btn" id="skUpBtn"><i data-ico="upload"></i>Загрузить скин</button>
-            <button class="btn ghost sk3-btn" id="skUpOff"><i data-ico="close"></i>Вернуть Стива</button>
+            <button class="btn ghost sk3-btn" id="skUpOff"><i data-ico="close"></i>Снять свой скин</button>
             <label class="sk3-model"><input type="checkbox" id="skUpSlim" /> Тонкие руки (Alex)</label>
           </div>
         </div>
@@ -357,17 +436,22 @@
         </div>
       </section>
       <section class="page" id="page-cosmetics">
-        <h2 class="page-title">Косметика <small class="hint">— бесплатно</small></h2>
-        <div class="cos-skins"><b>Готовые скины</b><span>Король, ниндзя, рыцарь, робот, космонавт, пират, геймер, зомби — бери и дорисовывай</span><button class="btn" data-goto="skin">Открыть скины</button></div>
+        <h2 class="page-title">Косметика</h2>
         <div class="cos-wrap">
           <div class="panel cos-preview">
-            <canvas id="cos3d" title="Покрути мышкой"></canvas>
-            <p class="hint">Косметику видят друзья с Hit Launcher, когда вы играете на одном сервере. В игре: правый Shift → «Косметика», F5 — посмотреть на себя.</p>
+            <div class="wardrobe-view"><canvas id="cos3d" title="Поверни персонажа мышью"></canvas></div>
+            <h3 id="capeTitle"></h3>
+            <p class="hint">Поверни модель мышью. В игре нажми F5, чтобы увидеть плащ.</p>
+            <button class="btn ghost" data-goto="skin">Скины и редактор</button>
           </div>
           <div class="cos-side">
             <div class="panel">
               <div class="panel-head"><h3>Плащ</h3><small class="hint">Элитры будут того же цвета</small></div>
               <div class="cos-grid" id="capeGrid"></div>
+              <details class="cape-credit"><summary>Об эмблемах коллекции</summary>
+                <p>«Ноктюрн», «Зефир» и «Искра» созданы для Hit на основе иконок Tabler. © 2020–2026 Paweł Kuna · MIT. Лицензия прилагается к текстурам и модам.</p>
+                <button class="link" id="capeLicence">Исходники и лицензия ↗</button>
+              </details>
             </div>
             <div class="panel">
               <div class="panel-head"><h3>На голове</h3><small class="hint">Пиксельные 3D-модели</small></div>
@@ -468,13 +552,13 @@
       </section>
 
       <!-- НАСТРОЙКИ -->
-      <section class="page" id="page-settings">
-        <h2 class="page-title">Настройки</h2>
+      <section class="page" id="page-launch">
+        <h2 class="page-title">Параметры запуска <button class="btn" id="hs-open">Hit Studio · Правый Shift</button> <button class="btn ghost" id="rp-open">Ресурс-паки</button></h2>
         <div class="quicklinks">
           <button class="ql" data-goto="crosshair"><i data-ico="target"></i>Прицел</button>
           <button class="ql" data-goto="binds"><i data-ico="keyboard"></i>Бинды</button>
           <button class="ql" data-goto="play"><i data-ico="sword"></i>Серверы</button>
-          <button class="ql" data-goto="assistant"><i data-ico="bot"></i>Помощник ИИ</button>
+          
           <button class="ql" data-goto="news"><i data-ico="news"></i>Новости</button>
           <button class="ql" data-goto="about"><i data-ico="info"></i>О лаунчере</button>
         </div>
@@ -503,9 +587,14 @@
             </div>
           </div>
           <label class="switch-row">
-            <span><b>Мини-карта</b><small>Выключи — мини-карта пропадёт с экрана со следующего запуска игры</small></span>
-            <input type="checkbox" id="minimapOn" /><i class="switch"></i>
+            <span><b>Мини-карта · Xaero</b><small id="mapInfo" aria-live="polite">Проверяю сборку…</small></span>
+            <input type="checkbox" id="minimapOn" disabled /><i class="switch"></i>
           </label>
+          <div class="map-extra">
+            <button class="btn ghost" type="button" id="mapBind" hidden>Назначить масштаб на = и −</button>
+            <p>Карта показывает поверхность загруженных участков. Значки мобов и игроков зависят от настроек Xaero и правил сервера. Для FunTime выбирай Vanilla без модов.</p>
+            <button class="link" id="mapRules">Правила FunTime ↗</button><button class="link" data-clean>Запустить Vanilla</button>
+          </div>
           <label class="switch-row">
             <span><b>Метки смерти</b><small>Выключи, чтобы убрать с мини-карты и экрана точки, где ты умирал, и больше их не ставить</small></span>
             <input type="checkbox" id="deathMarks" /><i class="switch"></i>
@@ -577,7 +666,7 @@
           <img id="aboutCrown" alt="" />
           <div>
             <h3>Hit Launcher <span id="appVer"></span></h3>
-            <p class="hint">Свой лаунчер Minecraft: Fabric, визуалы для PvP, своё меню в игре, прицелы, тиммейты, каталог модов и офлайн-ники.</p>
+            <p class="hint">Свой лаунчер Minecraft: Fabric, визуалы для PvP, своё меню в игре, прицелы, каталог модов и офлайн-ники.</p>
             <p class="hint" id="updState">Новые версии — от того, кто дал тебе лаунчер</p>
             <div class="row" style="margin-top:12px">
               <button class="btn ghost" id="checkUpd" hidden>Проверить обновления</button>
@@ -590,7 +679,7 @@
     </main>
   </div>
 
-  <div id="toast"></div>
+  <div id="toast"></div><div id="hit-studio" hidden></div><div id="hit-stack"></div>
   <div class="player" id="player" hidden>
     <img id="plArt" alt="" />
     <div class="pl-info"><b id="plTitle">—</b><small id="plArtist"></small></div>
@@ -604,6 +693,15 @@
   <script src="pixel.js"></script>
   <script src="icons.js"></script>
   <script src="license.js"></script>
+  <script src="toast.js"></script>
+  <script src="studio-config.js"></script>
+  <script src="resource-packs.js"></script>
+  <script src="north.js"></script>
+  <script src="glass-config.js"></script>
+  <script src="glass.js"></script>
+  <script src="studio.js"></script>
+  <script src="summit.js"></script>
+  <script src="friend-state.js"></script>
   <script src="app.js"></script>
   <script src="skineditor.js"></script>
   <script src="music.js"></script>
@@ -612,6 +710,8 @@
   <script src="ai-kb-extra.js"></script>
   <script src="ai-kb-act.js"></script>
   <script src="ai-kb-cfg.js"></script>
+  <script src="ai-engine.js"></script>
+  <script src="game-intent.js"></script>
   <script src="assistant.js"></script>
 </body>
 </html>

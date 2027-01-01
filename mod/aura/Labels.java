@@ -4,19 +4,12 @@ import java.util.*;
 public final class Labels {
  static final int[] BG={0xb27ee9,0x469fc6,0xeef4ff,0xd94760,0x269c7a,0xffcb62};
  static final int[][] PAIRS={{0xc692ff,0x74edff},{0xff6399,0xffcc88},{0x42ffcf,0x64abff},{0xfffaff,0xb3cdff},{0xff3762,0xff9aab},{0x8dbaff,0xf2fcff}};
- static Object focus;
- static long seen;
  static void register(){
-  var m=Modules.get("target_plate");
-  m.s("dist").max=m.s("dist").num=20;
-  m.add(Setting.bool("perspective","Уменьшать вдали",true))
-   .add(Setting.num("far","Размер вдали (%)",42,30,90,2))
-   .add(Setting.bool("rank","Ранг сервера",true))
-   .add(Setting.mode("ink","Текст",0,"Авто","Белый","Графит","Лимон"));
   Modules.ALL.add(new Module("hit_packs","Ресурс-паки",Module.Cat.VISUALS,false,"Загрузка с Modrinth при выборе. Набор хранится в профиле.")
    .add(Setting.mode("preset","Набор",0,"Свои","Faithful 32x","Better Leaves","Default Dark Mode","Faithful + листья","Все три")));
   Modules.ALL.add(new Module("hit_burst","Всплеск PvP",Module.Cat.VISUALS,true,"Анимация в точке атаки. Настройки сохраняются в профиле.")
-   .add(Setting.mode("shape","Эффект",0,"Звёзды","Гроза","Орбита","Кометы","Иней"))
+   .add(Setting.mode("shape","Эффект",0,"Звёзды","Гроза","Орбита","Кометы","Иней","Шевроны","Розовая дуга","Кресты","Сфера","Сиреневая дуга","Curtain","Белый пояс"))
+   .add(Setting.mode("displayTargets","Цели",2,"Players","Mobs","All"))
    .add(Setting.mode("tint","Палитра",0,"Сирень и лёд","Сакура","Лагуна","Лунный свет","Рубин","Полярная ночь"))
    .add(Setting.mode("quality","Нагрузка",0,"Авто","Экономия","Максимум"))
    .add(Setting.num("amount","Частицы",14,4,32,1))
@@ -26,96 +19,53 @@ public final class Labels {
    .add(Setting.bool("ring","Волна",true)));
  }
  public static float sample(float s){return s>=2 && s<3 ? 3f:s;}
- static boolean aimed(Object o){
-  if(Mc.lookedAt()!=null)return Mc.lookedAt()==o;
-  var p=Mc.entityPos(o);var eye=Mc.eye();var d=Mc.look();
-  double w=Mc.entityWidth(o)/2,lo=0,hi=20;
-  for(int i=0;i<3;i++){
-   double a=p[i]-eye[i]-(i==1?0:w),b=a+(i==1?Mc.entityHeight(o):2*w);
-   if(Math.abs(d[i])<1e-7){if(a>0||b<0)return false;continue;}
-   lo=Math.max(lo,Math.min(a/d[i],b/d[i]));
-   hi=Math.min(hi,Math.max(a/d[i],b/d[i]));
-   if(lo>hi)return false;
-  }
-  return true;
- }
- public static boolean hide(Object o,boolean vanilla){
-  if(!Modules.on("target_plate")||Mc.isMe(o)||!Mc.isPlayer(o)||!Mc.inGame())return false;
-  var m=Modules.get("target_plate");
-  if(!vanilla||Mc.distTo(o)>Math.min(20,m.s("dist").num)||!GameApi.visible(o)){
-   if(focus==o)focus=null;
-   return true;
-  }
-  long now=System.nanoTime();
-  if(aimed(o)&&Mc.canSee(o)&&(focus==null||focus==o||!aimed(focus)||Mc.distTo(o)<Mc.distTo(focus))){
-   focus=o;seen=now;return true;
-  }
-  return focus==o&&now-seen<30000000L+m.s("hold").num*1e9&&Mc.canSee(o);
- }
- public static void draw(Gx g){
-  var m=Modules.get("target_plate");
-  Object mob=Mc.lookedAt();
-  if(mob!=null&&!Mc.isPlayer(mob)&&m.s("mobs").bool){focus=mob;seen=System.nanoTime();}
-  Object o=focus;
-  if(o==null)return;
-  if(!Mc.isPlayer(o)&&!m.s("mobs").bool||!Mc.alive(o)||Mc.distTo(o)>Math.min(20,m.s("dist").num)||System.nanoTime()-seen>30000000L+m.s("hold").num*1e9||!GameApi.visible(o)||!Mc.canSee(o)){
-   focus=null;return;
-  }
-  var p=Mc.lerpPos(o);var q=Mc.project(p[0],p[1]+Mc.entityHeight(o)+.26,p[2]);
-  if(q==null)return;
-  int cx=(int)Math.round(q[0]),cy=(int)Math.round(q[1]);
-  int prev=RoundRect.radius;
-  double[] eye=Mc.eye();
-  double dist=Math.sqrt(Math.pow(p[0]-eye[0],2)+Math.pow(p[1]+Mc.entityHeight(o)*.85-eye[1],2)+Math.pow(p[2]-eye[2],2));
-  double t=Math.clamp((dist-3)/17,0,1);
-  double factor=m.s("perspective").bool?1-(1-m.s("far").num*.01)*t*(2-t):1;
-  float scale=(float)(m.s("size").num*1.14*factor);
-  g.push(1/HudLayout.K);
-  cy=Math.max(cy,(int)Math.ceil(25*scale));
-  g.pushAt(cx,cy,scale);
-  try{
-   String name=m.s("nick").bool?Streamer.filter(Mc.entityName(o)):"";
-   String tag=m.s("rank").bool?cachedRank(o):"";
-   String hp=m.s("hp").bool?""+Math.round(Mc.entityHp(o)):"";
-   int ping=m.s("ping").bool&&Mc.isPlayer(o)?Mc.ping(o):-1;
-   Object item=m.s("item").bool?Mc.entityHand(o):null;
-   boolean held=item!=null&&!Mc.empty(item);
-   int badge=tag.isEmpty()?0:g.widthB(tag)+10;
-   int w=34+(held?19:0)+(badge==0?0:badge+6)+(name.isEmpty()?0:g.widthB(name)+6)+(hp.isEmpty()?0:13+g.widthB(hp)+6)+(ping<0?0:16+g.widthB(""+ping));
-   int x=cx-w/2,y=cy-23,idx=m.s("border").mode;
-   int bg=((int)Math.round(m.s("alpha").num*2.55)<<24)|BG[idx];
-   int fg=switch(m.s("ink").mode){case 2->0xff1a1930;case 3->0xfffff590;case 1->-1;default->idx==2||idx==5?0xff201c32:-1;};
-   RoundRect.radius=6;
-   g.round(x-1,y,w+2,24,0x4209101e);g.round(x-1,y-1,w+2,24,0x60ffffff);g.round(x,y,w,22,bg);
-   RoundRect.radius=3;
-   g.round(x+2,y+2,18,18,0x8c121321);
-   if(Mc.isPlayer(o))g.face(o,x+3,y+3,16);else g.textB("M",x+7,y+7,-1);
-   x+=23;g.round(x,y+8,6,6,0xffff3257);x+=9;
-   if(held){g.item(item,x,y+3);x+=19;}
-   if(badge>0){g.round(x,y+4,badge,14,0xdfffffff);g.round(x+1,y+5,badge-2,12,0xff777286);g.textB(tag,x+5,y+7,-1);x+=badge+6;}
-   if(!name.isEmpty()){g.textB(name,x,y+7,fg);x+=g.widthB(name)+6;}
-   if(!hp.isEmpty()){if(!Sprites.draw(g,4,x+4.5,y+11,12,fg))TargetCard.heart(g,x,y+7,fg);g.textB(hp,x+12,y+7,fg);x+=19+g.widthB(hp);}
-   if(ping>=0){for(int i=0;i<4;i++)g.fill(x+3*i,y+13-i*2,x+3*i+2,y+16,fg);g.textB(""+ping,x+14,y+7,fg);}
-  }finally{RoundRect.radius=prev;g.pop();g.pop();}
- }
- static Object ranked;
- static long rankAt;
- static String lastRank;
- static String cachedRank(Object o){
-  long now=System.nanoTime();
-  if(o!=ranked||now-rankAt>350000000L){lastRank=GameApi.rank(o);ranked=o;rankAt=now;}
-  return lastRank;
- }
+ // ABI для штатной отрисовки подписей в Aura.
+ public static boolean hide(Object entity,boolean vanilla){return vanilla;}
+ public static void draw(Gx g){}
  record Hit(double x,double y,double z,long start,int seed,Object target){}
  static final Deque<Hit> hits=new ArrayDeque<>();
  public static void burst(Object target){
-  if(!Modules.on("hit_burst")||target==null||!Mc.inGame())return;
+  if(!Modules.on("hit_burst")||target==null||!Mc.inGame()||!GameApi.visible(target)||!Mc.canSee(target))return;
+  int group=Modules.get("hit_burst").s("displayTargets").mode;
+  if(group!=2 && Mc.isPlayer(target)!=(group==0))return;
   var p=Mc.entityPos(target);long now=System.nanoTime();
   if(hits.size()>=4)hits.removeFirst();
   hits.addLast(new Hit(p[0],p[1]+Mc.entityHeight(target)*.62,p[2],now,(int)now,target));
  }
  static int tint(int rgb,double alpha){return (int)(Math.clamp(alpha,0,1)*255)<<24|rgb;}
+ private static void marker(Gx g,int mode,double x,double y,double r,double t,double fade,int n,boolean low,boolean glow){
+  if(mode==5){
+   double gap=r*(.66+.34*(1-t)*(1-t));
+   for(int i=0;i<4;i++){
+    double offset=(i%2==0?-1:1)*gap;
+    Sprites.draw(g,14+i,x+(i<2?offset:0),y+(i>=2?offset:0),r*.65,tint(0xff8823,fade));
+   }
+  }else if(mode==7){
+   if(glow)Sprites.draw(g,0,x,y,r*2,tint(0xffffff,Math.max(0,1-6*t)));
+   for(int i=0;i<n;i++){
+    double a=i*2.4,d=r*(.28+.72*(1-(1-t)*(1-t)))*(.55+(i%4)*.15);
+    Sprites.draw(g,18,x+d*Math.cos(a),y+d*Math.sin(a)+r*t*t*.34,4+6*fade,tint(i%4==0?0xffffff:0x62fcff,fade));
+   }
+  }else if(mode==8){
+   Sprites.draw(g,20,x,y+r*.85,r*(.8+t),tint(0xa8faff,fade*.85));
+  }else if(mode==10){
+   int steps=low?36:90;
+   for(int i=0;i<steps;i++){
+    double a=i*2*Math.PI/steps;
+    double u=x+r*.9*Math.cos(a),v=y+r*(1.65*Math.sin(a)+.26*Math.cos(3*a+t*6));
+    int color=Plates.mix(0xff65c8,0xffeb7a,.5+.5*Math.cos(a+t*3));
+    if(glow)Sprites.draw(g,0,u,v,r*.55,tint(color,fade*.65));
+    Sprites.draw(g,13,u,v,r*(low?.44:.24),tint(color,fade));
+   }
+  }else{
+   int c=mode==6?0xff95cf:mode==9?0xc591ff:0xf8fbff;
+   double cy=y+r*.24*Math.sin(6.28*t);
+   if(glow&&mode==11)Sprites.draw(g,0,x,cy,2*r,tint(c,fade*.78));
+   Sprites.draw(g,mode==11?21:19,x,cy,2.15*r,tint(c,fade));
+  }
+ }
  static void effects(Gx g){
+  SwordFrames.draw(g);
   if(!Modules.on("hit_burst")){if(!hits.isEmpty())hits.clear();return;}
   Sprites.warm(g);
   if(hits.isEmpty())return;
@@ -127,7 +77,7 @@ public final class Labels {
   int fps=GameApi.fps();
   boolean low=quality==1||quality==0&&fps>0&&fps<55;
   boolean glow=m.s("glow").bool,ring=m.s("ring").bool;
-  int[] pair=PAIRS[m.s("tint").mode];
+  int[] pair=SwordFrames.particles!=null?SwordFrames.particles:PAIRS[m.s("tint").mode];
   int budget=low?14:quality==2?72:36;
   int count=Math.min(hits.size(),low?1:quality==2?4:2);
   int n=Math.min((int)m.s("amount").num,budget/count);
@@ -137,14 +87,19 @@ public final class Labels {
    var iter=hits.descendingIterator();
    for(int index=0;index<count&&iter.hasNext();index++){
     Hit h=iter.next();
-    if(index>0&&mode==3)break;
-    if(!Mc.canSee(h.target))continue;
+    if(index>0&&(mode==3||mode>=5))break;
+    if(!GameApi.visible(h.target)||!Mc.canSee(h.target))continue;
     double t=Math.clamp((now-h.start)/life,0,1);
-    double[] p=mode==3?Mc.lerpPos(h.target):null;
-    var q=p==null?Mc.project(h.x,h.y,h.z):Mc.project(p[0],p[1]+Mc.entityHeight(h.target)*.58,p[2]);
+    var q=Mc.project(h.x,h.y,h.z);
     if(q==null)continue;
-    double r=Math.clamp(210/(1+Mc.distTo(h.target)),14,85)*radius;
+    double[] eye=Mc.eye();
+    double dx=h.x-eye[0],dy=h.y-eye[1],dz=h.z-eye[2];
+    double r=Math.clamp(210/(1+Math.sqrt(dx*dx+dy*dy+dz*dz)),14,85)*radius;
     double x=q[0],y=q[1],fade=(1-t*t)*(index==0?1:.48),spread=1-Math.pow(1-t,3);
+    if(mode>=5){
+     marker(g,mode,x,y,r,t,fade,n,low,glow);
+     continue;
+    }
     if(index==0&&ring&&t<.68){
      Sprites.draw(g,mode==2?5:2,x,y,2.2*r*spread,tint(pair[0],.52*(1-t/.68)));
     }
@@ -184,4 +139,3 @@ public final class Labels {
   }finally{g.pop();}
  }
 }
-

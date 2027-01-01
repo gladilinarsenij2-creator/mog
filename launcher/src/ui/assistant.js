@@ -1,260 +1,444 @@
-// Помощник Hit Launcher: понимает просьбы на русском, настраивает лаунчер и собирает сборки.
-// Работает целиком в лаунчере (правила, без серверов). Читы не ставит.
+'use strict';
+// Локальное распознавание в отдельном потоке. Сетевые действия доступны только в явных сценариях.
 (() => {
-  const log = () => $('#aiLog');
-  const norm = (t) => t.toLowerCase().replace(/ё/g, 'е');
-  let busy = false;
-
-  function say(html, who = 'bot') {
-    const d = document.createElement('div');
-    d.className = 'ai-msg ' + who;
-    d.innerHTML = html;
-    if (capture) { capture.push(d); return d; }
-    log().appendChild(d); log().scrollTop = 1e9;
-    return d;
-  }
-  // Помощник из игры (правый Shift): вопрос приходит через мост, ответ уходит обратно в игру
-  let capture = null;
-  async function askFromGame(text) {
-    capture = [];
-    try { await handle(text); } catch {}
-    const out = capture; capture = null;
-    const lines = [], acts = [];
-    for (const d of out) {
-      d.querySelectorAll('[data-ai]').forEach((b) => acts.push([b.textContent.trim(), b.dataset.ai]));
-      d.querySelectorAll('button').forEach((b) => b.remove());
-      d.querySelectorAll('br').forEach((b) => b.replaceWith('\n'));
-      const t = d.textContent.trim(); if (t) lines.push(t);
-    }
-    return { t: lines.join('\n') || 'Готово.', a: acts.slice(0, 6) };
-  }
-  api.onBridge?.(async (g) => {
-    if (!g || !Array.isArray(g.cmd)) return;
-    for (const c of g.cmd) if (typeof c === 'string' && c.startsWith('ai:')) { const r = await askFromGame(c.slice(3)); api.bridgeAi?.(r); }
-  });
-  function typing() { return say('<span class="ai-typing"><span></span><span></span><span></span></span>'); }
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  const COLORS = { красн: '#EF4444', зелен: '#22C55E', салатов: '#84CC16', голуб: '#38BDF8', син: '#3B82F6', бел: '#FFFFFF', черн: '#000000', желт: '#FACC15', оранж: '#F97316', розов: '#F472B6', фиолет: '#B56CFF', сирен: '#B56CFF' };
-  const KEYS = { колесик: 1002, колесо: 1002, 'мышь назад': 1003, 'боковая 1': 1003, 'мышь вперед': 1004, 'боковая 2': 1004, пробел: 32 };
-  const CHEATS = /чит|кил+[ао]?у?р|kill ?aura|x-?ray|икс ?рей|аим|aim ?bot|автоклик|autoclick|вх\b|wallhack|баритон|baritone|reach|ричи|антибот|fly ?hack|флай ?хак|nuker|esp\b|триггер ?бот|trigger ?bot|meteor|wurst|impact|aristois/;
-
-  const PACK_WORDS = [
-    ['pvp', /пвп|pvp|бедвар|bedwars|скай ?вар|skywars|дуэл|duel|кристал|анарх|фанти|holyworld|холи|рилли|reallyworld|funtime|сражен|драк/],
-    ['fps', /fps|фпс|оптимиз|слаб|лаг|тормоз|производит/],
-    ['beauty', /красив|шейдер|анимац|граф|атмосфер|эстет/],
-    ['survival', /выжив|survival|рецепт|ванил|строит/]
-  ];
-
-  function baseFrom(t) {
-    if (/26[.,]?2|26\b|новая/.test(t)) return 'fabric-26.2';
-    if (/1[.,]21|121|1\.21\.11/.test(t)) return 'fabric-1.21.11';
-    const sel = state.versions.find((v) => v.id === state.selected);
-    if (sel && sel.base) return sel.base;
-    return sel && /^fabric-(26\.2|1\.21\.11)$/.test(sel.id) ? sel.id : 'fabric-1.21.11';
-  }
-
-  async function refreshVersions() { const s = await api.getState(); state.versions = s.versions; state.selected = s.selected; renderVersions(); renderPacks(); }
-
-  function syncSettingsUI() {
-    try {
-      $('#ram').value = state.settings.ram; $('#ramVal').textContent = state.settings.ram + ' ГБ';
-      $('#deathMarks').checked = state.settings.deathMarks !== false;
-      $('#visualsToggle').checked = state.settings.visuals; $('#shadersToggle').checked = state.settings.shaders === true;
-      const on = (id, v) => $$('#' + id + ' button').forEach((b) => b.classList.toggle('on', b.dataset.val === v));
-      on('afterLaunch', state.settings.afterLaunch || 'stay'); on('fpsBoost', state.settings.fpsBoost || 'auto'); on('winMode', state.settings.fullscreen ? 'full' : 'window');
-    } catch {}
-  }
-  const saveSettings = () => { api.setState({ settings: state.settings }); syncSettingsUI(); };
-
-  async function buildPack(kind, base, extra = []) {
-    const names = { pvp: 'PvP', fps: 'FPS', beauty: 'красивую', survival: 'для выживания' };
-    const mc = base.replace('fabric-', '');
-    const list = (await api.packList()).find((p) => p.kind === kind);
-    say(`Собираю <b>${names[kind]} сборку</b> на <b>${mc}</b>. Только честные моды — никаких читов.\nВ сборке: ${list.mods.map(esc).join(', ')}${extra.length ? ', ' + extra.map(esc).join(', ') : ''}.\nПлюс то, что лаунчер ставит всегда: Sodium, Iris, мини-карта и меню MogLauncher.`);
-    const prog = say('Начинаю…');
-    const off = (d) => { if (d && d.text && d.text.startsWith('Помощник')) prog.textContent = d.text.replace('Помощник собирает: ', '⏳ '); };
-    api.onStatus(off);
-    try {
-      const r = await api.packBuild(kind, base, extra);
-      prog.innerHTML = `✅ Готово: <b>${esc(r.title)}</b> — поставил ${r.ok.length} модов.` + (r.skipped.length ? `\nПропустил (нет под ${mc}): ${r.skipped.map(esc).join(', ')}.` : '');
-      await refreshVersions();
-      say(`Сборка уже выбрана как версия. Жми «Играть» — или напиши «запусти».`).insertAdjacentHTML('beforeend', '<br><button class="ai-act" data-ai="запусти">▶ Запустить</button>');
-    } catch (e) { prog.textContent = '❌ Не получилось: ' + errText(e); }
-  }
-
-  // ---------- разбор просьбы ----------
-  async function handle(raw) {
-    const t = norm(raw.trim());
-    // кнопки помощника: «мод: id ключ значение» — меняет модуль прямо в запущенной игре
-    { const lines = raw.split(/\n|;|(?=мод:)/i).map((x) => x.trim()).filter((x) => /^мод:/i.test(x));
-      if (lines.length > 1) { let n = 0; for (const ln of lines) { const q = ln.match(/^мод:\s*([a-z0-9_]+)\s+([a-z0-9_]+)\s+(\S+)/i); if (q) { api.gameSet(q[1], q[2], q[3]); n++; } }
-        return say('✅ Применил конфиг: <b>' + n + '</b> настроек. В игре всё поменяется через секунду.'); } }
-    { const mm = raw.trim().match(/^мод:\s*([a-z0-9_]+)\s+([a-z0-9_]+)\s+(.+)$/i);
-      if (mm) { api.gameSet(mm[1], mm[2], mm[3].trim()); return say('✅ Готово — применится в игре через секунду. Если игра не запущена, изменение применится при следующем входе в мир.'); } }
-    const done = [];
-
-    if (CHEATS.test(t)) return say('Читы я не ставлю: за них банят, а в архивах «читов» часто вирусы. Могу собрать <b>честную PvP сборку</b> — зум, насыщение, частицы ударов, анимации и много FPS.').insertAdjacentHTML('beforeend', '<br><button class="ai-act" data-ai="собери пвп сборку">⚔ Собрать PvP сборку</button>');
-
-    if (/^(привет|здаров|хай|ку|hello|hi)\b/.test(t)) return say('Привет! Я помощник MogLauncher. Могу собрать сборку (PvP, FPS, красивую), поставить мод, настроить память, прицел, косметику, бинды. Просто напиши, что нужно.');
-    if (/что (ты )?умеешь|помощь|help|команды/.test(t)) return say('Примеры:\n• <b>собери сборку для пвп на 1.21.11</b>\n• <b>сборка для слабого пк</b>\n• <b>поставь мод appleskin</b>\n• <b>поставь 6 гб памяти</b>\n• <b>прицел красный точка</b>\n• <b>надень корону и крылья дракона</b>\n• <b>бинд колесико /home</b>\n• <b>ник Steve123</b>, <b>выбери 26.2</b>, <b>запусти</b>');
-
-    // сборка
-    const kind = (PACK_WORDS.find(([, re]) => re.test(t)) || [])[0];
-    if (kind && /сборк|модпак|собер|собрать|сделай|пак\b|моды для|подбери|найди/.test(t)) {
-      const extra = [...t.matchAll(/\+\s*([a-z0-9-]{3,40})/g)].map((m) => m[1]);
-      return buildPack(kind, baseFrom(t), extra);
-    }
-    // один мод
-    let m = t.match(/(?:постав|установ|скача|добав)\w*\s+мод\w*\s+([a-z0-9 _.-]{2,40})/);
-    if (m) {
-      const q = m[1].trim();
-      const p = say(`Ищу мод «${esc(q)}» на Modrinth…`);
-      try {
-        const r = await api.modsSearch(q, 0);
-        const hit = r.hits[0];
-        if (!hit) { p.textContent = 'Не нашёл такой мод под эту версию.'; return; }
-        if (CHEATS.test(norm(hit.title + ' ' + hit.desc))) { p.textContent = `«${hit.title}» похож на чит — не ставлю.`; return; }
-        const added = await api.installSlug(hit.slug);
-        p.innerHTML = `✅ Поставил <b>${esc(hit.title)}</b>${added.length > 1 ? ' + ' + added.slice(1).map(esc).join(', ') : ''}. Появится при следующем запуске.`;
-      } catch (e) { p.textContent = '❌ ' + errText(e); }
-      return;
-    }
-
-    // память
-    if ((m = t.match(/(\d{1,2})\s*(гб|gb|гиг|г\b)/)) && /памят|озу|ram|оператив|выдел|гб|gb/.test(t)) {
-      const v = Math.max(2, Math.min(16, +m[1])); state.settings.ram = v; done.push(`память: ${v} ГБ`);
-    }
-    // экран
-    if (/полн\w* экран|фулл?скрин|fullscreen/.test(t)) { state.settings.fullscreen = !/не |выкл|убер/.test(t); done.push(state.settings.fullscreen ? 'игра в полный экран' : 'игра в окне'); }
-    else if (/в окне|оконн/.test(t)) { state.settings.fullscreen = false; done.push('игра в окне'); }
-    // визуалы
-    if (/шейдер|реалист/.test(t)) { state.settings.shaders = !/выкл|убер|отключ|не надо/.test(t); done.push(state.settings.shaders ? 'шейдеры включены' : 'шейдеры выключены'); }
-    else if (/визуал/.test(t) && /выкл|убер|отключ|не надо/.test(t)) { state.settings.visuals = false; done.push('визуалы выключены'); }
-    else if (/визуал/.test(t) && /вкл|верни|включ/.test(t)) { state.settings.visuals = true; done.push('визуалы включены'); }
-    // метки смерти
-    if (/метк\w* смерт/.test(t)) { state.settings.deathMarks = !/убер|выкл|не |отключ|удал/.test(t); done.push(state.settings.deathMarks ? 'метки смерти показываются' : 'метки смерти убраны'); }
-    // после запуска
-    if (/закрыва|закрой лаунчер/.test(t)) { state.settings.afterLaunch = 'close'; done.push('лаунчер закроется после запуска'); }
-    else if (/сворачива|сверн/.test(t)) { state.settings.afterLaunch = 'minimize'; done.push('лаунчер свернётся после запуска'); }
-    // fps
-    if (/(макс|много|больше)\w* fps|(макс|много|больше)\w* фпс/.test(t)) { state.settings.fpsBoost = 'on'; done.push('FPS Boost включён'); }
-    // мини-карта
-    if (/мини-?карт/.test(t) && /выкл|убер|отключ|не надо|спрячь/.test(t)) { state.settings.minimap = false; done.push('мини-карта выключена (со следующего запуска)'); }
-    else if (/мини-?карт/.test(t) && /вкл|верни|включ|покажи/.test(t)) { state.settings.minimap = true; done.push('мини-карта включена'); }
-    if (done.length) saveSettings();
-    // открыть раздел
-    const pages = [['верси', 'versions'], ['мод', 'mods'], ['прицел', 'crosshair'], ['косметик', 'cosmetics'], ['настрой', 'settings'], ['бинд', 'binds'], ['новост', 'news']];
-    if (/^(открой|покажи|перейди)/.test(t)) { const pg = pages.find(([w]) => t.includes(w)); if (pg) { try { go(pg[1]); } catch {} return say('Открыл ✅'); } }
-    // скачать версию из каталога
-    if ((m = t.match(/(?:скача|установ|постав|добав)\w*\s+(?:верси\w*\s+)?(?:майн\w*\s+)?(\d\.\d{1,2}(?:\.\d{1,2})?|2\d\.\d(?:\.\d)?)/))) {
-      const ver = m[1], loader = /ванил|vanilla/.test(t) ? 'vanilla' : 'fabric';
-      const p = say(`Скачиваю ${esc(ver)} (${loader === 'fabric' ? 'Fabric' : 'Vanilla'})… это пара минут, прогресс на кнопке «Играть».`);
-      try { await api.catalogInstall(ver, loader); Object.assign(state, await api.getState()); renderVersions(); p.innerHTML = `✅ Версия <b>${esc(ver)}</b> скачана и выбрана — жми «Играть».`; }
-      catch (e) { p.textContent = '❌ ' + errText(e); }
-      return;
-    }
-
-    // прицел
-    if (/прицел/.test(t)) {
-      await loadCrosshair();
-      const col = Object.keys(COLORS).find((k) => t.includes(k));
-      if (col) { const h = COLORS[col]; ch.red = parseInt(h.slice(1, 3), 16); ch.green = parseInt(h.slice(3, 5), 16); ch.blue = parseInt(h.slice(5, 7), 16); done.push('цвет прицела'); }
-      if (/крест/.test(t) && /точк/.test(t)) { ch.style = 0; ch.dot = true; done.push('крест с точкой'); }
-      else if (/точк/.test(t)) { ch.style = 1; done.push('точка'); }
-      else if (/круг/.test(t)) { ch.style = 2; done.push('круг'); }
-      else if (/квадрат/.test(t)) { ch.style = 3; done.push('квадрат'); }
-      else if (/крест/.test(t)) { ch.style = 0; done.push('крест'); }
-      if (/csgo-/.test(t)) { const m2 = raw.match(/CSGO(-[A-Za-z0-9]{5}){5}/); if (m2 && importCs2(m2[0])) done.push('код CS2'); }
-      if ((m = t.match(/(размер|длин)\w*\s*(\d+(?:[.,]\d)?)/))) { ch.length = Math.min(10, +m[2].replace(',', '.')); done.push('длина ' + ch.length); }
-      if (/тонк/.test(t)) { ch.thickness = 0.5; done.push('тонкий'); } if (/толст|жирн/.test(t)) { ch.thickness = 1.5; done.push('толстый'); }
-      if (/выкл|убер|отключ/.test(t)) { ch.enabled = false; done.push('свой прицел выключен'); } else ch.enabled = true;
-      saveCrosshair();
-    }
-    // косметика
-    const wantsCos = /надень|надеть|косметик|плащ|корон|нимб|рожк|рога|ушк|крыл|сними/.test(t);
-    if (wantsCos) {
-      await loadCosmetics();
-      const off = /сними|убер/.test(t);
-      if (/корон/.test(t)) { cos.hat = off ? 'none' : 'crown3d'; done.push(off ? 'корона снята' : 'корона'); }
-      else if (/нимб/.test(t)) { cos.hat = off ? 'none' : 'halo3d'; done.push('нимб'); }
-      else if (/рожк|рога/.test(t)) { cos.hat = off ? 'none' : 'horns'; done.push('рожки'); }
-      else if (/ушк|ушки/.test(t)) { cos.hat = off ? 'none' : 'cat_ears'; done.push('кошачьи ушки'); }
-      else if (/шляп|china|чайна/.test(t)) { cos.hat = off ? 'none' : 'china_hat'; done.push('китайская шляпа'); }
-      if (/крыл/.test(t)) { cos.back = off ? 'none' : /дракон|демон|темн/.test(t) ? 'dragon_wings' : 'angel_wings'; done.push(off ? 'крылья сняты' : cos.back === 'dragon_wings' ? 'крылья дракона' : 'крылья ангела'); }
-      const capes = [['галакт', 'galaxy'], ['плам', 'flame'], ['огн', 'flame'], ['лед', 'ice'], ['изумруд', 'emerald'], ['закат', 'sunset'], ['moglauncher', 'moglauncher'], ['мог', 'moglauncher']];
-      if (/плащ/.test(t)) { const c = capes.find(([w]) => t.includes(w)); cos.cape = off ? 'none' : c ? c[1] : cos.cape; done.push('плащ'); }
-      api.setCosmetic(cos); renderCosmetics();
-    }
-    // бинд
-    if ((m = raw.match(/бинд\w*\s+(.+?)\s+(\/\S.*)$/i))) {
-      const k = norm(m[1]); let code = KEYS[k], label = k;
-      if (code == null && /^[a-zа-я]$/i.test(k) && /[a-z]/i.test(k)) { code = k.toUpperCase().charCodeAt(0); label = k.toUpperCase(); }
-      if (code == null && /^f(\d{1,2})$/.test(k)) { code = 289 + +k.slice(1); label = k.toUpperCase(); }
-      if (code == null && /^\d$/.test(k)) { code = 48 + +k; label = k; }
-      if (code == null) say(`Не понял клавишу «${esc(m[1])}». Можно: буква (R), цифра, F1–F12, колесико, мышь назад/вперед.`);
-      else { state.binds = state.binds || []; state.binds.push({ code, key: codeLabel(code) || label, text: m[2].trim() }); saveBinds(); renderBinds(); done.push(`бинд ${codeLabel(code)} → ${m[2].trim()}`); }
-    }
-    // ник
-    if ((m = raw.match(/ник\w*\s+(?:на\s+)?([A-Za-z0-9_]{3,16})\b/))) { await useNick(m[1]); done.push('ник ' + m[1]); }
-    // версия
-    if (/(выбер|постав|смени|включ)\w*\s+(верси\w*\s*)?(26|1\.?21|1\.?16)/.test(t) && !/мод|сборк/.test(t)) {
-      const id = /26/.test(t) ? 'fabric-26.2' : /1\.?21/.test(t) ? 'fabric-1.21.11' : /ванил/.test(t) ? 'vanilla-1.16.5' : 'fabric-1.16.5';
-      await selectVersion(id); done.push('версия ' + state.versions.find((v) => v.id === id).title);
-    }
-    // запуск
-    if (/^(запусти|играть|запуск|погнали|старт)/.test(t) || /запусти (игру|майн)/.test(t)) {
-      if (done.length) say('Сделал: ' + done.map(esc).join(', ') + '.');
-      say('Запускаю игру ▶'); go('home'); launch(); return;
-    }
-
-    if (done.length) return say('✅ Сделал: <b>' + done.map(esc).join('</b>, <b>') + '</b>.');
-    // база знаний: ищем самый подходящий ответ
-    const kb = (window.MOG_KB || []).concat(window.MOG_KB_EXTRA || [], window.MOG_KB_ACT || [], window.MOG_KB_CFG || []);
-    let best = null, bestScore = 0;
-    const doIt = /(убер|сдела|постав|включ|выключ|верн|смени|измени|увелич|уменьш|скрой|покаж)/.test(t);
-    for (const e of kb) { const sc = e.k.reduce((n, w) => n + (t.includes(w) ? w.length : 0), 0) + (doIt && e.act && e.k.some((w) => t.includes(w)) ? 6 : 0); if (sc > bestScore) { bestScore = sc; best = e; } }
-    if (best && bestScore >= 3) {
-      const el = say(best.a);
-      if (best.act) el.insertAdjacentHTML('beforeend', '<br>' + best.act.map(([l, c]) => `<button class="ai-act" data-ai="${esc(c)}">${esc(l)}</button>`).join(' '));
-      return;
-    }
-    if (raw.trim().length > 3) {
-      const el = say('Точного ответа у меня нет 🤔 Могу поискать в интернете или попробуй сказать по-другому.');
-      el.insertAdjacentHTML('beforeend', `<br><button class="ai-act" data-web="${esc(raw.trim())}">🔎 Найти в интернете</button>`);
-      el.querySelector('[data-web]').onclick = (ev) => api.openUrl('https://yandex.ru/search/?text=' + encodeURIComponent('Minecraft ' + ev.currentTarget.dataset.web));
-      return;
-    }
-    say('Не совсем понял 🤔 Попробуй так: «собери сборку для пвп», «поставь мод appleskin», «6 гб памяти», «прицел красная точка», «надень крылья дракона». Напиши «что умеешь» — покажу всё.');
-  }
-
-  async function send(text, label) {
-    if (busy || !text.trim()) return;
-    busy = true;
-    say(esc(label || text), 'me');
-    const ty = typing(); await wait(350); ty.remove();
-    try { await handle(text); } catch (e) { say('❌ ' + errText(e)); }
-    busy = false;
-  }
-
-  function renderPacks() {
-    const packs = state.versions.filter((v) => v.pack);
-    $('#aiPacks').innerHTML = packs.length ? packs.map((p) => `<div class="ai-pack ${p.id === state.selected ? 'sel' : ''}"><div class="grow"><b>${esc(p.title)}</b><small>${esc(p.subtitle)}</small></div>
-      <button data-pplay="${p.id}">${p.id === state.selected ? '✔' : 'Выбрать'}</button><button data-pdel="${p.id}" title="Убрать из списка">✕</button></div>`).join('')
-      : '<p class="hint">Пока нет. Попроси: «собери сборку для пвп».</p>';
-    $$('[data-pplay]').forEach((b) => (b.onclick = async () => { await selectVersion(b.dataset.pplay); renderPacks(); }));
-    $$('[data-pdel]').forEach((b) => (b.onclick = async () => { await api.packRemove(b.dataset.pdel); await refreshVersions(); }));
-  }
-
-  let inited = false;
-  window.initAssistant = function () {
-    if (inited) return; inited = true;
-    const chips = ['Собери PvP сборку', 'Сборка для слабого ПК', 'Красивая сборка на 26.2', 'Поставь 6 ГБ памяти', 'Прицел красная точка', 'Надень корону и крылья', 'Что умеешь?'];
-    $('#aiChips').innerHTML = chips.map((c) => `<button data-ai="${esc(c)}">${esc(c)}</button>`).join('');
-    $('#aiForm').onsubmit = (e) => { e.preventDefault(); const v = $('#aiText').value; $('#aiText').value = ''; send(v); };
-    document.addEventListener('click', (e) => { const b = e.target.closest('[data-ai]'); if (b) send(b.dataset.ai, b.textContent); });
-    say(`Привет${state.account ? ', <b>' + esc(state.account.name) + '</b>' : ''}! Я помощник Hit Launcher 🤖\nМогу собрать сборку под PvP (только честные моды), поставить мод, настроить память, прицел, косметику и бинды. Напиши, что нужно, или нажми подсказку снизу.`);
-    renderPacks();
+  const panel=document.getElementById('page-assistant');
+  if(!panel||typeof HitIntent==='undefined')return;
+  const $a=selector=>panel.querySelector(selector);
+  const el=(parent,tag,cls,text)=>{
+    const node=document.createElement(tag);node.className=cls||'';
+    if(text!=null)node.textContent=text;
+    parent?.append(node);return node;
   };
-  if (state) window.initAssistant();
+  const button=(parent,txt,fn,cls='ai-act')=>{
+    const b=el(parent,'button',cls,txt);b.type='button';
+    b.onclick=async()=>{if(b.disabled)return;try{await fn(b);}catch(e){issue(e);}};return b;
+  };
+  const shapes={
+    star:'M4 13c6-1 7-3 8-9 1 6 2 8 8 9-6 1-7 3-8 9-1-6-2-8-8-9Z M19 2v5 M16.5 4.5h5',
+    send:'M12 19V5m-6 6 6-6 6 6',go:'M6 18 18 6M8 6h10v10',plus:'M4 12h16M12 4v16',
+    cube:'m12 2 9 5v10l-9 5-9-5V7Zm9 5-9 5-9-5m9 5v10',
+    blade:'m4 20 4-4m-3-3 6 6m-3-6L18 3l3-.2-.3 3.2L11 16',
+    pulse:'M2 12h5l3-8 4 16 3-8h5',
+    focus:'M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4M9 21H5a2 2 0 0 1-2-2v-4M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+    glass:'M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4'
+  };
+  function icon(key){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+    const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',shapes[key]);svg.append(p);return svg;
+  }
+  let worker=null,local=null,serial=0,mode='Подготовка',online=false,active=false,prev='',gamePrev='';
+  let live=null,mirror=null,memory={},lastChange=null;
+  const tasks=[];
+  const requests=new Map();
+  function useLocal(){
+    worker?.terminate();worker=null;local??=HitIntent.create(window);local.init();
+    mode='Локально';markReady();
+    for(const [id,r] of requests){clearTimeout(r.timer);r.done(local.answer(...r.args));requests.delete(id);}
+  }
+  function markReady(){online=true;const node=$a('.ai-mode');if(node)node.textContent=mode;}
+  function prepare(){
+    if(worker||local)return;
+    try{
+      worker=new Worker(new URL('ai-engine.js',document.baseURI));
+      worker.onerror=e=>{e.preventDefault();useLocal();};
+      worker.onmessage=({data})=>{
+        if(data.ready){mode='Локально';markReady();return;}
+        const r=requests.get(data.id);if(!r)return;
+        if(data.error){useLocal();return;}
+        clearTimeout(r.timer);requests.delete(data.id);r.done(data.answer);
+      };
+    }catch{useLocal();}
+  }
+  async function infer(text,context,last){
+    prepare();
+    if(local)return local.answer(text,context,last);
+    return new Promise(done=>{
+      const id=++serial;
+      const timer=setTimeout(()=>{if(requests.has(id))useLocal();},5000);
+      requests.set(id,{done,timer,args:[text,context,last]});
+      try{worker.postMessage({id,text,context,prev:last});}catch{useLocal();}
+    });
+  }
+  const gameBusy=()=>typeof gameRunning!=='undefined'&&gameRunning;
+  const profile=()=>state.versions.find(v=>v.id===state.selected)||{};
+  async function xaeroSetting(s){
+    if(typeof s.minimap==='boolean')return s.minimap;
+    try{return !!(await api.mapInfo()).enabled;}catch{return false;}
+  }
+  async function context(){
+    let glass,error='';
+    try{
+      glass=await api.live('read');
+      glass.values=GlassConfig.validate(glass.values);
+    }catch(e){glass=null;error=errorText(e);}
+    const v=profile(),s=state.settings||{};
+    const server=state.servers?.find(x=>typeof serverInfo!=='undefined'&&serverInfo[x.ip]?.online&&Number.isFinite(serverInfo[x.ip].ping));
+    const ping=server?'Последнее измерение · '+server.name+' · '+Math.round(serverInfo[server.ip].ping)+' мс.':'';
+    const ctx={version:{id:v.id,title:v.title,mc:v.mc,loader:v.loader,java:v.java,base:v.base},
+      versions:state.versions.map(i=>({id:i.id})),settings:{ram:s.ram,fpsBoost:s.fpsBoost||'auto',visuals:!!s.visuals,fullscreen:!!s.fullscreen,shaders:!!s.shaders,minimap:await xaeroSetting(s),deathMarks:s.deathMarks!==false,afterLaunch:s.afterLaunch||'stay'},
+      nick:state.account?.name,appVersion:state.appVersion,glass:glass?.values,ping};
+    return {ctx,glass,error};
+  }
+  function scrub(t){
+    if(/(?:^|\s)\/(?:login|register|reg|l|password|changepassword)\s+|(?:пароль|токен|password|ключ доступа|bearer)\s*(?:[:=]|\s)\s*\S{5,}|HIT1-[a-zA-Z0-9._-]{8,}/i.test(t))return '';
+    return t.slice(0,600);
+  }
+  function scroll(){const root=$a('#aiLog');if(root)root.scrollTop=root.scrollHeight;}
+  function say(text,me=false){
+    const log=$a('#aiLog');
+    $a('.ai-welcome')?.remove();
+    const item=el(log,'div','ai-msg '+(me?'me':'bot'));
+    if(!me)el(item,'span','ai-mini').append(icon('star'));
+    el(item,'p','ai-body',text);
+    while(log.childElementCount>70)log.firstElementChild.remove();
+    scroll();return item;
+  }
+  const errorText=e=>String(e?.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'').slice(0,290);
+  function issue(e){return say('Не удалось выполнить действие. '+errorText(e));}
+  function navigate([type,id]){
+    if(type==='page'&&document.getElementById('page-'+id))go(id);
+    else if(type==='studio'){hitStudio.tab=id;hitStudio.open();}
+    else if(type==='folder'){if(id==='mods')api.openMods();else if(id==='game')api.openGame();else api.openFolder();}
+  }
+  function applyUI(){
+    const s=state.settings;
+    const one=(id,fn)=>{const n=document.getElementById(id);if(n)fn(n);};
+    one('ram',n=>n.value=s.ram);one('ramVal',n=>n.textContent=s.ram+' ГБ');
+    for(const [id,val] of Object.entries({minimapOn:s.minimap!==false,deathMarks:s.deathMarks!==false,visualsToggle:!!s.visuals,shadersToggle:!!s.shaders}))one(id,n=>n.checked=val);
+    for(const [id,val] of Object.entries({afterLaunch:s.afterLaunch||'stay',fpsBoost:s.fpsBoost||'auto',winMode:s.fullscreen?'full':'window'}))
+      one(id,n=>n.querySelectorAll('button[data-val]').forEach(b=>b.classList.toggle('on',b.dataset.val===val)));
+    info();
+  }
+  async function execute(op,source){
+    const d=op.data;
+    const now=await api.getState();
+    if(now.selected!==source.ctx.version.id||now.selected!==state.selected)throw Error('Профиль сменился. Повтори запрос для выбранной версии.');
+    if(gameBusy()&&['cfg','mod','pack','download','launch','version'].includes(op.kind))throw Error('Сначала закрой игру.');
+    switch(op.kind){
+      case 'settings':{
+        for(const k of Object.keys(d)){
+          const value=k==='minimap'?await xaeroSetting(now.settings):now.settings[k]??({deathMarks:true,afterLaunch:'stay',fpsBoost:'auto'})[k]??false;
+          if(value!==source.ctx.settings[k])throw Error('Настройки изменились. Запроси новый предпросмотр.');
+        }
+        const changed={...now.settings,...d};
+        if(d.afterLaunch)changed.closeOnLaunch=false;
+        if(!await api.setState({settings:changed}))throw Error('Не удалось записать настройки.');
+        Object.assign(state.settings,changed);applyUI();
+        if(typeof refreshMap==='function' && (d.minimap!==undefined || d.visuals!==undefined))await refreshMap();
+        return 'Настройки сохранены. Параметры игры вступят в силу при следующем запуске.';
+      }
+      case 'live':{
+        const g=source.glass;
+        if(!g?.ready)throw Error('Нет связи с игровым профилем. Повтори запрос после загрузки мира.');
+        const before=GlassConfig.validate(g.values);
+        const result=await api.live('apply',{id:g.id,before,changes:d});
+        const values=GlassConfig.validate(result.values);
+        if(result.id!==g.id||Object.keys(d).some(k=>d[k]!==values[k]))throw Error('Новые параметры не подтверждены. Проверь их в меню правого Shift.');
+        try{localStorage.setItem('hit.glass.active',JSON.stringify(values));}catch{}
+        lastChange={id:g.id,after:d,before:Object.fromEntries(Object.keys(d).map(k=>[k,before[k]]))};
+        try{await HitGlass.sync();}catch{}
+        return result.message||(result.running?'Применено в игре.':'Сохранено в профиле. Изменения появятся при запуске игры.');
+      }
+      case 'cfg':{
+        const config=HitConfig.validate(HitConfig.scene(d));
+        await api.studio('apply',config);hitStudio.cfg=structuredClone(config);
+        return 'Сохранён профиль «'+config.misc.name+'». Настройки управления оставлены без изменений.';
+      }
+      case 'pack':{
+        const result=await api.packBuild(d.kind,d.base,d.extra);
+        Object.assign(state,await api.getState());renderVersions();info();
+        return 'Сборка «'+result.title+'» выбрана. Установлено модов — '+result.ok.length+'.'+(result.skipped.length?' Пропущены '+result.skipped.join(', ')+'.':'');
+      }
+      case 'removePack':
+        await api.packRemove(d);Object.assign(state,await api.getState());renderVersions();info();return 'Убрал сборку из списка.';
+      case 'mod':{
+        const installed=await api.modsInstall(d.id);
+        if(!installed?.length)return 'Modrinth не подтвердил установку мода. Проверь раздел «Моды».';
+        return 'Установлено · '+installed.join(', ')+'. Изменения появятся при запуске игры.';
+      }
+      case 'version':
+        if(!now.versions.some(x=>x.id===d))throw Error('Такой версии нет в списке.');
+        await selectVersion(d);info();return 'Выбран профиль «'+profile().title+'».';
+      case 'download':
+        await api.catalogInstall(d.mc,d.type);Object.assign(state,await api.getState());renderVersions();info();return 'Файлы версии '+d.mc+' установлены.';
+      case 'launch':
+        go('home');await launch();return '';
+      case 'nick':
+        await useNick(d);if(state.account?.name!==d)throw Error('Проверь ник в разделе аккаунта.');return 'Текущий офлайн-ник — '+d+'.';
+      case 'bind':{
+        const list=[...(now.binds||[])];
+        if(list.some(x=>x.code===d.code))throw Error('Эта клавиша уже занята. Измени назначение в разделе «Бинды».');
+        list.push(d);await api.setState({binds:list});state.binds=list;renderBinds();return 'Клавиша '+d.key+' назначена.';
+      }
+      case 'cosmetic':{
+        const next={...(await api.getCosmetic()),...d};
+        await api.setCosmetic(next);cos=next;state.settings.cosmetic={...next};renderCosmetics();return 'Косметика обновлена.';
+      }
+      case 'crosshair':{
+        const old=await api.getCrosshair(),next={...CH_DEFAULT,...(old?.length!=null?old:{}),...d};
+        clearTimeout(chSaveT);await api.setCrosshair(next);ch=next;renderCrosshair();return 'Настройки прицела сохранены.';
+      }
+      case 'module':
+        if(!gameBusy())throw Error('Открой мир Minecraft и повтори запрос.');
+        for(const [name,key,value] of d)api.gameSet(name,key,value);
+        return 'Передал параметры в игру. Результат можно посмотреть в меню модулей.';
+      default:throw Error('Эта команда недоступна.');
+    }
+  }
+  // Храним только последние задачи текущего диалога в памяти окна.
+  function renderTasks(){
+    const list=$a('.ai-tasks');
+    list.replaceChildren();list.hidden=!tasks.length;
+    if(!tasks.length)return;
+    const heading=el(list,'div','ai-task-head','Задачи');
+    el(heading,'span','',String(tasks.length));
+    const group=el(list,'div','ai-task-list');
+    for(const task of tasks){
+      const row=button(group,'',()=>{
+        if(task.anchor.isConnected)task.anchor.scrollIntoView({block:'nearest',behavior:'smooth'});
+      },'ai-task');
+      row.title=task.title;row.dataset.phase=task.phase;
+      el(row,'span','',task.title);
+      el(row,'small','',({waiting:'Ждёт подтверждения',writing:'Выполняется',done:'Выполнено',failed:'Ошибка',cancelled:'Отменено'})[task.phase]);
+    }
+  }
+  function track(source,root,op){
+    const task={title:source.query||op.label,phase:'waiting',anchor:root};
+    tasks.unshift(task);
+    if(tasks.length>6)tasks.pop();
+    renderTasks();
+    return task;
+  }
+  function clearLive(phase='cancelled'){
+    if(!live)return;
+    const {bar,task}=live;
+    for(const b of bar.querySelectorAll('button'))b.disabled=true;
+    task.phase=phase;live=null;renderTasks();
+  }
+  function working(on){
+    active=on;
+    const btn=$a('#aiForm button');
+    if(btn)btn.disabled=on;
+    const root=$a('#aiLog');
+    if(root)root.setAttribute('aria-busy',String(on));
+    $a('.ai-new').disabled=on;
+  }
+  function drawPreview(root,rows,note){
+    const box=el(root,'div','ai-diff');
+    const table=el(box,'table');
+    table.setAttribute('aria-label','Предпросмотр изменений');
+    const heading=el(el(table,'thead'),'tr');
+    for(const label of ['Параметр','Сейчас','После'])el(heading,'th','',label);
+    const body=el(table,'tbody');
+    for(const row of rows){
+      const tr=el(body,'tr');
+      for(const field of row)el(tr,'td','',field);
+    }
+    if(note)el(box,'div','ai-note',note);
+  }
+  function gameReply(plan,source){
+    const g=source.glass;
+    if(!g)return HitIntent.choice(source.error||'Для оформления выбери встроенный профиль Fabric и включи «Визуалы».',HitIntent.route(['page','versions']));
+    if(!g.ready)return HitIntent.choice('Игра открыта, но ещё не подтвердила доступ к настройкам. Войди в мир с включёнными визуалами Hit и повтори запрос.',HitIntent.ask(source.query));
+    if(!Object.keys(plan.changes).length)return HitIntent.choice(plan.answer);
+    const rows=HitGameIntent.rows(g.values,plan.changes);
+    const note=g.running?'Игра открыта. Дождись подтверждения от Hit.':'Игра закрыта. Сохраню параметры в профиле для следующего запуска.';
+    return {text:plan.answer,rows,note,buttons:[{kind:'live',label:'Применить в игре',data:plan.changes}]};
+  }
+  function show(reply,source){
+    const root=say(reply.text);
+    if(reply.rows?.length)drawPreview(root,reply.rows,reply.note);
+    const bar=el(root,'div','ai-replies');
+    for(const op of reply.buttons||[]){
+      if(op.kind==='route'){
+        const b=button(bar,op.label,()=>navigate(op.data),'ai-act ai-jump');
+        b.append(icon('go'));
+      }else if(op.kind==='ask')button(bar,op.label,()=>send(op.data));
+      else{
+        clearLive();
+        const task=track(source,root,op);
+        live={bar,task,op,source};
+        button(bar,op.label,async()=>{
+          if(active||live?.bar!==bar)return;
+          clearLive('writing');working(true);
+          const line=say(op.kind==='live'&&source.glass.running?'Жду подтверждения от игры…':'Выполняю…');mirror=line.querySelector('p');
+          try{
+            const done=await execute(op,source);
+            if(done)mirror.textContent=done;else line.remove();
+            task.phase='done';
+            if(op.kind==='live'){
+              const applied=lastChange;
+              button(el(line,'div','ai-replies'),'Вернуть как было',()=>send('Верни предыдущие значения',applied),'ai-act ai-undo');
+            }
+          }catch(e){
+            line.remove();task.phase='failed';
+            const error=issue(e);
+            if(source.query&&op.kind==='live'&&!source.undo)button(el(error,'div','ai-replies'),'Обновить предпросмотр',()=>send(source.query),'ai-act ai-retry');
+          }
+          finally{working(false);mirror=null;renderTasks();scroll();}
+        },'ai-act ai-yes');
+        button(bar,'Отмена',()=>{if(live?.bar===bar){clearLive();say('Отменено. Ничего не изменилось.');}},'ai-act ai-cancel');
+      }
+    }
+    scroll();
+  }
+  async function answer(clean,data){
+    memory.profile=data.ctx;
+    if(data.undo){
+      const old=data.undo;
+      if(old.id!==data.glass?.id||Object.keys(old.after).some(k=>data.glass.values[k]!==old.after[k]))
+        return HitIntent.choice('Профиль или его настройки изменились. Я не стал перезаписывать новые значения. Запроси их ещё раз.');
+      return gameReply(HitGameIntent.proposal(data.glass.values,old.before,'Можно вернуть предыдущие значения.'),data);
+    }
+    const plan=HitGameIntent.inspect(clean,data.ctx.glass,memory);
+    if(plan){
+      if(memory.topic)prev=memory.topic;
+      if(plan.preview||plan.answer.startsWith('Параметры уже настроены')||plan.answer.startsWith('Не удалось прочитать настройки Hit'))return gameReply(plan,data);
+      return HitIntent.choice(plan.answer);
+    }
+    const reply=await infer(clean,data.ctx,prev);
+    if(reply.topic){prev=reply.topic;HitGameIntent.remember(memory,prev);}
+    memory.lastAnswer=reply.text;
+    const op=reply.buttons.find(o=>!['route','ask'].includes(o.kind));
+    if(op?.kind==='glass'||op?.kind==='glassPreset'){
+      if(!data.glass)return gameReply(null,data);
+      const changes=op.kind==='glassPreset'?GlassConfig.preset(op.data):op.data;
+      return gameReply(HitGameIntent.proposal(data.glass.values,changes),data);
+    }
+    if(op?.kind==='settings'){
+      const changed=Object.fromEntries(Object.entries(op.data).filter(([k,v])=>v!==data.ctx.settings[k]));
+      if(!Object.keys(changed).length)return HitIntent.choice('В профиле уже заданы эти настройки.');
+      op.data=changed;
+      reply.rows=HitIntent.diff(data.ctx.settings,changed);
+      reply.text='Предлагаю изменить настройки лаунчера.';
+      reply.note='Изменения вступят в силу при следующем запуске.'+
+        (changed.deathMarks===false?' Старые метки смерти Xaero могут быть удалены.':'')+
+        (changed.shaders&&!(changed.visuals??data.ctx.settings.visuals)?' Для шейдеров также понадобятся визуалы.':'');
+    }
+    return reply;
+  }
+  async function send(text,undo=null){
+    if(active||!text?.trim())return;
+    if(text.trim().length>600){say('Сократи запрос до 600 символов, чтобы я учёл его целиком.');return;}
+    const clean=scrub(text.trim());
+    if(!clean){say('Не отправляй пароли, ключи или токены. Спроси ещё раз без личных данных.');return;}
+    const normalized=HitIntent.clean(clean).replace(/[.!]+$/,'');
+    say(clean,true);
+    if(live&&/^(?:да|согласен|хорошо|применяй|давай|примени|подтверждаю|ок)$/.test(normalized)){
+      say('Для подтверждения нажми «'+live.op.label+'» под предложением.');return;
+    }
+    if(live&&/^(?:нет|отмена|отмени|отставить|отмени задачу|не надо|не применяй|не меняй|ничего не меняй|стоп|передумал[а]?)$/.test(normalized)){
+      clearLive();say('Отменено. Ничего не изменилось.');return;
+    }
+    clearLive();working(true);
+    const line=say('Сверяю с профилем…');line.classList.add('ai-thinking');
+    try{
+      const data=await context();
+      data.query=clean;
+      data.undo=undo||(/^(?:верни (?:предыдущие значения|как было)|откати|отмени (?:последнее изменение|изменения))$/.test(normalized)?lastChange:null);
+      const reply=await answer(clean,data);
+      if(reply.lookup){
+        if(data.ctx.version.loader!=='fabric')throw Error('Выбери Fabric для установки модов.');
+        const search=await api.modsSearch(reply.lookup,0);
+        const hit=search?.hits?.find(x=>x.slug?.toLowerCase()===reply.lookup)||search?.hits?.[0];
+        if(!hit)throw Error('Такого мода для выбранной версии нет.');
+        if(HitIntent.cheat.test(hit.title+' '+hit.slug+' '+hit.desc))throw Error('Для этого мода автоматическая установка недоступна.');
+        const id=hit.id||hit.project_id;
+        if(!/^[a-zA-Z0-9_-]+$/.test(id||''))throw Error('Нет идентификатора мода.');
+        reply.text='Установить «'+hit.title+'» с Modrinth для '+data.ctx.version.mc+'?\n'+String(hit.desc||'').slice(0,180);
+        reply.buttons=[{kind:'mod',label:'Установить',data:{id}}];
+      }
+      const pack=reply.buttons.find(o=>o.kind==='pack');
+      if(pack){
+        const list=(await api.packList()).find(o=>o.kind===pack.data.kind);
+        if(!list)throw Error('Этот набор недоступен.');
+        reply.text+='\n\n'+list.title+' · '+[...list.mods,...pack.data.extra].join(', ');
+      }
+      line.remove();show(reply,data);
+      if(reply.open)navigate(reply.open);
+    }catch(e){line.remove();issue(e);}
+    finally{working(false);scroll();}
+  }
+  function info(){
+    if(!state||!$a('.ai-summary'))return;
+    const values=$a('.ai-summary');values.replaceChildren();
+    const v=profile(),s=state.settings;
+    el(values,'div','ai-over','Текущий профиль');
+    const title=el(values,'h3','ai-version');title.append(icon('cube'));
+    el(title,'span','',v.pack?v.title:((v.loader==='fabric'?'Fabric ':'')+(v.mc||v.title||'—')));
+    for(const [name,detail] of [['Память',s.ram+' ГБ'],['Визуалы',s.visuals?'Вкл.':'Выкл.'],['Шейдеры',s.shaders?'Вкл.':'Выкл.'],['FPS Boost',({on:'Вкл.',off:'Выкл.',auto:'Авто'})[s.fpsBoost]||'Авто']]){
+      const row=el(values,'div','ai-data');el(row,'span','',name);el(row,'b','',detail);
+    }
+    const jump=button(values,'Открыть настройки',()=>go('settings'),'ai-config');jump.append(icon('go'));
+    const packs=$a('#aiPacks');packs.replaceChildren();
+    const list=state.versions.filter(v=>v.pack);
+    if(!list.length){el(packs,'p','', 'Подбери моды под свою игру.');}
+    for(const p of list){
+      const row=el(packs,'div','ai-pack');
+      const select=button(row,p.title,async()=>{if(!active){await selectVersion(p.id);info();}},p.id===state.selected?'ai-picked':'');
+      select.title=p.title;
+      const close=button(row,'×',async()=>{if(!active){clearLive();show(HitIntent.choice('Убрать «'+p.title+'» из списка?',{kind:'removePack',label:'Убрать',data:p.id}),await context());}});
+      close.title='Убрать из списка';
+    }
+    const create=button(packs,'Подобрать сборку',()=>send('Какие сборки доступны?'),'ai-config');create.append(icon('plus'));
+  }
+  function reset(){
+    if(active)return;
+    prev='';memory={};lastChange=null;clearLive();tasks.length=0;renderTasks();
+    const log=$a('#aiLog');log.replaceChildren();
+    const hello=el(log,'div','ai-welcome');
+    el(hello,'span','ai-gem').append(icon('star'));
+    el(hello,'h3','', 'С чего начнём?');
+    el(hello,'p','', 'Можно задать вопрос или поменять сразу несколько настроек игры.');
+    const items=el(hello,'div','ai-examples');
+    for(const [symbol,label,prompt] of [
+      ['blade','Мастерская меча','Как открыть конструктор мечей?'],['glass','Настроить стекло','Сделай интерфейс синим и поставь прозрачность 40%'],
+      ['pulse','Поднять FPS','Как поднять FPS?'],['focus','Настроить карту','Включи мини-карту справа вверху, сделай её размер 110% и отключи след']]){
+      const b=button(items,label,()=>send(prompt),'ai-example');b.prepend(icon(symbol));b.append(icon('go'));
+    }
+    $a('#aiText').value='';
+  }
+  let inited=false;
+  window.initAssistant=()=>{
+    if(inited||!state||(typeof hasGame==='function'&&!hasGame()))return;
+    inited=true;
+    const heading=$a('.page-title');heading.replaceChildren();
+    el(heading,'span','', 'Помощник Hit');
+    el(heading,'span','ai-mode',mode);
+    const add=button(heading,'Новый диалог',()=>{reset();$a('#aiText').focus();},'ai-new');add.prepend(icon('plus'));
+    const form=$a('#aiForm'),input=$a('#aiText'),sendButton=form.querySelector('button');
+    input.maxLength=600;input.placeholder='Спроси про игру или попроси изменить настройки…';input.setAttribute('aria-label','Вопрос помощнику');
+    sendButton.replaceChildren(icon('send'));sendButton.title='Отправить';sendButton.setAttribute('aria-label','Отправить');
+    form.onsubmit=e=>{e.preventDefault();if(active||!input.value.trim())return;const text=input.value;input.value='';send(text);};
+    const log=$a('#aiLog');log.setAttribute('role','log');log.setAttribute('aria-live','polite');
+    const side=$a('.ai-side');side.lastElementChild.remove();
+    side.prepend(el(null,'div','panel ai-tasks'),el(null,'div','panel ai-summary'));
+    const chips=$a('#aiChips');chips.replaceChildren();
+    for(const [name,prompt] of [['Мои настройки','Что сейчас включено?'],['Метка на карте','Как поставить метку на мини-карте?'],['Снизить пинг','Как снизить пинг?'],['Игра вылетает','Игра вылетает'],['Эффекты удара','Как настроить эффект попадания?']]){
+      button(chips,name,()=>send(prompt),'ai-chip');
+    }
+    reset();info();
+    const refresh=()=>{prepare();info();requestAnimationFrame(()=>{if(panel.classList.contains('active')){scroll();input.focus({preventScroll:true});}});};
+    window.addEventListener('mog:page',ev=>{if(ev.detail==='assistant')refresh();});
+    if(panel.classList.contains('active'))refresh();
+    window.HitAssistant={ask(text){go('assistant');return send(text);},ready:()=>online,thread:()=>worker?'worker':'main'};
+  };
+  api.onStatus?.(d=>{if(mirror&&d?.text?.startsWith('Помощник собирает'))mirror.textContent=d.text;});
+  let bridgeQueue=Promise.resolve();
+  api.onBridge?.(g=>{
+    for(const cmd of Array.isArray(g?.cmd)?g.cmd:[]){
+      if(typeof cmd!=='string'||!cmd.startsWith('ai:'))continue;
+      // Игровой мост читает ответы. Изменения подтверждаются в самом лаунчере.
+      bridgeQueue=bridgeQueue.then(async()=>{
+        const question=scrub(cmd.slice(3).trim());
+        if(!question)return api.bridgeAi({t:'Напиши вопрос без паролей и ключей.',a:[]});
+        const {ctx}=await context();
+        const r=await infer(question,ctx,gamePrev);if(r.topic)gamePrev=r.topic;
+        const changes=r.lookup||r.buttons.some(o=>!['ask','route'].includes(o.kind));
+        api.bridgeAi({t:(changes?'Для изменения открой «Помощник» в лаунчере и подтверди действие. ':'' )+(r.lookup?'':r.text),a:r.buttons.filter(o=>o.kind==='ask').map(o=>[o.label,o.data]).slice(0,3)});
+      }).catch(()=>api.bridgeAi({t:'Не получилось прочитать профиль. Открой помощника в лаунчере.',a:[]}));
+    }
+  });
+  if(state&&(typeof hasGame!=='function'||hasGame()))window.initAssistant();
 })();

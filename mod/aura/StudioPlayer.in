@@ -1,0 +1,21 @@
+package dev.mog.client.mixin;
+
+import dev.mog.client.core.PrismTint;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(value=LivingEntityRenderer.class,priority=910,remap=false)
+public abstract class StudioPlayer {
+    @Inject(method="getModelTint",at=@At("RETURN"),cancellable=true,require=0,remap=false)
+    private void hit$surface(LivingEntityRenderState state,CallbackInfoReturnable<Integer> cir) {
+        if(!(state instanceof AvatarRenderState avatar) || avatar.isSpectator || state.isInvisible ||
+           state.isInvisibleToPlayer || state.hasRedOverlay || state.distanceToCameraSq>576 || cir.getReturnValueI()!=-1)return;
+        int color=PrismTint.sample(state.distanceToCameraSq);
+        if(color!=-1)cir.setReturnValue(color);
+    }
+}

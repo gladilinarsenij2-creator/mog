@@ -8,6 +8,7 @@ const sha1 = (file) => crypto.createHash('sha1').update(fs.readFileSync(file)).d
 
 // org.ow2.asm:asm:9.10.1 -> org/ow2/asm/asm/9.10.1/asm-9.10.1.jar
 function mavenPath(name) {
+  if(!/^[\w-]+(?:\.[\w-]+)*:[\w.-]+:[\w.+-]+$/.test(name)||name.split(':').some(s=>s==='.'||s==='..'))throw Error('Неверные координаты Maven');
   const [g, a, v] = name.split(':');
   return path.join(...g.split('.'), a, v, `${a}-${v}.jar`);
 }
@@ -37,14 +38,14 @@ async function ensureFabricLibs(root, profile, onStatus) {
     const rel = mavenPath(lib.name);
     const file = path.join(root, 'libraries', rel);
     const base = (lib.url || 'https://maven.fabricmc.net/').replace(/\/?$/, '/');
+    if(!base.startsWith('https://'))throw Error('Репозиторий должен использовать HTTPS');
     const url = base + rel.split(path.sep).join('/');
-    let want = lib.sha1;
+    let want = lib.sha1||lib.hashes?.sha1;
     if (!want) { try { want = (await getText(url + '.sha1')).trim().slice(0, 40); } catch {} }
     const ok = fs.existsSync(file) && looksLikeJar(file) && (!want || sha1(file) === want);
     if (ok) continue;
-    onStatus?.(`Скачиваю Fabric (${i + 1}/${libs.length}): ${lib.name.split(':')[1]}`, (i + 1) / libs.length);
-    fs.rmSync(file, { force: true });
-    await download(url, file);
+    onStatus?.(`Готовлю библиотеки (${i + 1}/${libs.length}): ${lib.name.split(':')[1]}`, (i + 1) / libs.length);
+    if (!require('./desktop').copyLibrary(lib,file)) await download(url, file, undefined, want);
     if (!looksLikeJar(file) || (want && sha1(file) !== want)) {
       fs.rmSync(file, { force: true });
       throw new Error(`Файл Fabric скачался с ошибкой: ${path.basename(file)}. Попробуй ещё раз`);
@@ -62,33 +63,65 @@ function repairLibraries(root) {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.name.endsWith('.jar') && !looksLikeJar(p)) { try { fs.rmSync(p, { force: true }); removed.push(e.name); } catch {} }
-      else if (e.name.endsWith('.part')) { try { fs.rmSync(p, { force: true }); } catch {} }
+
     }
   };
   walk(path.join(root, 'libraries'));
   return removed;
 }
 
-async function ensureFabric(root, mc, onStatus) {
+function selectLoader(loaders,kind) {
+  if(kind==='quilt'){
+    const versions=loaders.map(x=>x.loader.version).filter(s=>/^\d+\.\d+\.\d+$/.test(s));
+    if(!versions.length)throw Error('Нет стабильного Quilt для этой версии');
+    return versions.sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).at(-1);
+  }
+  return (loaders.find(l=>l.loader.stable)||loaders[0]).loader.version;
+}
+async function ensureFabric(root, mc, onStatus, kind='fabric') {
+  if(!['fabric','quilt'].includes(kind)||!/^[a-z0-9][a-z0-9_.+-]*$/i.test(mc))throw Error('Неверная версия');
+  const bundled=kind==='fabric' && require('./desktop').loaderProfile(mc);
+  if(bundled){
+    const file=path.join(root,'versions',bundled.id,bundled.id+'.json');
+    let profile=bundled;
+    if(fs.existsSync(file)){
+      const current=JSON.parse(fs.readFileSync(file,'utf8'));
+      if(current.id!==bundled.id || current.inheritsFrom!==mc || !Array.isArray(current.libraries))
+        throw Error('Проверь установленный профиль '+bundled.id);
+      profile=current;
+      for(const lib of profile.libraries){
+        const same=bundled.libraries.find(x=>x.name===lib.name);
+        if(same && !lib.sha1 && !lib.hashes?.sha1)lib.sha1=same.sha1;
+      }
+    }else{
+      fs.mkdirSync(path.dirname(file),{recursive:true});
+      fs.writeFileSync(file,JSON.stringify(profile,null,2),{flag:'wx'});
+    }
+    await ensureFabricLibs(root,profile,onStatus);
+    return profile.id;
+  }
+  const endpoint=kind==='quilt'?'https://meta.quiltmc.org/v3':'https://meta.fabricmc.net/v2';
   let loader;
   try {
-    const loaders = await getJson(`https://meta.fabricmc.net/v2/versions/loader/${mc}`);
-    loader = (loaders.find((l) => l.loader.stable) || loaders[0]).loader.version;
+    const loaders = await getJson(`${endpoint}/versions/loader/${mc}`);
+    loader=selectLoader(loaders,kind);
   } catch (e) {
     // нет интернета — берём уже установленный Fabric (например, из готовой сборки)
-    const have = (() => { try { return fs.readdirSync(path.join(root, 'versions')).filter((d) => d.startsWith('fabric-loader-') && d.endsWith('-' + mc)); } catch { return []; } })();
+    const have = (() => { try { return fs.readdirSync(path.join(root, 'versions')).filter((d) => d.startsWith(kind+'-loader-') && d.endsWith('-' + mc)); } catch { return []; } })();
     if (!have.length) throw e;
     const id = have.sort().pop();
     const profile = JSON.parse(fs.readFileSync(path.join(root, 'versions', id, id + '.json'), 'utf8'));
-    try { await ensureFabricLibs(root, profile, onStatus); } catch {}
+    await ensureFabricLibs(root, profile, onStatus);
     return id;
   }
-  const id = `fabric-loader-${loader}-${mc}`;
+  if(!/^[\w.+-]+$/.test(loader))throw Error('Неверная версия загрузчика');
+  const id = `${kind}-loader-${loader}-${mc}`;
   const file = path.join(root, 'versions', id, `${id}.json`);
   let profile = null;
   try { profile = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
   if (!profile || !profile.libraries) {
-    profile = await getJson(`https://meta.fabricmc.net/v2/versions/loader/${mc}/${loader}/profile/json`);
+    profile = await getJson(`${endpoint}/versions/loader/${mc}/${loader}/profile/json`);
+    if(profile.inheritsFrom!==mc||!Array.isArray(profile.libraries))throw Error('Неверный профиль загрузчика');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(profile, null, 2));
   }
@@ -96,4 +129,4 @@ async function ensureFabric(root, mc, onStatus) {
   return id;
 }
 
-module.exports = { ensureFabric, repairLibraries };
+module.exports = { ensureFabric, repairLibraries, selectLoader };

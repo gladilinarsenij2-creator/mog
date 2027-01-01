@@ -11,24 +11,33 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
   function gate(expired) {
-    const g = el(`<div id="licGate"><div class="lic-box"><h2>🔒 Hit Launcher</h2><p>${expired ? 'Срок ключа закончился. Введи новый ключ.' : 'Введи ключ доступа, чтобы войти.'}</p>
-      <input id="licKey" placeholder="MOG-XXXXXX-XXXXXX-…" spellcheck="false"/><button id="licGo" style="width:100%">Войти</button><div class="lic-err" id="licErr"></div>
-      <button class="ghost" id="licAdmin">Я админ — выбрать файл ключа</button></div></div>`);
-    document.body.appendChild(g);
-    const done = (s) => { if (s.ok) g.remove(); return s.ok; };
+    const g = el(`<div id="licGate"><div class="lic-box"><h2><i class="hit-icon"></i>Hit Launcher</h2><p>${expired ? 'Срок ключа закончился. Введи новый ключ.' : 'Введи ключ доступа для этого устройства.'}</p>
+      <input id="licKey" placeholder="Ключ доступа" spellcheck="false"/><button id="licGo" style="width:100%">Войти</button><div class="lic-err" id="licErr"></div>
+      <button class="ghost" id="licDevice">Показать код этого устройства</button><input id="licFingerprint" readonly hidden aria-label="Код устройства"/>
+      <button class="ghost" id="licAdmin">Вход администратора</button></div></div>`);
+    const bar=el('<div class="gate-bar"><button title="Свернуть" data-gwin="min">−</button><button title="Закрыть" data-gwin="close">×</button></div>');
+    bar.querySelectorAll('button').forEach(btn=>btn.onclick=()=>api.win(btn.dataset.gwin));g.append(bar);
+    document.body.appendChild(g);g.querySelector('#licKey').focus();
+    document.querySelector('.app').inert=true;window.HitDeck?.pause();
+    g.querySelector('#licDevice').onclick=async()=>{
+      try{const field=g.querySelector('#licFingerprint');field.value=await api.licDevice();field.hidden=false;field.select();}
+      catch(e){g.querySelector('#licErr').textContent=e.message;}
+    };
+    const done = (s) => { if (s.ok){g.remove();document.querySelector('.app').inert=false;window.HitDeck?.pause();} return s.ok; };
     g.querySelector('#licGo').onclick = async () => { const s = await api.licActivate(g.querySelector('#licKey').value); if (!done(s)) g.querySelector('#licErr').textContent = s.err || 'Неверный ключ'; };
     g.querySelector('#licKey').onkeydown = (e) => { if (e.key === 'Enter') g.querySelector('#licGo').click(); };
     g.querySelector('#licAdmin').onclick = async () => { if (!done(await api.licImportAdmin())) g.querySelector('#licErr').textContent = 'Это не админ-ключ'; };
   }
   function admin() {
     if (document.getElementById('licAdm')) return;
-    const a = el(`<div id="licAdm"><div class="lic-box"><h2>👑 Выдача ключей</h2><p>Ключ одноразовый по смыслу: отдай его одному человеку. Срок считается с момента создания.</p>
+    const a = el(`<div id="licAdm"><div class="lic-box"><h2>Выдача ключей</h2><p>Ключ одноразовый по смыслу: отдай его одному человеку. Срок считается с момента создания.</p>
       <div class="lic-row"><button data-d="30">1 месяц</button><button data-d="90">3 месяца</button><button data-d="0">Навсегда</button></div>
       <div class="lic-row"><input id="licN" type="number" min="1" max="50" value="1" style="width:90px;flex:0 0 90px;margin-top:12px" title="Сколько ключей"/></div>
+      <input id="licTarget" placeholder="Код устройства · пусто для обычного ключа" spellcheck="false" maxlength="32"/>
       <textarea id="licOut" readonly placeholder="Здесь появятся ключи" style="margin-top:12px"></textarea>
       <div class="lic-row"><button id="licCopy">Копировать</button><button class="ghost" id="licClose">Закрыть</button></div></div></div>`);
     document.body.appendChild(a);
-    a.querySelectorAll('[data-d]').forEach((b) => b.onclick = async () => { const r = await api.licGen(+b.dataset.d, +a.querySelector('#licN').value || 1); a.querySelector('#licOut').value = r.ok ? r.keys.join('\n\n') : r.err; });
+    a.querySelectorAll('[data-d]').forEach((b) => b.onclick = async () => { const r = await api.licGen(+b.dataset.d, +a.querySelector('#licN').value || 1,a.querySelector('#licTarget').value.trim()); a.querySelector('#licOut').value = r.ok ? r.keys.join('\n\n') : r.err; });
     a.querySelector('#licCopy').onclick = () => navigator.clipboard.writeText(a.querySelector('#licOut').value);
     a.querySelector('#licClose').onclick = () => a.remove();
   }

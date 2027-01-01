@@ -1,0 +1,179 @@
+package dev.mog.client.core;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Quaternionf;
+
+public final class BladeScreen extends Screen {
+    private static final String[] NAMES={"Сдвиг X","Сдвиг Y","Сдвиг Z","Угол X","Угол Y","Угол Z","Размер X","Размер Y","Размер Z","Скорость","Плавность"};
+    private static final double[] DEFAULT={0,0,0,0,0,0,1,1,1,1,0};
+    private static final Setting[] axis=new Setting[11];
+    private static Setting enabled, shortcut;
+    private static long start;
+    private static float previous,phase;
+    private final double[] draft=DEFAULT.clone();
+    private final CameraType camera;
+    private final long opened=System.nanoTime();
+    private float zoom=1;
+    private int drag=-1, bind, code;
+    private KeyEvent chat;
+    private boolean conflict;
+
+    static float absorption(Object actor){
+        return actor instanceof net.minecraft.world.entity.LivingEntity living?living.getAbsorptionAmount():0;
+    }
+    static void register(){
+        Module m=Modules.get("custom_hand");
+        enabled=Setting.bool("blade","Профиль меча",false);
+        m.add(enabled);
+        for(int i=0;i<axis.length;i++){
+            double lo=i<6?ViewModel.min(i):i<9?.3:i==9?.25:0;
+            double hi=i<6?ViewModel.max(i):i<9?2:i==9?3:1;
+            axis[i]=Setting.num("blade"+i,"Меч • "+NAMES[i],DEFAULT[i],lo,hi,i>=3&&i<6?1:.01);
+            m.add(axis[i]);
+        }
+        shortcut=Setting.num("bladeKey","Код клавиши редактора",84,32,348,1);
+        m.add(shortcut);
+    }
+
+    public static boolean open(KeyEvent event){
+        Minecraft mc=Minecraft.getInstance();
+        if(mc.gui.screen()!=null || mc.player==null || (event.modifiers()&15)!=0 || shortcut==null ||
+           event.key()!=(int)shortcut.num)return false;
+        mc.gui.setScreen(new BladeScreen(event));
+        return true;
+    }
+    public BladeScreen(KeyEvent event){
+        super(Component.literal("Hit • Меч"));
+        Minecraft mc=Minecraft.getInstance();
+        camera=mc.options.getCameraType();
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        conflict=mc.options.keyChat.matches(event);
+        code=event.key();
+        for(int i=0;i<11;i++) draft[i]=enabled.bool?axis[i].num:
+            i<9 && Modules.on("custom_hand")?ViewModel.value(1,"",ViewModel.KEYS[Math.min(6,i)]):DEFAULT[i];
+    }
+    public void removed(){
+        minecraft.options.setCameraType(camera);
+        start=0;
+        previous=0;
+    }
+    public void extractBackground(GuiGraphicsExtractor g,int x,int y,float delta){}
+    public boolean isPauseScreen(){return false;}
+    private static BladeScreen editor(){
+        return Minecraft.getInstance().gui.screen() instanceof BladeScreen e?e:null;
+    }
+    private static double value(int i){
+        BladeScreen e=editor();
+        double v=e==null?axis[i].num:e.draft[i];
+        return Double.isFinite(v)?v:DEFAULT[i];
+    }
+    private static boolean active(Object stack){
+        return (editor()!=null || enabled!=null && enabled.bool && Modules.on("custom_hand")) && ViewModel.cat(stack)==1;
+    }
+    public static float progress(Object stack,float input){
+        if(!active(stack)){phase=0;start=0;previous=0;return input;}
+        long now=System.nanoTime();
+        if(editor()==null && input>0 && (previous==0 || input<previous))start=now;
+        previous=input;
+        if(start==0)return phase=input;
+        float t=(float)((now-start)*1e-9*value(9)/.30);
+        if(t>=1)return phase=0;
+        return phase=t+(float)value(10)*(t*t*(3-2*t)-t);
+    }
+    public static boolean apply(Object stack,PoseStack pose){
+        if(!active(stack))return false;
+        float side=Minecraft.getInstance().player.getMainArm().ordinal()==0?-1:1;
+        pose.translate(.56f*side+(float)value(0),-.52f+(float)value(1),-.72f+(float)value(2));
+        pose.mulPose(new Quaternionf().rotateXYZ((float)Math.toRadians(value(3)),(float)Math.toRadians(value(4)),(float)Math.toRadians(value(5))));
+        if(phase>0 && SwordFrames.style.mode>0){
+            String key=Mc.itemKey(stack);
+            float gain=key!=null&&key.contains("netherite")?.86f:key!=null&&key.contains("gold")?1.12f:1;
+            if(stack instanceof net.minecraft.world.item.ItemStack item && item.hasFoil())gain*=1.045f;
+            pose.mulPose(SwordFrames.pose(phase,side,gain));
+            SwordFrames.hand=side;SwordFrames.phase=phase;SwordFrames.stamp=System.nanoTime();
+        }
+        pose.scale((float)value(6),(float)value(7),(float)value(8));
+        pose.translate(-.56f*side,.52f,.72f);
+        return true;
+    }
+    private void button(Gx g,String text,int x,int y,int w,boolean active){
+        g.round(x,y,w,17,active?0xff8862eb:0xff303043);
+        g.center(text,x+w/2,y+5,0xfffaf9ff);
+    }
+    public void extractRenderState(GuiGraphicsExtractor graphics,int mx,int my,float delta){
+        Gx g=new Gx(graphics);
+        zoom=Math.min(1.25f,Math.min(g.h()/333f,g.w()/392f));
+        zoom*=1-.04f*(float)Math.exp((opened-System.nanoTime())/55000000.);
+        g.push(zoom);
+        try{
+            g.round(8,8,184,316,0xf5151522);
+            g.textB("HIT   /   Редактор меча",18,17,0xffede9ff);
+            g.text(ViewModel.cat(Mc.mainHandItem())==1?"От первого лица":"Возьми меч в основную руку",18,31,0xffbcb6d8);
+            for(int i=0;i<11;i++){
+                int y=48+i*18;
+                Setting s=axis[i];
+                int x=19+(int)Math.round(160*(draft[i]-s.min)/(s.max-s.min));
+                String v=Double.toString(draft[i]);
+                g.text(NAMES[i],18,y,0xfff5f4ff);
+                g.text(v,180-g.width(v),y,0xffc3acff);
+                g.fill(19,y+11,180,y+13,0xff353549);
+                g.fill(19,y+11,x,y+13,0xff996aff);
+                g.round(x-2,y+9,5,6,0xffeeeaff);
+            }
+            button(g,"Пробный взмах",17,248,166,true);
+            button(g,"Сброс",17,268,79,false);
+            button(g,"Сохранить",99,268,84,true);
+            button(g,"Клавиша "+(code>=65&&code<=90?Character.toString(code):code),17,288,79,bind==1);
+            button(g,"Чат"+(chat==null?"":" • "+chat.key()),99,288,84,bind==2);
+            g.text(bind!=0?"Нажми клавишу":conflict?"Конфликт чата • Shift + клавиша":"Esc   /   Отменить",17,310,conflict?0xffffc681:0xffada9c6);
+        }finally{g.pop();}
+    }
+    private void update(double x){
+        Setting s=axis[drag];
+        draft[drag]=Math.round((s.min+(s.max-s.min)*Math.clamp((x-19)/160,0,1))/s.step)*s.step;
+        draft[drag]=Math.round(draft[drag]*100)/100.;
+    }
+    public boolean mouseClicked(MouseButtonEvent e,boolean twice){
+        double x=e.x()/zoom,y=e.y()/zoom;
+        if(x<16||x>184||e.button()!=0)return false;
+        if(y>=48&&y<246){drag=(int)((y-48)/18);update(x);}
+        else if(y>=248&&y<265)start=System.nanoTime();
+        else if(y>=268&&y<285){
+            if(x<97)System.arraycopy(DEFAULT,0,draft,0,11);
+            else{
+                for(int i=0;i<11;i++)axis[i].num=draft[i];
+                enabled.bool=true;
+                shortcut.num=code;
+                Modules.get("custom_hand").set(true);
+                Modules.save();
+                if(chat!=null){
+                    minecraft.options.keyChat.setKey(InputConstants.getKey(chat));
+                    KeyMapping.resetMapping();
+                    minecraft.options.save();
+                }
+                onClose();
+            }
+        }else if(y>=288&&y<305)bind=x<97?1:2;
+        return true;
+    }
+    public boolean keyPressed(KeyEvent e){
+        if(bind==0)return super.keyPressed(e);
+        if(e.key()!=256 && e.key()>=32 && e.key()<340){
+            if(bind==1)code=e.key();else chat=e;
+            conflict=chat!=null?chat.key()==code:minecraft.options.keyChat.matches(e);
+        }
+        bind=0;
+        return true;
+    }
+    public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){if(drag>=0)update(e.x()/zoom);return true;}
+    public boolean mouseReleased(MouseButtonEvent e){drag=-1;return true;}
+}

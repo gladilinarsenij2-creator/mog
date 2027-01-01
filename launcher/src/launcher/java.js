@@ -2,19 +2,16 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { download } = require('./net');
+const { download, getJson } = require('./net');
 
-// Запасной источник Java: зеркало Adoptium (TUNA), если api.adoptium.net недоступен
-async function mirrorJavaUrl(major, os, arch) {
-  const base = `https://mirrors.tuna.tsinghua.edu.cn/Adoptium/${major}/jre/${arch}/${os}/`;
-  const res = await fetch(base, { headers: { 'User-Agent': 'MogLauncher' } });
-  const html = await res.text();
-  const ext = os === 'windows' ? 'zip' : 'tar\\.gz';
-  const files = [...html.matchAll(new RegExp(`href="(OpenJDK[^"]*jre[^"]*\\.${ext})"`, 'g'))].map((m) => m[1]);
-  if (!files.length) throw new Error('зеркало Java пустое');
-  return base + files.sort().pop();
+async function runtimePackage(major) {
+  const arch=archName(),os=osName();
+  const data=await getJson('https://api.adoptium.net/v3/assets/latest/'+major+'/hotspot?architecture='+arch+'&image_type=jre&os='+os+'&vendor=eclipse');
+  const pkg=data[0]?.binary?.package;
+  if(!pkg||!/^https:\/\//.test(pkg.link)||!/^OpenJDK[\w.+-]+\.(zip|tar\.gz)$/.test(pkg.name)||!/^[a-f0-9]{64}$/i.test(pkg.checksum))
+    throw Error('Не получен проверяемый пакет Temurin. Выбери установленную Java.');
+  return {...pkg,mirror:'https://mirrors.tuna.tsinghua.edu.cn/Adoptium/'+major+'/jre/'+arch+'/'+os+'/'+pkg.name};
 }
-
 
 function osName() {
   if (process.platform === 'win32') return 'windows';
@@ -52,21 +49,25 @@ function findJava(dir) {
 }
 
 async function ensureJava(root, major, onStatus) {
+  const bundled = require('./desktop').javaFromPack(major);
+  if (bundled) {
+    onStatus?.(`Использую Java ${major} из сборки`, 1);
+    return bundled;
+  }
   const dir = path.join(root, 'runtime', `java-${major}`);
   const existing = fs.existsSync(dir) && findJava(dir);
-  if (existing) return existing;
+  if (existing) return verifyRuntime(existing,major);
 
   const isWin = process.platform === 'win32';
-  const url = `https://api.adoptium.net/v3/binary/latest/${major}/ga/${osName()}/${archName()}/jre/hotspot/normal/eclipse`;
+  const pkg=await runtimePackage(major);
   const archive = path.join(root, 'runtime', `java-${major}${isWin ? '.zip' : '.tar.gz'}`);
 
   onStatus?.(`Скачиваю Java ${major}…`, 0);
   try {
-    await download(url, archive, (p) => onStatus?.(`Скачиваю Java ${major}…`, p));
+    await download(pkg.link,archive,p=>onStatus?.(`Скачиваю Java ${major}…`,p),pkg.checksum);
   } catch (e) {
     onStatus?.(`Скачиваю Java ${major} с зеркала…`, 0);
-    const mirror = await mirrorJavaUrl(major, osName(), archName());
-    await download(mirror, archive, (p) => onStatus?.(`Скачиваю Java ${major} с зеркала…`, p));
+    await download(pkg.mirror,archive,p=>onStatus?.(`Скачиваю Java ${major} с зеркала…`,p),pkg.checksum);
   }
   onStatus?.(`Распаковываю Java ${major}…`, 1);
 
@@ -79,7 +80,8 @@ async function ensureJava(root, major, onStatus) {
   } catch (e) {
     if (!isWin) throw e;
     // запасной вариант — PowerShell
-    execFileSync('powershell.exe', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${archive}' -DestinationPath '${dir}' -Force`], { windowsHide: true });
+    execFileSync('powershell.exe',['-NoProfile','-Command','Expand-Archive -LiteralPath $env:HIT_ZIP -DestinationPath $env:HIT_DEST -Force'],
+      {windowsHide:true,env:{...process.env,HIT_ZIP:archive,HIT_DEST:dir}});
   } finally {
     fs.rmSync(archive, { force: true });
   }
@@ -90,7 +92,29 @@ async function ensureJava(root, major, onStatus) {
     throw new Error('Java распаковалась с ошибкой, нажми «Играть» ещё раз');
   }
   if (!isWin) fs.chmodSync(java, 0o755);
-  return java;
+  return verifyRuntime(java,major);
 }
 
-module.exports = { ensureJava };
+function verifyRuntime(file, major) {
+  const name = process.platform === 'win32' ? 'java.exe' : 'java';
+  resolveManualJava(path.join(path.dirname(file), name), major);
+  return file;
+}
+function resolveManualJava(executable, requiredMajor) {
+  const name = process.platform === 'win32' ? 'java.exe' : 'java';
+  if (typeof executable !== 'string' || !path.isAbsolute(executable) || path.basename(executable).toLowerCase() !== name || !isValid(executable)) {
+    throw new Error(`Укажи полный путь к ${name} в папке bin установленной Java`);
+  }
+  const release = path.join(path.dirname(executable), '..', 'release');
+  let version;
+  try {
+    version = fs.readFileSync(release, 'utf8').match(/^JAVA_VERSION="(?:1\.)?(\d+)/m)?.[1];
+  } catch {}
+  if (!version) throw new Error('Не удалось определить версию Java. Проверь файл release в папке Java.');
+  if (requiredMajor && Number(version) !== Number(requiredMajor)) {
+    throw new Error(`Этой сборке нужна Java ${requiredMajor}. Выбрана Java ${version}. Измени путь или очисти поле для автоматического выбора.`);
+  }
+  return executable;
+}
+
+module.exports = { ensureJava, resolveManualJava };

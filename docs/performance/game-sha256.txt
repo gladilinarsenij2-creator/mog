@@ -1,0 +1,3 @@
+dddaae2a8c38915264268d638df85f81ae11d15948643fe5b5659bbc0d5d48fc  launcher/src/assets/studio/moglauncher-client-1.21.11.jar
+470b7cb654a0f243972a38e80145bc9d42466b66d7026aedc89b26b56cb901a7  launcher/src/assets/studio/moglauncher-client-26.2.jar
+c55d4e3a16883c7fe4723656b568dd3c663cf4e662e684d92c85c320a55e7e43  launcher/src/assets/studio/moglauncher-client-26.3.jar
